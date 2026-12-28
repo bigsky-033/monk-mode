@@ -1,0 +1,89 @@
+# Gym Log
+
+The first tool in monk-mode: a personal log of gym and home training. It records what was done and makes past training easy to look up; it does not teach exercises.
+
+## Language
+
+### Catalog
+
+**Exercise**:
+One item in the catalog, such as leg press or pull-up, with one main name and one continuous history.
+_Avoid_: Workout, movement, activity
+
+**Part**:
+One movement inside an **Exercise**. A **Superset** has two or more; every other **Exercise** has exactly one.
+_Avoid_: Movement, sub-exercise
+
+**Superset**:
+An **Exercise** made of two or more **Parts** performed back to back in rounds. It has its own name and history, separate from any **Exercise** that trains one of its **Parts** alone.
+_Avoid_: Combo, circuit, linked exercises
+
+**Exercise Type**:
+What a **Part** is measured by: weight and reps, reps only, time, cardio (speed, minutes, incline), or just done.
+_Avoid_: Category, kind
+
+**Default Unit**:
+The weight unit, kg or lb, that a **Part** normally uses. A **Set** keeps the unit it was recorded in, even when that differs.
+_Avoid_: Exercise unit
+
+**Alias**:
+Another name for an **Exercise**, in any language, that finds the same **Exercise**.
+_Avoid_: Synonym, nickname
+
+**Tag**:
+A free word attached to an **Exercise** for filtering the catalog, such as a body part, equipment or place.
+_Avoid_: Category, label
+
+**Fixed Note**:
+A note that belongs to an **Exercise** and is shown every time it is performed, such as a machine position.
+_Avoid_: Setup note, description
+
+### Training
+
+**Workout**:
+Everything trained on one calendar date. A date has at most one **Workout**.
+_Avoid_: Session, log, day
+
+**Workout Entry**:
+One **Exercise** as it appears in one **Workout**, with its **Sets** and a note for that day.
+_Avoid_: Workout exercise, item
+
+**Set**:
+One effort within a **Workout Entry**, measured according to the **Exercise Type**. For a **Superset**, one **Set** is one round through all its **Parts**.
+_Avoid_: Row, line, record
+
+**Performed Set**:
+A **Set** the user has ticked. Only **Performed Sets** count as training done.
+_Avoid_: Completed set, done set
+
+**Set Label**:
+A short word on a **Set** that says which variation was performed, such as an overhand grip or walking instead of running. It does not split the **Exercise** history.
+_Avoid_: Variant, tag
+
+**Warm-up Set**:
+A **Set** marked as preparation. A **Set** is not a **Warm-up Set** unless marked.
+_Avoid_: Light set, prep set
+
+### Presets
+
+**Routine**:
+A reusable preset used to start a **Workout**. Changing the **Workout** never changes the **Routine**.
+_Avoid_: Template, preset, program, plan
+
+**Routine Entry**:
+One **Exercise** as it appears in one **Routine**, with an optional **Target** and note.
+_Avoid_: Routine exercise, item
+
+**Target**:
+The number of **Sets** and the rep range a **Routine Entry** suggests. It is a hint, not a rule.
+_Avoid_: Goal, plan
+
+### Data files
+
+**Backup**:
+A complete copy of the gym log that can be imported to restore it.
+_Avoid_: Export, dump
+
+**Table Export**:
+A flat table of **Performed Sets** for reading or sharing elsewhere. It cannot be imported.
+_Avoid_: Backup
