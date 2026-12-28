@@ -1,0 +1,105 @@
+package com.bigsky033.monkmode.app
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
+import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
+import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
+import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
+
+/** The bottom bar, and the open screen above it. */
+@Composable
+fun MonkModeApp() {
+    val backStack = rememberNavBackStack(Tab.Calendar)
+    Scaffold(
+        bottomBar = {
+            BottomBar(
+                openTab = backStack.filterIsInstance<Tab>().last(),
+                onSelect = backStack::open
+            )
+        }
+    ) { innerPadding ->
+        NavDisplay(
+            backStack = backStack,
+            // Consumed, so that a screen does not add the space of the system bars a second time
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            entryProvider = entryProvider {
+                entry<Tab> { tab ->
+                    when (tab) {
+                        Tab.Calendar -> CalendarScreen()
+                        Tab.Routines -> RoutinesScreen()
+                        Tab.Exercises -> ExercisesScreen()
+                        Tab.Settings -> SettingsScreen()
+                    }
+                }
+            }
+        )
+    }
+}
+
+/** Calendar stays below the other tabs, so that Back leads to it before it leaves the app. */
+private fun NavBackStack<NavKey>.open(tab: Tab) {
+    clear()
+    add(Tab.Calendar)
+    if (tab != Tab.Calendar) add(tab)
+}
+
+@Composable
+private fun BottomBar(openTab: Tab, onSelect: (Tab) -> Unit) {
+    Column {
+        HorizontalDivider()
+        NavigationBar {
+            Tab.entries.forEach { tab ->
+                val selected = tab == openTab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(tab) },
+                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    label = { TabLabel(stringResource(tab.label), selected) },
+                    // The accent color alone marks the open tab, without Material's pill
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+            }
+        }
+    }
+}
+
+/** With a large text size, a label shrinks a little instead of breaking inside a word. */
+@Composable
+private fun TabLabel(text: String, selected: Boolean) {
+    Text(
+        text = text,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 8.sp,
+            maxFontSize = LocalTextStyle.current.fontSize
+        ),
+        fontWeight = if (selected) FontWeight.Bold else null,
+        maxLines = 1
+    )
+}
