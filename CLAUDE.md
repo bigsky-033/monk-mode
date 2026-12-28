@@ -43,3 +43,17 @@ Code and tests are the source of truth for what the app does. The spec, design a
 - **Message:** a short imperative subject such as `Add unit conversion to Workout`, then why, if it is not obvious, and the issue number.
 - **Pull requests:** aim for under 500 changed lines, and stay under 1000. A larger ticket becomes several pull requests. The description says what changed, how it was checked, and has light and dark screenshots for a changed screen.
 - Work on a branch from `main`. The owner merges, with **rebase and merge**, so the small commits stay in the history.
+
+## Agent skills
+
+### Issue tracker
+
+Work is tracked in this repository's GitHub issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, with `ready-for-agent` and `ready-for-human` telling who can take an issue. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
