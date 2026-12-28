@@ -1,6 +1,6 @@
 # Gym log: version 1 design
 
-How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). Like the spec, this file covers only what does not exist yet: the pull request that builds a part deletes that part here. Decisions worth keeping move to [adr/](adr/).
+How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). Like the spec, this file covers only what does not exist yet: the work that builds a part also deletes it here. Decisions worth keeping move to [adr/](adr/).
 
 ## Shape
 
@@ -234,8 +234,9 @@ Test data is made up.
 
 ## GitHub
 
-- **Pull request checks:** commit and pull request size (the limits in `CLAUDE.md`), build, unit and UI tests, Android Lint, formatting, coverage, manifest permission check, dependency review, CodeQL.
+- **Checks on every pushed branch:** commit size (the limit in `CLAUDE.md`), build, unit and UI tests, Android Lint, formatting, coverage, manifest permissions, CodeQL, and known vulnerabilities in new dependencies.
 - **Workflows:** `permissions: contents: read` by default, third-party actions pinned to a commit SHA, Gradle wrapper validated.
-- **Repository settings:** `main` needs a pull request with passing checks and no force push. Secret scanning with push protection is on. Only "rebase and merge" is allowed, so small commits stay in the history.
-- **Dependabot:** Gradle and GitHub Actions, weekly, minor and patch updates grouped. Kotlin 2.5 is ignored until CodeQL supports it.
+- **`main`** accepts a commit only after its checks passed on another branch. Force pushes and deletion are blocked. Pull requests are not required.
+- **Secret scanning** with push protection is on.
+- **Dependabot:** Gradle and GitHub Actions, weekly, grouped. Its pull requests for minor and patch updates merge by themselves when the checks pass, with "rebase and merge". Major updates wait for an agent. Kotlin 2.5 is ignored until CodeQL supports it.
 - **Releases:** one per finished step, with the signed APK attached. The owner signs it on their own computer, so CI never holds the key.

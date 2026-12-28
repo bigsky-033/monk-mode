@@ -2,9 +2,9 @@
 
 A personal Android app of discipline tools. The first tool is a gym log. This repository is **public**.
 
-## Gate
+## Start
 
-Build only the ticket the owner asked for. The spec is approved, but its approval does not start any work by itself.
+Building starts when the owner asks for it in the session. From then on, take open issues labelled `ready-for-agent` whose blockers are all closed, lowest number first, and continue without asking between issues. Issues labelled `ready-for-human` wait for the owner.
 
 ## Read before you act
 
@@ -21,16 +21,31 @@ If a document has already been deleted, its part is built: read the code and tes
 
 ## Documents
 
-Code and tests are the source of truth for what the app does. The spec, design and plan cover only what is **not built yet**: the pull request that finishes a part deletes it from them. When the spec leaves a behaviour open, ask the owner and write the answer into the spec before building it.
+Code and tests are the source of truth for what the app does. The spec, design and plan cover only what is **not built yet**: the work that finishes a part also deletes it from them.
+
+When the spec leaves a behaviour open, choose the simplest option that fits it, write the choice into the spec in its own commit, and mention it in the issue. Ask the owner only when the choice could lose or change recorded data, needs a permission, goes against the approved spec, or costs money.
 
 ## Guardrails
 
-- **Public repository:** tracked files, issues and pull requests contain only made-up data. `private/` holds the owner's personal notes. It is git-ignored: read it for context, and keep its contents out of everything tracked.
+- **Public repository:** tracked files, commit messages and issues contain only made-up data. `private/` holds the owner's personal notes. It is git-ignored: read it for context, and keep its contents out of everything tracked.
 - **Permissions:** the manifest asks for none. Adding one, `INTERNET` above all, needs the owner's approval.
 - **Versions:** stable releases only, in `android/gradle/libs.versions.toml`. The design explains why Kotlin is held back.
 - **Data:** the owner's training log lives only on their phone. From the first release on, every database change ships with a tested migration, and every Backup version stays readable.
 
-## Commits and pull requests
+## Working on an issue
+
+1. **Claim it:** assign the issue, and comment with the planned commits, one purpose per line.
+2. **Isolate it:** create a worktree in `.claude/worktrees/` on a new branch `issue/<number>-<short-name>` from the latest `origin/main`.
+3. **Build it** in small commits.
+4. **Check it** against the issue's end state and the definition of done. Then let a fresh agent review the branch with the `code-review` skill, and fix the real problems.
+5. **Land it:** rebase onto the latest `origin/main`, push the branch, and wait for green CI. Then push the same commits to `main` as a fast-forward. If `main` has moved in the meantime, repeat this step.
+6. **Close it:** comment how each end state item was verified, close the issue, and remove the worktree and the branch.
+
+There are no pull requests, except those from Dependabot.
+
+**In parallel:** up to three issues at once, each in its own worktree. Issues that change the database schema or the Backup format run one after the other. When CI on `main` is red, fixing it comes before everything else.
+
+## Commits
 
 **Every commit has a single purpose.** This matters more than its size.
 
@@ -38,11 +53,15 @@ Code and tests are the source of truth for what the app does. The spec, design a
 - A rule with its tests is one purpose. A refactoring, a dependency change, a formatting change and a new behaviour are four. Make the refactoring first, in its own commit, so the behaviour change stays easy to read.
 - **Size is the warning sign:** aim for under 200 changed lines, and stay under 400. Added and deleted lines both count, tests included. Not counted: generated files (Gradle wrapper, Room schemas), pure renames, and `docs/`.
 - **Green:** every commit builds and passes the tests on its own.
-- **Plan the commits first.** Before writing code for a ticket, list its commits in the issue, one purpose per line. Commit each step when it is green, then start the next one.
-- **Too big?** Split by rule or by layer inside the ticket: model, then rule, then storage, then screen. Code and its tests stay together.
+- **Too big?** Split by rule or by layer inside the issue: model, then rule, then storage, then screen. Code and its tests stay together.
 - **Message:** a short imperative subject such as `Add unit conversion to Workout`, then why, if it is not obvious, and the issue number.
-- **Pull requests:** aim for under 500 changed lines, and stay under 1000. A larger ticket becomes several pull requests. The description says what changed, how it was checked, and has light and dark screenshots for a changed screen.
-- Work on a branch from `main`. The owner merges, with **rebase and merge**, so the small commits stay in the history.
+
+## Definition of done
+
+- Every end state item of the issue is verified, in the way the issue describes.
+- CI is green on `main`.
+- New text exists in Korean and English, and new screens were looked at in light and dark mode.
+- What was built is deleted from the design, and from the spec once the user can see it in the app.
 
 ## Agent skills
 

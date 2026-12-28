@@ -6,7 +6,7 @@ What version 1 does, before the code exists. Capitalised words are defined in [G
 
 The approved look is [mockup/gym-log.html](mockup/gym-log.html). Open it in a browser at phone width. Where the mockup and this spec differ, this spec wins. Known differences are listed at the end.
 
-When a part is built, its code and tests become the source of truth, and the same pull request deletes that part from this file.
+When a part is built, its code and tests become the source of truth, and that part is deleted from this file.
 
 ## Goal
 
