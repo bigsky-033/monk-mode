@@ -6,6 +6,7 @@ compose-bom = "2026.12.00"
 # Not 2.5: CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does.
 kotlin = "2.4.21"
 ktlint = "1.8.0"
+robolectric = "4.18.1"
 spotless = "8.12.0"
 
 [libraries]
@@ -14,8 +15,10 @@ androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "a
 # The BOM sets the versions of all androidx.compose libraries
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 # The kotlin.test assertions, together with JUnit 4
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
