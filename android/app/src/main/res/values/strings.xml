@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Monk Mode</string>
+
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_routines">Routines</string>
+    <string name="tab_exercises">Exercises</string>
+    <string name="tab_settings">Settings</string>
 </resources>
