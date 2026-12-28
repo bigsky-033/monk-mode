@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "monk-mode"
+
+include(":gymlog-domain")
