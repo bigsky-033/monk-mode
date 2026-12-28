@@ -62,7 +62,7 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`: sta
 
 ## Storage
 
-One Room database, `gym-log.db`. Foreign keys are on. Schemas are exported and committed. The schema grows with each ticket. Until the app is first installed on the owner's phone (ticket 18), it stays at version 1 and can change freely. After that, every change needs a migration.
+One Room database, `gym-log.db`. Foreign keys are on. Schemas are exported and committed. The schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
 
 | Table | Columns | Notes |
 |---|---|---|
@@ -210,7 +210,7 @@ Code checks: Android Lint and Kotlin warnings both fail the build, and Spotless 
 
 ### Not proven yet
 
-Tickets 1 to 4 must prove these. If one fails, use the fallback and record it here.
+Issues #2 to #5 must prove these. If one fails, use the fallback and record it here.
 
 | Assumption | Fallback |
 |---|---|

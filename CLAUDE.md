@@ -11,7 +11,7 @@ Building starts when the owner asks for it in the session. From then on, take op
 | Before you | Read |
 |---|---|
 | Name anything in code, UI or docs | `GLOSSARY.md`. Use its words, and add a term there when a new one is needed |
-| Build a ticket | The GitHub issue, and the issues it is blocked by. While `docs/gym-log-plan.md` exists, the tickets are still a draft there |
+| Build a ticket | The GitHub issue, and the issues it is blocked by. |
 | Build or change behaviour that is not built yet | `docs/gym-log-spec.md` |
 | Touch data, files, modules, versions, tests or CI | `docs/gym-log-design.md` |
 | Build a screen | `docs/mockup/gym-log.html`, opened in a browser at phone width |
@@ -21,7 +21,7 @@ If a document has already been deleted, its part is built: read the code and tes
 
 ## Documents
 
-Code and tests are the source of truth for what the app does. The spec, design and plan cover only what is **not built yet**: the work that finishes a part also deletes it from them.
+Code and tests are the source of truth for what the app does. The spec and design cover only what is **not built yet**: the work that finishes a part also deletes it from them.
 
 When the spec leaves a behaviour open, choose the simplest option that fits it, write the choice into the spec in its own commit, and mention it in the issue. Ask the owner only when the choice could lose or change recorded data, needs a permission, goes against the approved spec, or costs money.
 
