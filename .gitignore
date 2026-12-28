@@ -2,6 +2,9 @@
 /.claude/
 /skills-lock.json
 
+# Personal screenshots and notes to share with Claude
+/private/
+
 # Secrets
 .env
 .env.*
