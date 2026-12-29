@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.Library
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -39,7 +40,11 @@ fun LicensesScreen(
         // Not before it has its rows. An empty list would forget how far the user has scrolled.
         libraries?.let { all ->
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                items(all, key = Library::name) { LibraryRow(it, onClick = { onOpen(it.name) }) }
+                items(all, key = Library::name) { library ->
+                    // Not while the screen fades in. It lies above the last one already, and would take the second
+                    // of two quick taps there.
+                    LibraryRow(library, onClick = dropUnlessResumed { onOpen(library.name) })
+                }
             }
         }
     }

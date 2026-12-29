@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -74,6 +75,25 @@ class LicensesScreenTest {
         pressBack()
 
         waitFor(isHeading() and hasText(text(R.string.licenses)))
+    }
+
+    @Test
+    fun `opens no license when the list itself is opened with two quick taps`() {
+        app.onNode(hasText(text(R.string.tab_settings)) and isSelectable()).performClick()
+        val link = app.onNode(hasText(text(R.string.licenses))).performScrollTo()
+        val place = link.fetchSemanticsNode().boundsInRoot.center
+
+        app.mainClock.autoAdvance = false
+        link.performClick()
+        // Reading the list takes real time. The clock of the screen is much slower here, so it still fades in.
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+            app.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        app.onRoot().performTouchInput { click(place) }
+        app.mainClock.autoAdvance = true
+
+        app.onNode(isHeading() and hasText(text(R.string.licenses))).assertExists()
     }
 
     @Test
