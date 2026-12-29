@@ -10,7 +10,7 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.domain.newExercise
-import com.bigsky033.monkmode.gymlog.domain.setPerformed
+import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -252,7 +252,7 @@ class EditExerciseTest {
             val (first, second) = Workout(monday).add(exercise).add(exercise).entries
             val set = first.sets.single().copy(values = listOf(values))
             Workout(monday, listOf(first.copy(sets = listOf(set)), second))
-                .setPerformed(set.id, true)
+                .tick(set.id, exercise)
         }.getOrThrow()
         return checkNotNull(workout())
     }

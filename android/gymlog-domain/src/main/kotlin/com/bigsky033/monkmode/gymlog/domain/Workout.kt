@@ -15,10 +15,7 @@ data class WorkoutSet(
     /** One for each [Part] of the Exercise, in the same order. */
     val values: List<PartValues>,
     val performed: Boolean = false
-) {
-    /** Whether every required value is there. The weight is optional. */
-    val canBePerformed: Boolean get() = values.all { it.reps != null }
-}
+)
 
 /** What was done of one [Part]. A value is null while its field is empty. */
 data class PartValues(
@@ -32,7 +29,18 @@ data class PartValues(
      * typed the [weight].
      */
     val originalWeight: Int? = null
-)
+) {
+    operator fun get(type: ValueType): Int? = when (type) {
+        ValueType.Weight -> weight
+        ValueType.Reps -> reps
+    }
+
+    /** Null empties the value. */
+    internal fun change(type: ValueType, number: Int?): PartValues = when (type) {
+        ValueType.Weight -> copy(weight = number, originalWeight = null)
+        ValueType.Reps -> copy(reps = number)
+    }
+}
 
 /** The entry to open when the app starts: the first one with a Set that is not performed, or else the last one. */
 fun Workout.entryToContinue(): WorkoutEntry? =
@@ -55,28 +63,31 @@ fun Workout.addSet(entryId: String): Workout = copy(
     }
 )
 
-/** Ticks the Set or removes its tick. Without its required values it cannot be ticked, and nothing changes. */
-fun Workout.setPerformed(setId: String, performed: Boolean): Workout = changeSet(setId) {
-    if (performed && !it.canBePerformed) it else it.copy(performed = performed)
+/** Ticks the Set of an entry with [exercise]. Without its required values it cannot be ticked, and nothing changes. */
+fun Workout.tick(setId: String, exercise: Exercise): Workout = changeSet(setId) {
+    if (it.hasRequiredValues(exercise.parts)) it.copy(performed = true) else it
 }
 
-/** Enters the weight of a Set, in hundredths. Null empties it. */
-fun Workout.changeWeight(setId: String, weight: Int?): Workout =
-    changeValues(setId) { it.copy(weight = weight, originalWeight = null) }
+private fun WorkoutSet.hasRequiredValues(parts: List<Part>) =
+    parts.zip(values).all { (part, values) ->
+        part.type.values.all { !it.isRequired || values[it] != null }
+    }
 
-/** Enters the reps of a Set. Null empties them. */
-fun Workout.changeReps(setId: String, reps: Int?): Workout =
-    changeValues(setId) { it.copy(reps = reps) }
+/** Removes the tick of the Set. */
+fun Workout.untick(setId: String): Workout = changeSet(setId) { it.copy(performed = false) }
 
 /**
- * Changes the values of a Set, also of a performed one. That one always has its required values: a change that empties
- * one is only half of a new number, so the old one stays.
+ * Enters a value of a Set, also of a performed one. Null empties it.
+ *
+ * A performed Set always has its required values. Emptying one is only half of a new number, so the old one stays.
  */
-private fun Workout.changeValues(setId: String, change: (PartValues) -> PartValues): Workout =
-    changeSet(setId) {
-        val changed = it.copy(values = it.values.map(change))
-        if (changed.performed && !changed.canBePerformed) it else changed
+fun Workout.changeValue(setId: String, type: ValueType, number: Int?): Workout = changeSet(setId) {
+    if (it.performed && type.isRequired && number == null) {
+        it
+    } else {
+        it.copy(values = it.values.map { values -> values.change(type, number) })
     }
+}
 
 private fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) = copy(
     entries = entries.map { entry ->

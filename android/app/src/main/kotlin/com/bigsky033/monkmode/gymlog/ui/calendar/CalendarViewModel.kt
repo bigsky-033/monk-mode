@@ -6,16 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
-import com.bigsky033.monkmode.gymlog.domain.changeReps
-import com.bigsky033.monkmode.gymlog.domain.changeWeight
+import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
-import com.bigsky033.monkmode.gymlog.domain.parseHundredths
-import com.bigsky033.monkmode.gymlog.domain.setPerformed
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
+import com.bigsky033.monkmode.gymlog.domain.tick
+import com.bigsky033.monkmode.gymlog.domain.untick
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -172,22 +172,18 @@ class CalendarViewModel @Inject constructor(
         change { it.switchUnit(entryId) }
     }
 
-    fun changeWeight(setId: String, text: String) {
-        change { it.changeWeight(setId, parseHundredths(text)) }
+    fun changeValue(setId: String, type: ValueType, text: String) {
+        change { it.changeValue(setId, type, type.parse(text)) }
     }
 
-    fun changeReps(setId: String, text: String) {
-        change { it.changeReps(setId, text.toIntOrNull()) }
-    }
-
-    /** False when a required value is missing. The Set then stays without a tick. */
-    fun tick(setId: String): Boolean {
-        val workout = change { it.setPerformed(setId, true) } ?: return false
+    /** False when a required value of the [exercise] is missing. The Set then stays without a tick. */
+    fun tick(setId: String, exercise: Exercise): Boolean {
+        val workout = change { it.tick(setId, exercise) } ?: return false
         return workout.entries.any { entry -> entry.sets.any { it.id == setId && it.performed } }
     }
 
     fun untick(setId: String) {
-        change { it.setPerformed(setId, false) }
+        change { it.untick(setId) }
     }
 
     private fun change(change: (Workout) -> Workout): Workout? = shown.value?.change(change)

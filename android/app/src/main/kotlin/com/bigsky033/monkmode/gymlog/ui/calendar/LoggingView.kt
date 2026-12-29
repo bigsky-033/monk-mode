@@ -54,13 +54,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
-import com.bigsky033.monkmode.gymlog.domain.hundredthsText
-import com.bigsky033.monkmode.gymlog.domain.isDecimalInput
-import com.bigsky033.monkmode.gymlog.domain.isWholeInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.spokenName
@@ -182,13 +181,15 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                     Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
                 )
             }
-            ColumnNames(state.entry) {
+            // The Parts of a Superset come with #14
+            val type = state.exercise.parts.single().type
+            ColumnNames(type, state.entry) {
                 // First, because a number with the focus stays as it is
                 focus.clearFocus()
                 viewModel.switchUnit(state.entry.id)
             }
             state.entry.sets.forEachIndexed { index, set ->
-                key(set.id) { SetRow(index + 1, set, state.entry.columnUnit, viewModel) }
+                key(set.id) { SetRow(index + 1, set, type, state, viewModel) }
             }
             TextButton(
                 onClick = {
@@ -204,30 +205,26 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ColumnNames(entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
+private fun ColumnNames(type: ExerciseType, entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
     SetColumns {
         ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
-        entry.columnUnit?.let { unit ->
-            UnitButton(
-                unit = unit,
-                enabled = entry.sets.any { !it.performed },
-                onClick = onSwitchUnit,
-                modifier = Modifier.weight(1f)
-            )
+        type.values.forEach {
+            val modifier = Modifier.weight(1f)
+            when (it) {
+                ValueType.Weight -> UnitButton(entry, onSwitchUnit, modifier)
+                ValueType.Reps -> ColumnName(stringResource(R.string.logging_reps), modifier)
+            }
         }
-        ColumnName(stringResource(R.string.logging_reps), Modifier.weight(1f))
         Spacer(Modifier.width(TickSize))
     }
 }
 
 /** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
 @Composable
-private fun UnitButton(
-    unit: WeightUnit,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier
-) {
+private fun UnitButton(entry: WorkoutEntry, onClick: () -> Unit, modifier: Modifier) {
+    // For a moment, the Sets have none yet when the weight is new
+    val unit = entry.columnUnit ?: return Spacer(modifier)
+    val enabled = entry.sets.any { !it.performed }
     val color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant }
     val label = stringResource(R.string.logging_weight_unit)
     val unitName = stringResource(unit.spokenName)
@@ -292,25 +289,19 @@ private fun SetColumns(modifier: Modifier = Modifier, content: @Composable RowSc
 private fun SetRow(
     number: Int,
     set: WorkoutSet,
-    columnUnit: WeightUnit?,
+    type: ExerciseType,
+    state: EntryState,
     viewModel: CalendarViewModel
 ) {
-    val values = set.values.single()
-    val weight = rememberTextInput(
-        savedText = values.weight?.let(::hundredthsText).orEmpty(),
-        accepts = ::isDecimalInput,
-        onChange = { viewModel.changeWeight(set.id, it) }
-    )
-    val reps = rememberTextInput(
-        savedText = values.reps?.toString().orEmpty(),
-        accepts = ::isWholeInput,
-        onChange = { viewModel.changeReps(set.id, it) }
-    )
-    val repsFocus = remember { FocusRequester() }
+    val requiredFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
 
     // Closes the keyboard after it, so that the next number is not typed into a Set that is done
-    fun tick() = if (viewModel.tick(set.id)) focus.clearFocus() else repsFocus.requestFocus()
+    fun tick() = if (viewModel.tick(set.id, state.exercise)) {
+        focus.clearFocus()
+    } else {
+        requiredFocus.requestFocus()
+    }
 
     SetColumns(Modifier.padding(vertical = 3.dp)) {
         Text(
@@ -320,30 +311,56 @@ private fun SetRow(
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
-        NumberInput(
-            text = weight,
-            label = stringResource(R.string.logging_weight_of_set, number),
-            modifier = Modifier.weight(1f),
-            isDone = set.performed,
-            hasDecimals = true,
-            unit = values.unit.takeIf {
-                it != columnUnit &&
-                    (values.weight != null || !set.performed)
+        type.values.forEach {
+            key(it) {
+                ValueInput(
+                    type = it,
+                    number = number,
+                    set = set,
+                    columnUnit = state.entry.columnUnit,
+                    onChange = { text -> viewModel.changeValue(set.id, it, text) },
+                    modifier = Modifier.weight(1f)
+                        .then(
+                            if (it.isRequired) Modifier.focusRequester(requiredFocus) else Modifier
+                        ),
+                    onDone = if (it == type.values.last()) ({ tick() }) else null
+                )
             }
-        )
-        NumberInput(
-            text = reps,
-            label = stringResource(R.string.logging_reps_of_set, number),
-            modifier = Modifier.weight(1f).focusRequester(repsFocus),
-            isDone = set.performed,
-            onDone = ::tick
-        )
+        }
         Tick(
             isTicked = set.performed,
             label = stringResource(R.string.logging_tick_of_set, number),
             onChange = { isTicked -> if (isTicked) tick() else viewModel.untick(set.id) }
         )
     }
+}
+
+@Composable
+private fun ValueInput(
+    type: ValueType,
+    number: Int,
+    set: WorkoutSet,
+    columnUnit: WeightUnit?,
+    onChange: (String) -> Unit,
+    modifier: Modifier,
+    onDone: (() -> Unit)?
+) {
+    val values = set.values.single()
+    val value = values[type]
+    val label = when (type) {
+        ValueType.Weight -> R.string.logging_weight_of_set
+        ValueType.Reps -> R.string.logging_reps_of_set
+    }
+    val hasOtherUnit = type == ValueType.Weight && values.unit != columnUnit
+    NumberInput(
+        text = rememberTextInput(value?.let(type::textOf).orEmpty(), type::accepts, onChange),
+        label = stringResource(label, number),
+        modifier = modifier,
+        isDone = set.performed,
+        hasDecimals = type.hasDecimals,
+        unit = values.unit.takeIf { hasOtherUnit && (value != null || !set.performed) },
+        onDone = onDone
+    )
 }
 
 @Composable

@@ -5,13 +5,14 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
-import com.bigsky033.monkmode.gymlog.domain.changeReps
+import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -110,7 +111,7 @@ class WorkoutStoreTest {
                 workouts.edit(monday) { saved ->
                     val entry = saved!!.entries.single()
                     val last = entry.sets.last()
-                    saved.changeReps(last.id, reps).addSet(entry.id)
+                    saved.changeValue(last.id, ValueType.Reps, reps).addSet(entry.id)
                 }
             }
         }

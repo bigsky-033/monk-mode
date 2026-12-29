@@ -27,12 +27,17 @@ data class Exercise(
 data class Part(val type: ExerciseType, val defaultUnit: WeightUnit?)
 
 /** What a [Part] is measured by. */
-enum class ExerciseType(val hasWeight: Boolean = false) {
-    WeightAndReps(hasWeight = true),
-    Reps,
+enum class ExerciseType(vararg values: ValueType) {
+    WeightAndReps(ValueType.Weight, ValueType.Reps),
+    Reps(ValueType.Reps),
     Time,
     Cardio,
     Done;
+
+    /** In the order on screen. */
+    val values: List<ValueType> = values.toList()
+
+    val hasWeight: Boolean get() = ValueType.Weight in values
 
     /**
      * Whether a Part can change from this type to [other] while a Workout uses it. Its Sets have the values of this

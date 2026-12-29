@@ -10,6 +10,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SwitchUnitTest {
+    private val legPress = newExercise("leg press", ExerciseType.WeightAndReps, Lb)
+
     @Test
     fun `the column has the unit of the first Set without a tick, or else of the last one`() {
         val lbDone = set(100.0, Lb, performed = true)
@@ -78,7 +80,7 @@ class SwitchUnitTest {
     @Test
     fun `with all Sets ticked, nothing changes`() {
         val workout = workoutOf(set(100.0, Lb), set(102.5, Lb)).switched()
-            .setPerformed("1", true).setPerformed("2", true)
+            .tick("1", legPress).tick("2", legPress)
 
         assertEquals(workout, workout.switched())
     }
@@ -125,7 +127,7 @@ class SwitchUnitTest {
     fun `a typed weight is converted, and the other Sets get their original one`() {
         val switched = workoutOf(set(100.0, Lb), set(100.0, Lb), set(100.0, Lb)).switched()
 
-        val back = switched.changeWeight("2", 4_750).switched()
+        val back = switched.typeWeight("2", 4_750).switched()
 
         assertEquals(listOf("100", "105", "100"), back.weights)
         // The typed one is an original now
@@ -136,23 +138,23 @@ class SwitchUnitTest {
     fun `a weight counts as typed also when it is the same one again`() {
         val switched = workoutOf(set(100.0, Lb)).switched()
 
-        assertEquals(listOf("99"), switched.changeWeight("1", 4_500).switched().weights)
+        assertEquals(listOf("99"), switched.typeWeight("1", 4_500).switched().weights)
     }
 
     @Test
     fun `an emptied weight stays empty`() {
         val switched = workoutOf(set(100.0, Lb)).switched()
 
-        assertEquals(listOf(""), switched.changeWeight("1", null).switched().weights)
+        assertEquals(listOf(""), switched.typeWeight("1", null).switched().weights)
     }
 
     @Test
     fun `typing the reps keeps the original weight`() {
         val start = workoutOf(set(100.0, Lb))
 
-        val back = start.switched().changeReps("1", 12).switched()
+        val back = start.switched().changeValue("1", ValueType.Reps, 12).switched()
 
-        assertEquals(start.changeReps("1", 12), back)
+        assertEquals(start.changeValue("1", ValueType.Reps, 12), back)
     }
 
     @Test
@@ -168,10 +170,10 @@ class SwitchUnitTest {
     fun `a Set that lost its tick after the switch gets its original weight, too`() {
         val start = workoutOf(set(100.0, Lb), set(100.0, Lb))
 
-        val back = start.switched().setPerformed("2", true).switched()
+        val back = start.switched().tick("2", legPress).switched()
         assertEquals(listOf("100" to Lb, "45" to Kg), back.weights.zip(back.units))
 
-        val allKg = back.setPerformed("2", false).switched()
+        val allKg = back.untick("2").switched()
         assertEquals(listOf("45" to Kg, "45" to Kg), allKg.weights.zip(allKg.units))
         assertEquals(start, allKg.switched())
     }
@@ -196,6 +198,9 @@ class SwitchUnitTest {
     }
 
     private fun Workout.switched() = switchUnit("entry")
+
+    private fun Workout.typeWeight(setId: String, weight: Int?) =
+        changeValue(setId, ValueType.Weight, weight)
 
     private val Workout.columnUnit get() = entries.single().columnUnit
 

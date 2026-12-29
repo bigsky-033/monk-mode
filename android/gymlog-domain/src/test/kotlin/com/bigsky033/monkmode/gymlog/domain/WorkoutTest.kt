@@ -58,35 +58,35 @@ class WorkoutTest {
     fun `a Set without reps cannot be ticked`() {
         val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, reps = null))
 
-        assertEquals(workout, workout.setPerformed("1", true))
+        assertEquals(workout, workout.tick("1", legPress))
     }
 
     @Test
     fun `a Set without a weight can be ticked, and the tick can be removed`() {
         val workout = workoutOf(PartValues(weight = null, unit = WeightUnit.Kg, reps = 8))
 
-        val ticked = workout.setPerformed("1", true)
+        val ticked = workout.tick("1", legPress)
 
         assertTrue(ticked.firstSet.performed)
-        assertEquals(workout, ticked.setPerformed("1", false))
+        assertEquals(workout, ticked.untick("1"))
     }
 
     @Test
     fun `ticking changes no other Set`() {
         val workout = workoutOf(PartValues(reps = 8), PartValues(reps = 8))
 
-        val sets = workout.setPerformed("2", true).entries.single().sets
+        val sets = workout.tick("2", legPress).entries.single().sets
 
         assertEquals(listOf(false, true), sets.map { it.performed })
     }
 
     @Test
     fun `the values of a ticked Set can still be changed`() {
-        val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, 8)).setPerformed("1", true)
+        val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, 8)).tick("1", legPress)
 
         val changed = workout
-            .changeWeight("1", null)
-            .changeReps("1", 10)
+            .changeValue("1", ValueType.Weight, null)
+            .changeValue("1", ValueType.Reps, 10)
 
         assertEquals(PartValues(null, WeightUnit.Kg, 10), changed.firstSet.values.single())
         assertTrue(changed.firstSet.performed)
@@ -94,19 +94,19 @@ class WorkoutTest {
 
     @Test
     fun `a ticked Set keeps its reps until new ones are typed`() {
-        val workout = workoutOf(PartValues(reps = 8)).setPerformed("1", true)
+        val workout = workoutOf(PartValues(reps = 8)).tick("1", legPress)
 
-        val emptied = workout.changeReps("1", null)
+        val emptied = workout.changeValue("1", ValueType.Reps, null)
 
         assertEquals(workout, emptied)
-        assertEquals(12, emptied.changeReps("1", 12).firstSet.values.single().reps)
+        assertEquals(12, emptied.changeValue("1", ValueType.Reps, 12).firstSet.values.single().reps)
     }
 
     @Test
     fun `the reps of a Set without a tick can be emptied`() {
         val workout = workoutOf(PartValues(reps = 8))
 
-        val emptied = workout.changeReps("1", null)
+        val emptied = workout.changeValue("1", ValueType.Reps, null)
 
         assertNull(emptied.firstSet.values.single().reps)
     }
