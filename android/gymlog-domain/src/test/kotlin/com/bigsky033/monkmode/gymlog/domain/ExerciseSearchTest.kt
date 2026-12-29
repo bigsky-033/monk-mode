@@ -124,6 +124,52 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `finds an Exercise by an Alias, and lists it once`() {
+        val catalog = listOf(exercise("바벨 RDL", "바벨 루마니안 데드", "RDL"), exercise("데드리프트"))
+
+        listOf("바벨 루마니안 데드", "루마니안데드", "바벨", "rdl", "루마닝").forEach {
+            assertEquals(listOf("바벨 RDL"), catalog.search(it).names, it)
+        }
+    }
+
+    @Test
+    fun `an old name finds nothing, unless it was added as an Alias`() {
+        val renamed = exercise("바벨 루마니안 데드").rename("바벨 RDL")
+
+        assertEquals(emptyList(), listOf(renamed).search("루마니안").names)
+        assertEquals("바벨 루마니안 데드", listOf(renamed).search("바벨 루마니안 데드").newName)
+
+        val withAlias = renamed.addAlias("바벨 루마니안 데드")
+        assertEquals(listOf("바벨 RDL"), listOf(withAlias).search("루마니안").names)
+        assertNull(listOf(withAlias).search("바벨루마니안데드").newName)
+    }
+
+    @Test
+    fun `an Alias counts as much as a name for the order`() {
+        val exact = exercise("Zercher", "squat")
+        val inAlias = exercise("Air", "air squat")
+        val inName = exercise("Hack squat")
+        val alsoInAlias = exercise("Bench", "squatting")
+        val catalog = listOf(alsoInAlias, inName, exact, inAlias)
+
+        assertEquals(
+            listOf("Zercher", "Air", "Bench", "Hack squat"),
+            catalog.search("squat").names
+        )
+        assertEquals(
+            listOf("Zercher", "Hack squat", "Air", "Bench"),
+            catalog.search("squat", listOf(inName.id, exact.id)).names
+        )
+    }
+
+    @Test
+    fun `a half typed Alias comes below a name with the text`() {
+        val catalog = listOf(exercise("가나다", "레그프레스"), exercise("파워 렉 풀"))
+
+        assertEquals(listOf("파워 렉 풀", "가나다"), catalog.search("렉").names)
+    }
+
+    @Test
     fun `a hidden Exercise is not found, but its name can be typed for a new one`() {
         val (press, curl) = catalogOf("Leg Press", "Leg Curl")
         val catalog = listOf(press.copy(hidden = true), curl)
@@ -156,4 +202,8 @@ class ExerciseSearchTest {
     }
 
     private val ExerciseSearch.names get() = found.map { it.name }
+
+    private fun exercise(name: String, vararg aliases: String) =
+        newExercise(name, ExerciseType.WeightAndReps, WeightUnit.Kg)
+            .copy(aliases = aliases.toList())
 }

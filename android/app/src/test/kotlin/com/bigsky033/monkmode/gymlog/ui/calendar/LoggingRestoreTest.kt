@@ -47,7 +47,7 @@ class LoggingRestoreTest {
     fun `keeps the open search`() {
         activity.setup()
         tap("Start empty")
-        waitFor("Search by name")
+        waitFor("Search by name or alias")
         search("Leg Press")
 
         endAndRestart()
@@ -57,7 +57,7 @@ class LoggingRestoreTest {
     }
 
     private fun create(exercise: String) {
-        waitFor("Search by name")
+        waitFor("Search by name or alias")
         search(exercise)
         tap("+ Create exercise “$exercise”")
         tap("Create")
@@ -65,8 +65,9 @@ class LoggingRestoreTest {
         waitFor(exercise)
     }
 
-    private fun search(name: String) =
-        app.onNode(hasSetTextAction() and hasText("Search by name")).performTextReplacement(name)
+    private fun search(name: String) = app.onNode(
+        hasSetTextAction() and hasText("Search by name or alias")
+    ).performTextReplacement(name)
 
     private fun endAndRestart() {
         app.waitForIdle()

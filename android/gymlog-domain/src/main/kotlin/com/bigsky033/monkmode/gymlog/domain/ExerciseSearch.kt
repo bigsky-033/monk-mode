@@ -3,9 +3,9 @@ package com.bigsky033.monkmode.gymlog.domain
 /** What a search in the catalog leads to. */
 data class ExerciseSearch(
     /**
-     * First the one with exactly the typed name, then the names that contain the text, then the ones that match only as
-     * a half typed text. Within the last two groups, the recently used ones come first, and the others follow
-     * alphabetically.
+     * First the one with exactly the typed name, then the ones with a name that contains the text, then the ones that
+     * match only as a half typed text. An Alias counts like a name. Within the last two groups, the recently used ones
+     * come first, and the others follow alphabetically.
      */
     val found: List<Exercise>,
     /**
@@ -16,27 +16,37 @@ data class ExerciseSearch(
 )
 
 /**
- * Finds the Exercises with [text] in their name. The last syllable of [text] can be half typed. Without a text, it
- * finds all, but never a hidden one. [recentIds] are the IDs of the recently used ones, with the latest first.
+ * Finds the Exercises with [text] in their name or in an Alias. The last syllable of [text] can be half typed. Without a
+ * text, it finds all, but never a hidden one. [recentIds] are the IDs of the recently used ones, with the latest first.
  */
 fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): ExerciseSearch {
     val typed = nameKey(text)
     val typedSteps = typingSteps(typed)
     val places = recentIds.withIndex().associate { (place, id) -> id to place }
     val found = filterNot { it.hidden }
-        .map { nameKey(it.name) to it }
-        .filter { (key) -> key.containsTyped(typedSteps) }
+        .mapNotNull { exercise ->
+            val keys = exercise.names.map(::nameKey)
+            matchOf(keys, typed, typedSteps)?.let { Found(exercise, it, nameKey = keys.first()) }
+        }
         .sortedWith(
-            compareBy(
-                { (key) -> key != typed },
-                { (key) -> typed !in key },
-                { (_, exercise) -> places[exercise.id] ?: places.size },
-                { (key) -> key }
-            )
+            compareBy({ it.match }, { places[it.exercise.id] ?: places.size }, { it.nameKey })
         )
-    val isTaken = found.any { (key) -> key == typed }
+    val isTaken = found.any { it.match == Match.Exact }
     return ExerciseSearch(
-        found = found.map { (_, exercise) -> exercise },
+        found = found.map { it.exercise },
         newName = text.trim().takeIf { isName(it) && !isTaken }
     )
+}
+
+private class Found(val exercise: Exercise, val match: Match, val nameKey: String)
+
+/** The best one comes first. */
+private enum class Match { Exact, Contains, HalfTyped }
+
+/** How well the typed text matches the best of the names with these [keys]. */
+private fun matchOf(keys: List<String>, typed: String, typedSteps: String): Match? = when {
+    typed in keys -> Match.Exact
+    keys.any { typed in it } -> Match.Contains
+    keys.any { it.containsTyped(typedSteps) } -> Match.HalfTyped
+    else -> null
 }

@@ -30,7 +30,7 @@
     <string name="unit_kg">킬로그램</string>
     <string name="unit_lb">파운드</string>
 
-    <string name="exercises_search">이름으로 검색</string>
+    <string name="exercises_search">이름이나 별칭으로 검색</string>
     <string name="exercises_empty">아직 운동이 없습니다. 이름을 입력하면 첫 운동을 만들 수 있습니다.</string>
     <string name="exercises_create">+ “%1$s” 새 운동 만들기</string>
     <string name="exercises_all">전체</string>
