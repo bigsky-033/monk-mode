@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.kover)
 }
 
@@ -60,6 +62,11 @@ kotlin {
     }
 }
 
+room3 {
+    // One file for each version of the database, for the tests of migrations
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":gymlog-domain"))
 
@@ -69,6 +76,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.sqlite.bundled)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.core)
 
@@ -77,6 +87,14 @@ dependencies {
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+}
+
+// The Android build of SQLite holds no program for computers, and the tests run on one.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("androidx.sqlite:sqlite-bundled-android"))
+            .using(module(libs.androidx.sqlite.bundled.jvm.get().toString()))
+    }
 }
 
 tasks.withType<Test>().configureEach {
