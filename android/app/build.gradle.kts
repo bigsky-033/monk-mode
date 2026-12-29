@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
@@ -42,6 +44,15 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("release")) { release ->
+        val checkPermissions = tasks.register<CheckPermissions>("checkPermissions") {
+            manifest = release.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        }
+        tasks.named("check") { dependsOn(checkPermissions) }
+    }
+}
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {
@@ -72,5 +83,32 @@ tasks.withType<Test>().configureEach {
     testLogging {
         events(TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)
         exceptionFormat = TestExceptionFormat.FULL
+    }
+}
+
+/** The app asks for no permissions. A library could add one, so this reads the merged manifest. */
+abstract class CheckPermissions : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val elements = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(manifest.get().asFile)
+            .getElementsByTagName("*")
+        val permissions = (0 until elements.length)
+            .map { elements.item(it) }
+            // Also uses-permission-sdk-23, which asks only on newer phones
+            .filter { it.nodeName.startsWith("uses-permission") }
+            .map { it.attributes.getNamedItem("android:name").nodeValue }
+        if (permissions.isNotEmpty()) {
+            throw GradleException(
+                "The app must not ask for permissions, but it asks for:\n" +
+                    permissions.joinToString("\n") { "  $it" } + "\n" +
+                    "To see what adds one, run ./gradlew checkPermissions and search for it in\n" +
+                    "app/build/outputs/logs/manifest-merger-release-report.txt"
+            )
+        }
     }
 }
