@@ -16,7 +16,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** The icons in the system bars follow the theme of the app, and not the one of the phone. */
-    private fun show(darkTheme: Boolean) {
+    internal fun show(darkTheme: Boolean) {
         val bars = if (darkTheme) {
             SystemBarStyle.dark(Color.TRANSPARENT)
         } else {

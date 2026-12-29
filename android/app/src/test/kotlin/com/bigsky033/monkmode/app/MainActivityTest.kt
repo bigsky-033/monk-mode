@@ -8,7 +8,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -62,6 +64,22 @@ class MainActivityTest {
         app.activityRule.scenario.recreate()
 
         assertOpen("Exercises")
+    }
+
+    @Test
+    fun `system bars have dark icons on the light theme, and light icons on the dark one`() {
+        assertDarkSystemBarIcons(true)
+
+        app.runOnUiThread { app.activity.show(darkTheme = true) }
+
+        assertDarkSystemBarIcons(false)
+    }
+
+    private fun assertDarkSystemBarIcons(expected: Boolean) = app.runOnUiThread {
+        val window = app.activity.window
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        assertEquals(expected, bars.isAppearanceLightStatusBars)
+        assertEquals(expected, bars.isAppearanceLightNavigationBars)
     }
 
     private fun assertTabsOpen(vararg names: String) = names.forEach { name ->
