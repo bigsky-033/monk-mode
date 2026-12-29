@@ -208,6 +208,11 @@ Android 10 (API 29) or newer, compiled for API 37, JDK 21. Versions live in `and
 
 Code checks: Android Lint and Kotlin warnings both fail the build, and Spotless with ktlint checks formatting.
 
+### Licenses
+
+- Libraries that end up in the app must be under Apache 2.0, MIT, BSD, ISC, or in the public domain. CI checks this, also for the libraries they bring along. Anything else needs the owner's approval. Tools and test libraries stay out of the app, so any open source license is fine for them.
+- These licenses ask that their text is passed on with the app. The list in Settings does that, and is generated from the libraries that are really in the build.
+
 ### Not proven yet
 
 Issues #2 to #5 must prove these. If one fails, use the fallback and record it here.
