@@ -68,18 +68,17 @@ There are no pull requests, except those from Dependabot.
 - New text exists in Korean and English, and new screens were looked at in light and dark mode.
 - What was built is deleted from the design, and from the spec once the user can see it in the app.
 
-## Agent skills
+## Issues and labels
 
-The files in `docs/agents/` come from [mattpocock/skills](https://github.com/mattpocock/skills), under the MIT license in `docs/agents/LICENSE`.
+All work is in this repository's GitHub issues. Use the `gh` CLI. When a skill speaks of the issue tracker or of tickets, it means these issues.
 
-### Issue tracker
+- **Blockers** are GitHub's own issue dependencies: `gh issue create --blocked-by 3,16`, or `gh issue edit 19 --add-blocked-by 31`. An issue can start when all its blockers are closed.
+- **Labels** tell who acts next:
 
-Work is tracked in this repository's GitHub issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default labels, with `ready-for-agent` and `ready-for-human` telling who can take an issue. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
+| Label | Meaning |
+|---|---|
+| `needs-triage` | New, nobody has looked at it yet |
+| `needs-info` | A question has to be answered first |
+| `ready-for-agent` | Described well enough for an agent to build it alone |
+| `ready-for-human` | Only the owner can do it |
+| `wontfix` | Decided against |
