@@ -1,0 +1,60 @@
+name: Merge Dependabot updates
+
+# Runs after the checks of a Dependabot branch, always as this file is on `main`.
+# It may write, so it must never check out or run anything from that branch.
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: ["dependabot/**"]
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Merge minor and patch updates
+    # The actor is someone else when another commit was added to the branch
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # Merge
+      pull-requests: read # Find the pull request
+      actions: write # Start the checks on main
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # Dependabot lists every update with its type in the commit message
+      - name: Look for major updates
+        id: updates
+        run: |
+          gh api "repos/$GH_REPO/commits/$COMMIT" --jq .commit.message > message.txt
+          all=$(grep -c '^- dependency-name: ' message.txt || true)
+          small=$(grep -cE '^  update-type: version-update:semver-(minor|patch)$' message.txt || true)
+          if ((all > 0 && small == all)); then
+            echo "small=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Only $small of $all updates are minor or patch, so this waits for an agent."
+          fi
+
+      # GitHub refuses when the commit is no longer the newest one of the pull request, or when a
+      # check that `main` needs is missing. It also refuses when an update and `main` changed the same
+      # workflow file, because this token may not write a new version of one. Then this run fails.
+      # Dependabot rebases the pull request in its next weekly run, and this starts again.
+      - name: Merge
+        if: steps.updates.outputs.small == 'true'
+        run: |
+          number=$(gh api "repos/$GH_REPO/commits/$COMMIT/pulls" \
+            --jq '.[] | select(.state == "open" and .base.ref == "main" and .user.login == "dependabot[bot]") | .number')
+          gh api --method PUT "repos/$GH_REPO/pulls/${number:?No open pull request}/merge" \
+            -f merge_method=rebase -f "sha=$COMMIT" --jq .message
+
+      # The rebased commit is a new one. GitHub starts no checks for a merge by a workflow.
+      - name: Start the checks on main
+        if: steps.updates.outputs.small == 'true'
+        run: gh workflow run checks.yml --ref main

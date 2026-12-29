@@ -3,6 +3,8 @@ name: Checks
 on:
   push:
     branches: ["**"]
+  # For dependabot-merge.yml. Checks that were started this way do not count for the rule for `main`.
+  workflow_dispatch:
 
 permissions:
   contents: read
