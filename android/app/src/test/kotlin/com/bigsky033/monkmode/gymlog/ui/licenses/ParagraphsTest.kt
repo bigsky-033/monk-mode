@@ -52,6 +52,25 @@ class ParagraphsTest {
     }
 
     @Test
+    fun `leaves out the frame of a notice`() {
+        val text = """
+            |  ==============================================================
+            |  ==  This notice belongs to the example library, which       ==
+            |  ==  anyone may use.                                         ==
+            |  ==============================================================
+            |  Copyright 2027 Example
+        """.trimMargin()
+
+        assertEquals(
+            listOf(
+                "This notice belongs to the example library, which anyone may use.",
+                "Copyright 2027 Example"
+            ),
+            paragraphs(text)
+        )
+    }
+
+    @Test
     fun `ignores empty lines at both ends`() {
         assertEquals(listOf("Example"), paragraphs("\n\nExample\n \n"))
     }
