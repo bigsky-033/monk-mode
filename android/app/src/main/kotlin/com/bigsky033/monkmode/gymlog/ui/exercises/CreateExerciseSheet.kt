@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.ui.Choice
@@ -24,7 +25,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /** Creates an Exercise, starting with [name]. Any screen can show it on top of itself. */
 @Composable
-fun CreateExerciseSheet(name: String, onCreated: () -> Unit, onClose: () -> Unit) {
+fun CreateExerciseSheet(name: String, onCreated: (Exercise) -> Unit, onClose: () -> Unit) {
     Sheet(stringResource(R.string.create_exercise), onClose) {
         val viewModel =
             hiltViewModel<CreateExerciseViewModel, CreateExerciseViewModel.Factory> {
@@ -32,8 +33,8 @@ fun CreateExerciseSheet(name: String, onCreated: () -> Unit, onClose: () -> Unit
             }
         val state by viewModel.state.collectAsStateWithLifecycle()
 
-        LaunchedEffect(state.isCreated) {
-            if (state.isCreated) slideOut(onCreated)
+        LaunchedEffect(state.created) {
+            state.created?.let { slideOut { onCreated(it) } }
         }
         Form(state, viewModel)
     }

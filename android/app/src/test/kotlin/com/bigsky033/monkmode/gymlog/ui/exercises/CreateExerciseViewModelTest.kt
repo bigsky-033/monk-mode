@@ -41,7 +41,7 @@ class CreateExerciseViewModelTest {
     fun `weight and reps in kg is preselected`() = runTest {
         viewModel.changeName("Leg Press")
         viewModel.create()
-        viewModel.state.first { it.isCreated }
+        viewModel.state.first { it.created != null }
 
         assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Kg)), savedParts())
     }
@@ -53,9 +53,10 @@ class CreateExerciseViewModelTest {
         viewModel.changeType(ExerciseType.WeightAndReps)
         viewModel.changeUnit(WeightUnit.Lb)
         viewModel.create()
-        viewModel.state.first { it.isCreated }
+        val created = viewModel.state.first { it.created != null }.created
 
         assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)), savedParts())
+        assertEquals(listOf(created), catalog.observeAll().first())
     }
 
     @Test
@@ -80,7 +81,7 @@ class CreateExerciseViewModelTest {
 
         val refused = viewModel.state.first { it.nameTakenBy != null }
         assertEquals(legPress, refused.nameTakenBy)
-        assertFalse(refused.isCreated)
+        assertNull(refused.created)
 
         viewModel.changeName("legpress 2")
         assertNull(viewModel.state.value.nameTakenBy)
@@ -109,7 +110,7 @@ class CreateExerciseViewModelTest {
         viewModel.create()
         viewModel.create()
         mayWrite.complete(Unit)
-        viewModel.state.first { it.isCreated }
+        viewModel.state.first { it.created != null }
         // A tap while the sheet closes
         viewModel.create()
         // Everything the taps have started is done after this

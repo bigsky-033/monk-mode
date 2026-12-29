@@ -27,7 +27,7 @@ data class CreateExerciseState(
     val unit: WeightUnit = WeightUnit.Kg,
     /** The Exercise that has the name already, known after trying to create a second one. */
     val nameTakenBy: Exercise? = null,
-    val isCreated: Boolean = false
+    val created: Exercise? = null
 ) {
     val canCreate get() = isName(name)
 }
@@ -69,14 +69,14 @@ class CreateExerciseViewModel @AssistedInject constructor(
 
     /** Does nothing on a second quick tap, so that it cannot save a second time. */
     fun create() {
-        if (!state.value.canCreate || state.value.isCreated) return
+        if (!state.value.canCreate || state.value.created != null) return
         if (saving?.isActive == true) return
         val exercise = with(state.value) { newExercise(name, type, unit) }
         saving = viewModelScope.launch {
             catalog.save(exercise).onSuccess { result ->
                 mutableState.update {
                     when (result) {
-                        SaveResult.Saved -> it.copy(isCreated = true)
+                        SaveResult.Saved -> it.copy(created = exercise)
                         is SaveResult.NameTaken -> it.copy(nameTakenBy = result.by)
                     }
                 }
