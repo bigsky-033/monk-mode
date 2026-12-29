@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -40,11 +41,21 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import kotlinx.coroutines.launch
 
 /** Creates an Exercise, starting with [name]. Any screen can show it on top of itself. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateExerciseSheet(name: String, onCreated: () -> Unit, onClose: () -> Unit) {
-    // Its own owner, so that the next sheet starts with a new ViewModel
-    val viewModel = hiltViewModel<CreateExerciseViewModel>(rememberViewModelStoreOwner())
+    // Its own ViewModel and saved state, so that the next sheet starts anew. Without the provider, Android would
+    // save only the ViewModels of the screen below, and silently not this one.
+    rememberSaveableStateHolder().SaveableStateProvider("sheet") {
+        val viewModel = hiltViewModel<CreateExerciseViewModel, CreateExerciseViewModel.Factory>(
+            rememberViewModelStoreOwner()
+        ) { it.create(name) }
+        Sheet(viewModel, onCreated, onClose)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Sheet(viewModel: CreateExerciseViewModel, onCreated: () -> Unit, onClose: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -68,7 +79,7 @@ fun CreateExerciseSheet(name: String, onCreated: () -> Unit, onClose: () -> Unit
                 }
             }
         )
-        Form(name, state, viewModel)
+        Form(state, viewModel)
     }
 }
 
@@ -91,7 +102,7 @@ private fun Header(onClose: () -> Unit) {
 }
 
 @Composable
-private fun Form(name: String, state: CreateExerciseState, viewModel: CreateExerciseViewModel) {
+private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -99,7 +110,7 @@ private fun Form(name: String, state: CreateExerciseState, viewModel: CreateExer
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextInput(
-            text = rememberTextInput(name, viewModel::changeName),
+            text = rememberTextInput(state.name, viewModel::changeName),
             label = stringResource(R.string.create_exercise_name),
             error = state.nameTakenBy?.let {
                 stringResource(R.string.create_exercise_name_taken, it.name)

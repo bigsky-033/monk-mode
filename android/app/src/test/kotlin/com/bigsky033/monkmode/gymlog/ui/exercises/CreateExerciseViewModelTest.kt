@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
+import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
@@ -31,7 +32,7 @@ class CreateExerciseViewModelTest {
     private val database = inMemoryDatabase()
     private val writes = WriteQueue()
     private val catalog = CatalogStore(database, writes)
-    private val viewModel = CreateExerciseViewModel(catalog)
+    private val viewModel = CreateExerciseViewModel("", SavedStateHandle(), catalog)
 
     @AfterTest
     fun close() = database.close()

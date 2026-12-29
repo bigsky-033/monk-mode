@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -9,8 +10,10 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.isName
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,16 +32,38 @@ data class CreateExerciseState(
     val canCreate get() = isName(name)
 }
 
-@HiltViewModel
-class CreateExerciseViewModel @Inject constructor(private val catalog: CatalogStore) : ViewModel() {
-    private val mutableState = MutableStateFlow(CreateExerciseState())
+/** What the user enters is also in [saved], so that it is still there after Android has ended the app. */
+@HiltViewModel(assistedFactory = CreateExerciseViewModel.Factory::class)
+class CreateExerciseViewModel @AssistedInject constructor(
+    @Assisted firstName: String,
+    private val saved: SavedStateHandle,
+    private val catalog: CatalogStore
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(
+        CreateExerciseState().let {
+            it.copy(
+                name = saved["name"] ?: firstName,
+                type = saved["type"] ?: it.type,
+                unit = saved["unit"] ?: it.unit
+            )
+        }
+    )
     val state: StateFlow<CreateExerciseState> = mutableState.asStateFlow()
 
-    fun changeName(name: String) = mutableState.update { it.copy(name = name, nameTakenBy = null) }
+    fun changeName(name: String) {
+        saved["name"] = name
+        mutableState.update { it.copy(name = name, nameTakenBy = null) }
+    }
 
-    fun changeType(type: ExerciseType) = mutableState.update { it.copy(type = type) }
+    fun changeType(type: ExerciseType) {
+        saved["type"] = type
+        mutableState.update { it.copy(type = type) }
+    }
 
-    fun changeUnit(unit: WeightUnit) = mutableState.update { it.copy(unit = unit) }
+    fun changeUnit(unit: WeightUnit) {
+        saved["unit"] = unit
+        mutableState.update { it.copy(unit = unit) }
+    }
 
     private var saving: Job? = null
 
@@ -57,5 +82,10 @@ class CreateExerciseViewModel @Inject constructor(private val catalog: CatalogSt
                 }
             }
         }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(firstName: String): CreateExerciseViewModel
     }
 }
