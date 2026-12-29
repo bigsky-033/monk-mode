@@ -49,6 +49,8 @@
     <string name="exercise_type_time">Time</string>
     <string name="exercise_type_cardio">Cardio</string>
     <string name="exercise_type_done">Just done</string>
+    <string name="exercise_rename">Rename</string>
+    <string name="exercise_save">Save</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>

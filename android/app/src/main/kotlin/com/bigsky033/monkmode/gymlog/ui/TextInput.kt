@@ -15,14 +15,18 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
-/** A field for one line of text. A screen reader says its [label], also when there is a text. */
+/**
+ * A field for one line of text. A screen reader says its [label], also when there is a text. The Done key closes the
+ * keyboard, or does [onDone].
+ */
 @Composable
 fun TextInput(
     text: TextInputState,
     label: String,
     modifier: Modifier = Modifier,
     error: String? = null,
-    imeAction: ImeAction = ImeAction.Done
+    imeAction: ImeAction = ImeAction.Done,
+    onDone: (() -> Unit)? = null
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
@@ -35,8 +39,14 @@ fun TextInput(
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         onKeyboardAction = { performDefaultAction ->
-            // Compose does nothing by itself for this key, and the results are there already
-            if (imeAction == ImeAction.Search) keyboard?.hide() else performDefaultAction()
+            when {
+                onDone != null -> onDone()
+
+                // Compose does nothing by itself for this key, and the results are there already
+                imeAction == ImeAction.Search -> keyboard?.hide()
+
+                else -> performDefaultAction()
+            }
         },
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(

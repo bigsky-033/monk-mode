@@ -19,15 +19,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 
-/** The line at the top of a screen that says where you are. A screen above a tab also has a button for [onBack]. */
+/**
+ * The line at the top of a screen that says where you are. A screen above a tab also has a button for [onBack], and can
+ * have another [button] at the end.
+ */
 @Composable
-fun ScreenTitle(text: String, onBack: (() -> Unit)? = null) {
+fun ScreenTitle(text: String, onBack: (() -> Unit)? = null, button: @Composable () -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             // The arrow has its own space around it, so both kinds start at the same place
-            .padding(start = if (onBack == null) 16.dp else 4.dp, end = 16.dp)
+            .padding(start = if (onBack == null) 16.dp else 4.dp, end = 4.dp)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -38,9 +41,10 @@ fun ScreenTitle(text: String, onBack: (() -> Unit)? = null) {
         }
         Text(
             text = text,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.weight(1f).padding(end = 12.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
+        button()
     }
 }

@@ -6,12 +6,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,11 +36,26 @@ fun ExerciseScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shown = state as? ExerciseState.Shown
+    var typing by rememberSaveable { mutableStateOf<ExerciseText?>(null) }
 
     if (state == ExerciseState.Deleted) LaunchedEffect(Unit) { onBack() }
     Column {
-        ScreenTitle(shown?.exercise?.name.orEmpty(), onBack)
+        ScreenTitle(shown?.exercise?.name.orEmpty(), onBack) {
+            if (shown != null) RenameButton(onClick = { typing = ExerciseText.Name })
+        }
         if (shown != null) Page(shown.exercise)
+    }
+    typing?.let { kind ->
+        if (shown != null) {
+            ExerciseTextSheet(shown.exercise, kind, onClose = { typing = null })
+        }
+    }
+}
+
+@Composable
+private fun RenameButton(onClick: () -> Unit) {
+    IconButton(onClick) {
+        Icon(painterResource(R.drawable.edit), stringResource(R.string.exercise_rename))
     }
 }
 
