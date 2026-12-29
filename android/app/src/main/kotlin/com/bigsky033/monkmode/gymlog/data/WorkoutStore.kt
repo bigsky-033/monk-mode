@@ -21,6 +21,10 @@ class WorkoutStore @Inject constructor(
     fun observe(date: LocalDate): Flow<Workout?> =
         dao.observe(date.toString()).map { it?.toWorkout() }
 
+    /** The IDs of all Exercises that are in a Workout, the most recently used one first. */
+    fun observeRecentExerciseIds(): Flow<List<String>> =
+        dao.observeUsedExercises().map { it.distinct() }
+
     /**
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.

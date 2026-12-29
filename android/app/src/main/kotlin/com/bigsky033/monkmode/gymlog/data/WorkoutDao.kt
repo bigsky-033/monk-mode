@@ -16,6 +16,10 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE date = :date")
     suspend fun find(date: String): WorkoutRows?
 
+    /** Once for each time an Exercise was used, the latest one first. */
+    @Query("SELECT exercise_id FROM workout_entry ORDER BY workout_date DESC, position DESC")
+    fun observeUsedExercises(): Flow<List<String>>
+
     @Query("DELETE FROM workout WHERE date = :date")
     suspend fun delete(date: String)
 

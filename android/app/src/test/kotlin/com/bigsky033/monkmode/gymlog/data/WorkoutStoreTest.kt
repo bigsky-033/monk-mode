@@ -115,4 +115,22 @@ class WorkoutStoreTest {
         assertTrue(result.isFailure)
         assertEquals(workout, workouts.observe(monday).first())
     }
+
+    @Test
+    fun `knows the Exercises in the order of their latest use`() = runTest {
+        assertEquals(emptyList(), workouts.observeRecentExerciseIds().first())
+
+        workouts.edit(tuesday) { Workout(tuesday).add(legPress) }
+        workouts.edit(monday) { Workout(monday).add(legPress).add(legCurl) }
+        assertEquals(
+            listOf(legPress.id, legCurl.id),
+            workouts.observeRecentExerciseIds().first()
+        )
+
+        workouts.edit(tuesday) { it?.add(legCurl) }
+        assertEquals(
+            listOf(legCurl.id, legPress.id),
+            workouts.observeRecentExerciseIds().first()
+        )
+    }
 }
