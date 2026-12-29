@@ -2,7 +2,11 @@ package com.bigsky033.monkmode.gymlog.domain
 
 /** What a search in the catalog leads to. */
 data class ExerciseSearch(
-    /** The one with exactly the typed name, then the recently used ones, then the others in alphabetical order. */
+    /**
+     * First the one with exactly the typed name, then the names that contain the text, then the ones that match only as
+     * a half typed text. Within the last two groups, the recently used ones come first, and the others follow
+     * alphabetically.
+     */
     val found: List<Exercise>,
     /** The name to offer for a new Exercise. Null when nothing was typed or an Exercise already has this name. */
     val newName: String?
@@ -21,6 +25,7 @@ fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): 
         .sortedWith(
             compareBy(
                 { (key) -> key != typed },
+                { (key) -> typed !in key },
                 { (_, exercise) -> places[exercise.id] ?: places.size },
                 { (key) -> key }
             )

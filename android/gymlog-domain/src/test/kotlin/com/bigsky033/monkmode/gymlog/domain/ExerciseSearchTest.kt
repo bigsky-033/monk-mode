@@ -75,6 +75,45 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `lists the exact name, then names with the text, then half typed ones`() {
+        val catalog = catalogOf(
+            "로워 백 익스텐션",
+            "바벨 로우",
+            "덤벨 로우",
+            "로우",
+            "로우 풀리",
+            "레그프레스",
+            "파워 렉 풀",
+            "풀업"
+        )
+
+        assertEquals(
+            listOf("로우", "덤벨 로우", "로우 풀리", "바벨 로우", "로워 백 익스텐션"),
+            catalog.search("로우").names
+        )
+        assertEquals(listOf("파워 렉 풀", "레그프레스"), catalog.search("렉").names)
+    }
+
+    @Test
+    fun `lists recently used names with the text first, and later recently used half typed ones`() {
+        val catalog = catalogOf(
+            "로워 백 익스텐션",
+            "로워 트위스트",
+            "로우",
+            "덤벨 로우",
+            "로우 풀리",
+            "바벨 로우"
+        )
+        val recentIds = listOf("로워 트위스트", "바벨 로우", "로우 풀리")
+            .map { name -> catalog.single { it.name == name }.id }
+
+        assertEquals(
+            listOf("로우", "바벨 로우", "로우 풀리", "덤벨 로우", "로워 트위스트", "로워 백 익스텐션"),
+            catalog.search("로우", recentIds).names
+        )
+    }
+
+    @Test
     fun `a half typed name is still a different name`() {
         val catalog = catalogOf("레그")
 
