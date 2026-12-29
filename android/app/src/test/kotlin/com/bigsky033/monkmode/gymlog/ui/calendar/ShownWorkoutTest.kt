@@ -90,6 +90,21 @@ class ShownWorkoutTest {
     }
 
     @Test
+    fun `shows a deleted Workout again when it is brought back`() = onScreen { shown ->
+        shown.typeReps(8)
+        val onScreen = shown.workout.value
+
+        val deleted = workouts.edit(monday) { null }.getOrThrow()
+        shown.workout.first { it == null }
+        workouts.edit(monday) { deleted }
+
+        assertEquals(onScreen, shown.workout.first { it != null })
+        shown.typeReps(9)
+        writes.run { }
+        assertEquals(listOf(9), saved()?.reps)
+    }
+
+    @Test
     fun `a change that could not be saved is saved with the next one`() = onScreen { shown ->
         refuseToSave()
         shown.change { it.addSet(it.entries.single().id) }
