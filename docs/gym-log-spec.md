@@ -159,10 +159,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ## Settings tab
 
-- **Theme:** light (default), dark, or same as the phone.
-- **Language:** same as the phone (default), Korean, or English. A phone in any language other than Korean gets English. If the phone has several languages, the first one that the app has counts.
-- Korean and English are written in their own language, so that both are easy to find in the wrong one.
-- Android 13 and newer have a language for each app in their own settings. It is the same setting: a change in one place shows in the other.
 - **Backup:** export now, import, backup folder, and the time and result of the last automatic Backup.
 - **Table Export.**
 - **Open source licenses:** the libraries in the app, with their license texts.
@@ -210,5 +206,4 @@ The mockup does not have:
 - the check for missing values when ticking
 - copying, deleting and reordering Routines
 - deleting an unfinished Workout
-- "same as the phone" as a language
 - merging, hiding, backup, import and export, which only show a message

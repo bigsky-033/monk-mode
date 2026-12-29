@@ -9,12 +9,12 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
 | `:gymlog-domain` | `gymlog.domain` | Model, rules, Backup and Table Export text |
-| `:app` | `gymlog.data` | More tables and stores, Backup files, settings |
+| `:app` | `gymlog.data` | More tables and stores, Backup files |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
-Libraries to add: DataStore for settings, kotlinx.serialization for JSON. AppCompat, which is already there, does the language setting.
+Libraries to add: kotlinx.serialization for JSON.
 
 ## Domain model
 
@@ -84,7 +84,7 @@ Screens use these classes and never see Room types:
 
 ### Settings
 
-DataStore holds the theme, the rest timer's start time, the backup folder, the last automatic Backup's time and result, and whether the app has already offered to choose a folder. AppCompat stores the language.
+Still missing in the file of `SettingsStore`: the rest timer's start time, the backup folder, the last automatic Backup's time and result, and whether the app has already offered to choose a folder.
 
 ## Screens
 
