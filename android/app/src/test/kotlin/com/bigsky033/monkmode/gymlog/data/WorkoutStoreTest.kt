@@ -68,6 +68,16 @@ class WorkoutStoreTest {
     }
 
     @Test
+    fun `keeps the original weight of a switched one`() = runTest {
+        val values = PartValues(4_500, WeightUnit.Kg, reps = 8, originalWeight = 10_000)
+        val entry = WorkoutEntry("a", legPress.id, listOf(WorkoutSet("1", listOf(values))))
+
+        workouts.edit(monday) { Workout(monday, listOf(entry)) }
+
+        assertEquals(listOf(entry), workouts.observe(monday).first()?.entries)
+    }
+
+    @Test
     fun `an edit gets the saved Workout, and gives back how it was before`() = runTest {
         assertEquals(Result.success(null), workouts.edit(monday) { Workout(monday) })
 

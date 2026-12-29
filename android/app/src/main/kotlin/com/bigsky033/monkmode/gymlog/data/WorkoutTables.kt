@@ -46,7 +46,10 @@ data class WorkoutSetRow(
     val performed: Boolean
 )
 
-/** What was done of one Part in a Set. The [weight] is in hundredths of the [unit]. */
+/**
+ * What was done of one Part in a Set. The [weight] is in hundredths of the [unit], and the [originalWeight] in those of
+ * the other unit.
+ */
 @Entity(
     tableName = "set_value",
     primaryKeys = ["set_id", "part_position"],
@@ -59,7 +62,8 @@ data class SetValueRow(
     @ColumnInfo("part_position") val partPosition: Int,
     val weight: Int?,
     val unit: WeightUnit?,
-    val reps: Int?
+    val reps: Int?,
+    @ColumnInfo("original_weight") val originalWeight: Int?
 )
 
 /** A Workout with everything that belongs to it. */

@@ -74,7 +74,7 @@ class WorkoutStore @Inject constructor(
             },
             sets.flatMap { set ->
                 set.values.mapIndexed { position, it ->
-                    SetValueRow(set.id, position, it.weight, it.unit, it.reps)
+                    SetValueRow(set.id, position, it.weight, it.unit, it.reps, it.originalWeight)
                 }
             }
         )
@@ -94,6 +94,7 @@ private fun WorkoutEntryRows.toEntry() = WorkoutEntry(
 
 private fun WorkoutSetRows.toSet() = WorkoutSet(
     id = set.id,
-    values = values.sortedBy { it.partPosition }.map { PartValues(it.weight, it.unit, it.reps) },
+    values = values.sortedBy { it.partPosition }
+        .map { PartValues(it.weight, it.unit, it.reps, it.originalWeight) },
     performed = set.performed
 )
