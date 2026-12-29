@@ -56,16 +56,16 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-/** The licenses that a library in the app may have. */
-val allowedLicenses = listOf(
-    "Apache-2.0",
-    "BSD-2-Clause",
-    "BSD-3-Clause",
-    "ISC",
-    "MIT",
+/** The licenses that a library in the app may have, each with words that show that a text is this license. */
+val allowedLicenses = mapOf(
+    "Apache-2.0" to "Terms and conditions for use, reproduction, and distribution",
+    "BSD-2-Clause" to "Redistributions in binary form must reproduce the above copyright notice",
+    "BSD-3-Clause" to "endorse or promote products derived from this software",
+    "ISC" to "for any purpose with or without fee is hereby granted",
+    "MIT" to "Permission is hereby granted, free of charge",
     // In the public domain
-    "CC0-1.0",
-    "Unlicense"
+    "CC0-1.0" to "CC0 1.0 Universal",
+    "Unlicense" to "free and unencumbered software released into the public domain"
 )
 
 /**
@@ -120,7 +120,7 @@ kotlin {
 // Fails when a library in the app, or one that it brings along, has another license or none. When a library has
 // several, Licensee is content with one that is allowed. So listLicenses looks at the others.
 licensee {
-    allowedLicenses.forEach { allow(it) }
+    allowedLicenses.keys.forEach { allow(it) }
     // Most of them are not needed yet
     unusedAction(UnusedAction.IGNORE)
 }
@@ -230,8 +230,9 @@ abstract class ListLicenses : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val checked: RegularFileProperty
 
+    /** The identifiers of the licenses, each with words from its text. */
     @get:Input
-    abstract val allowed: ListProperty<String>
+    abstract val allowed: MapProperty<String, String>
 
     /** The license that we take from a library with a choice, for its `group:name`. */
     @get:Input
@@ -271,7 +272,7 @@ abstract class ListLicenses : DefaultTask() {
                         "Central, which names its license."
                 )
             }
-            if (!allowed.get().containsAll(names.keys)) {
+            if (!allowed.get().keys.containsAll(names.keys)) {
                 throw GradleException(
                     "$library has several licenses, and not all of them are allowed:\n" +
                         names.values.distinct().joinToString("\n") { "  $it" } + "\n" +
@@ -279,7 +280,7 @@ abstract class ListLicenses : DefaultTask() {
                 )
             }
             val own = files.flatMap { it.inputStream().use(::textsIn) }.distinct()
-            completeTexts(library.substringBeforeLast(':'), names.values.first(), own)
+            completeTexts(library.substringBeforeLast(':'), names, own)
         }
         val texts = textsOf.values.flatten().distinct()
         val content = mapOf(
@@ -318,22 +319,30 @@ abstract class ListLicenses : DefaultTask() {
     @Suppress("UNCHECKED_CAST")
     private fun licensesIn(list: Any?) = (list as List<Map<String, String>>?).orEmpty()
 
-    private fun completeTexts(name: String, license: String, own: List<String>): List<String> {
+    /** Adds what is missing in the [own] texts of a library, and fails when the text of one of its [licenses] still is. */
+    private fun completeTexts(
+        name: String,
+        licenses: Map<String, String>,
+        own: List<String>
+    ): List<String> {
         val addition = additions.file("${name.replace(':', '.')}.txt").get().asFile
         val texts = listOf(addition).filter { it.exists() }.map { it.readText().clean() } + own
-        if (license.startsWith("Apache") && texts.none { "TERMS AND CONDITIONS FOR USE" in it }) {
-            return texts + apacheLicense.get().asFile.readText().clean()
+        val missing = licenses.filterKeys { license ->
+            val words = allowed.get().getValue(license)
+            texts.none { it.replace(Regex("\\s+"), " ").contains(words, ignoreCase = true) }
         }
         val namesHolder = texts.any { Regex("(?i)copyright (\\(c\\)|\\d)") in it }
-        val needsHolder = listOf("BSD", "ISC", "MIT").any(license::startsWith)
-        if (texts.isEmpty() || (needsHolder && !namesHolder)) {
+        val needsHolder = licenses.keys.any { it.startsWith("BSD") || it == "ISC" || it == "MIT" }
+        if ((missing - APACHE).isNotEmpty() || (needsHolder && !namesHolder)) {
             throw GradleException(
-                "$name is under the $license, but its files lack the text of it or the\n" +
-                    "copyright holder. Copy what is missing from the project of the library to\n" +
+                "$name is under ${licenses.values.joinToString()}, but its files lack\n" +
+                    "the text of a license or the copyright holder. Copy what is missing\n" +
+                    "from the project of the library to\n" +
                     "$addition"
             )
         }
-        return texts
+        if (APACHE !in missing) return texts
+        return texts + apacheLicense.get().asFile.readText().clean()
     }
 
     /** The files for licenses and notices, also those in a jar inside the library. */
@@ -356,4 +365,8 @@ abstract class ListLicenses : DefaultTask() {
         )
 
     private fun String.clean() = replace("\r\n", "\n").trim('\n')
+
+    private companion object {
+        const val APACHE = "Apache-2.0"
+    }
 }
