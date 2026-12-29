@@ -39,7 +39,12 @@ fun CreateExerciseSheet(
         val state by viewModel.state.collectAsStateWithLifecycle()
 
         LaunchedEffect(state.created) {
-            state.created?.let { slideOut { onCreated(it) } }
+            if (state.created != null) {
+                slideOut {
+                    val created = viewModel.handOver()
+                    if (created != null) onCreated(created) else onClose()
+                }
+            }
         }
         Form(state, types, viewModel)
     }

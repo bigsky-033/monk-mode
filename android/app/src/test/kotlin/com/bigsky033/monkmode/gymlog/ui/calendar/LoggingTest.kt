@@ -201,6 +201,45 @@ class LoggingTest {
     }
 
     @Test
+    fun `turning the phone while the sheet closes adds a new Exercise only once`() {
+        tapStart()
+        openCreate("Leg Press")
+
+        turnWhileSheetCloses(app.onNodeWithText(text(R.string.create_exercise_create)))
+
+        waitForSheetToClose()
+        waitFor(text(R.string.logging_add_set))
+        app.onAllNodesWithText("Leg Press").assertCountEquals(1)
+    }
+
+    @Test
+    fun `turning the phone while the sheet closes adds a known Exercise only once`() {
+        startWith("Leg Press")
+        tapAdd()
+
+        turnWhileSheetCloses(rowOf("Leg Press"))
+
+        waitForSheetToClose()
+        waitFor("0/1")
+        app.onAllNodesWithText("Leg Press").assertCountEquals(2)
+    }
+
+    /** Taps [button], and lets Android create the screen again in the middle of the animation that follows. */
+    private fun turnWhileSheetCloses(button: SemanticsNodeInteraction) {
+        val top = button.top()
+        app.mainClock.autoAdvance = false
+        button.performClick()
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeByFrame()
+            button.top() > top
+        }
+        app.activityRule.scenario.recreate()
+        app.mainClock.autoAdvance = true
+    }
+
+    private fun SemanticsNodeInteraction.top() = fetchSemanticsNode().positionInRoot.y
+
+    @Test
     @Config(qualifiers = "+h320dp")
     fun `what the user needs next is in view, also in the little space above a keyboard`() {
         startWith("Leg Press")
@@ -222,9 +261,13 @@ class LoggingTest {
     }
 
     private fun startWith(exercise: String) {
+        tapStart()
+        create(exercise)
+    }
+
+    private fun tapStart() {
         waitFor(text(R.string.calendar_start_empty))
         app.onNodeWithText(text(R.string.calendar_start_empty)).performClick()
-        create(exercise)
     }
 
     private fun weight(set: Int) =
@@ -259,15 +302,19 @@ class LoggingTest {
 
     /** Creates an Exercise from the search that is open. */
     private fun create(name: String) {
+        openCreate(name)
+        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
+        waitForSheetToClose()
+        waitFor(name)
+    }
+
+    private fun openCreate(name: String) {
         waitFor(text(R.string.exercises_search))
         app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
             .performTextReplacement(name)
         waitFor(text(R.string.exercises_create, name))
         app.onNodeWithText(text(R.string.exercises_create, name)).performClick()
         waitFor(text(R.string.create_exercise_create))
-        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
-        waitForSheetToClose()
-        waitFor(name)
     }
 
     private fun waitForSheetToClose() =

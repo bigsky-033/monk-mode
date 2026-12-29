@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.bigsky033.monkmode.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /**
@@ -65,7 +66,8 @@ class SheetScope internal constructor(
 ) {
     /** Moves the sheet out of the screen, and then calls [then]. */
     fun slideOut(then: () -> Unit) {
-        coroutines.launch {
+        // Undispatched, because otherwise nothing would happen when the screen has just ended
+        coroutines.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 state.hide()
             } finally {

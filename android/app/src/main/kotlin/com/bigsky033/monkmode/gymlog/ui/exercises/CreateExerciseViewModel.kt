@@ -84,6 +84,18 @@ class CreateExerciseViewModel @AssistedInject constructor(
         }
     }
 
+    private var isHandedOver = false
+
+    /**
+     * The created Exercise, but only the first time. When Android creates the screen again while the sheet moves out,
+     * the old and the new screen both ask for it.
+     */
+    fun handOver(): Exercise? {
+        if (isHandedOver) return null
+        isHandedOver = state.value.created != null
+        return state.value.created
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(firstName: String): CreateExerciseViewModel
