@@ -7,20 +7,26 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.app.MainActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -71,6 +77,26 @@ class TextInputTest {
 
         field.assertTextEquals("Weight", "45")
         assertEquals(listOf("42"), changes)
+    }
+
+    @Test
+    fun `the Search key closes the keyboard`() {
+        var isClosed = false
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() = Unit
+            override fun hide() {
+                isClosed = true
+            }
+        }
+        show {
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                TextInput(rememberTextInput("") {}, "Search", imeAction = ImeAction.Search)
+            }
+        }
+
+        field.performImeAction()
+
+        app.runOnIdle { assertTrue(isClosed) }
     }
 
     private fun show(content: @Composable () -> Unit) =

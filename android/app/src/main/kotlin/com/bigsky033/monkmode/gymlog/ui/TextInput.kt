@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.dropWhile
@@ -51,6 +52,7 @@ fun TextInput(
     error: String? = null,
     imeAction: ImeAction = ImeAction.Done
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         state = text,
         modifier = modifier.fillMaxWidth(),
@@ -59,6 +61,10 @@ fun TextInput(
         isError = error != null,
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        onKeyboardAction = { performDefaultAction ->
+            // Compose does nothing by itself for this key, and the results are there already
+            if (imeAction == ImeAction.Search) keyboard?.hide() else performDefaultAction()
+        },
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
