@@ -34,7 +34,9 @@ PartValues     seconds?, speed?, incline?
 - Every Exercise has Parts, so a Superset needs no special case in storage, history or export.
 - Speed and incline are stored as whole hundredths, like weight.
 - Cardio minutes are stored as seconds. The time type uses the same field.
-- With `sharedWeight`, each Part stores the same weight and unit, and the screen shows one field.
+- With `sharedWeight`, each Part stores the same weight and unit, and the screen shows one field. Switching the unit switches all Parts together (#14).
+- `columnUnit` and `switchUnit` know only one weight in a Set so far. In a Superset (#14), each weight column needs its own.
+- An Original Weight is only for switching back in a Workout in progress. So Finish clears it (#9, and #10 for a forgotten Workout), `fillIn` does not take it over (#23), a Backup leaves it out (#17), and neither a history (#26) nor a Table Export shows it.
 
 ### Rules as functions
 
