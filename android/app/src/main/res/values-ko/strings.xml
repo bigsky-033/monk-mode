@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ok">확인</string>
+    <string name="not_saved">저장하지 못했습니다</string>
+    <string name="not_saved_text">변경한 내용이 저장되지 않았습니다. 저장 공간이 충분한지 확인한 뒤 다시 시도해 주세요.</string>
+
     <string name="tab_calendar">캘린더</string>
     <string name="tab_routines">루틴</string>
     <string name="tab_exercises">운동</string>

@@ -33,7 +33,7 @@ import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
 import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
 
-/** The bottom bar, and the open screen above it. */
+/** The bottom bar, the open screen above it, and the message about a failed write on top. */
 @Composable
 fun MonkModeApp() {
     val backStack = rememberNavBackStack(Tab.Calendar)
@@ -70,6 +70,7 @@ fun MonkModeApp() {
             }
         )
     }
+    NotSavedDialog()
 }
 
 /** Calendar stays below the other tabs, so that Back leads to it before it leaves the app. */

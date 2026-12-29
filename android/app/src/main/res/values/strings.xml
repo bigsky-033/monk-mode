@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name" translatable="false">Monk Mode</string>
 
+    <string name="ok">OK</string>
+    <string name="not_saved">Not saved</string>
+    <string name="not_saved_text">A change could not be saved. Make sure the phone has free space, then try again.</string>
+
     <string name="tab_calendar">Calendar</string>
     <string name="tab_routines">Routines</string>
     <string name="tab_exercises">Exercises</string>

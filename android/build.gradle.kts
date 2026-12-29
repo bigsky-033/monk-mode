@@ -34,6 +34,7 @@ kover {
                     "Screen",
                     "ScreenTitle",
                     "Sheet",
+                    "Dialog",
                     "TextInput",
                     "Choice",
                     "MonkModeApp",
