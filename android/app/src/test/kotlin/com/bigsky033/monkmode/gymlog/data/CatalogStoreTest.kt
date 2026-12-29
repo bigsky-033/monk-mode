@@ -66,6 +66,15 @@ class CatalogStoreTest {
     }
 
     @Test
+    fun `reads the Fixed Note as it was written`() = runTest {
+        val legPress = exercise("Leg Press").copy(fixedNote = " 안장 4칸,\n\"발판\" 2 ")
+
+        catalog.save(legPress)
+
+        assertEquals(listOf(legPress), catalog.observeAll().first())
+    }
+
+    @Test
     fun `a name and an Alias cannot be the same`() = runTest {
         val rdl = exercise("바벨 RDL").copy(aliases = listOf("루마니안 데드"))
         catalog.save(rdl)
