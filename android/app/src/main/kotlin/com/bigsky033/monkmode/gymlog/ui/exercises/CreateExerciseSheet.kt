@@ -23,9 +23,14 @@ import com.bigsky033.monkmode.gymlog.ui.Sheet
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
-/** Creates an Exercise, starting with [name]. Any screen can show it on top of itself. */
+/** Creates an Exercise of one of the [types], starting with [name]. Any screen can show it on top of itself. */
 @Composable
-fun CreateExerciseSheet(name: String, onCreated: (Exercise) -> Unit, onClose: () -> Unit) {
+fun CreateExerciseSheet(
+    name: String,
+    types: List<ExerciseType>,
+    onCreated: (Exercise) -> Unit,
+    onClose: () -> Unit
+) {
     Sheet(stringResource(R.string.create_exercise), onClose) {
         val viewModel =
             hiltViewModel<CreateExerciseViewModel, CreateExerciseViewModel.Factory> {
@@ -36,12 +41,16 @@ fun CreateExerciseSheet(name: String, onCreated: (Exercise) -> Unit, onClose: ()
         LaunchedEffect(state.created) {
             state.created?.let { slideOut { onCreated(it) } }
         }
-        Form(state, viewModel)
+        Form(state, types, viewModel)
     }
 }
 
 @Composable
-private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel) {
+private fun Form(
+    state: CreateExerciseState,
+    types: List<ExerciseType>,
+    viewModel: CreateExerciseViewModel
+) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -55,13 +64,15 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
                 stringResource(R.string.create_exercise_name_taken, it.name)
             }
         )
-        Choice(
-            label = stringResource(R.string.create_exercise_type),
-            options = ExerciseType.entries,
-            selected = state.type,
-            text = { stringResource(it.label) },
-            onSelect = viewModel::changeType
-        )
+        if (types.size > 1) {
+            Choice(
+                label = stringResource(R.string.create_exercise_type),
+                options = types,
+                selected = state.type,
+                text = { stringResource(it.label) },
+                onSelect = viewModel::changeType
+            )
+        }
         if (state.type.hasWeight) {
             Choice(
                 label = stringResource(R.string.create_exercise_unit),
