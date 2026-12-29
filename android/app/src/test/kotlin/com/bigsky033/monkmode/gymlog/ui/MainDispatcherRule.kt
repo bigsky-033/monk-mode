@@ -5,14 +5,24 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import org.junit.rules.TestWatcher
+import org.junit.rules.TestRule
 import org.junit.runner.Description
+import org.junit.runners.model.Statement
 
-/** Lets a ViewModel run in a test without Android, which has no main thread for it. */
+/**
+ * ViewModels start their work on the main thread, which only a phone has. With this rule, that work runs at once, on
+ * the thread that asks for it.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-class MainDispatcherRule : TestWatcher() {
-    override fun starting(description: Description) =
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    override fun finished(description: Description) = Dispatchers.resetMain()
+class MainDispatcherRule : TestRule {
+    override fun apply(test: Statement, description: Description) = object : Statement() {
+        override fun evaluate() {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            try {
+                test.evaluate()
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+    }
 }
