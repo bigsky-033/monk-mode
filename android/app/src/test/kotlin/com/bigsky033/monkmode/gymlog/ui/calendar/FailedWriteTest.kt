@@ -65,18 +65,46 @@ class FailedWriteTest {
         waitForSaved(reps = 8, performed = false)
     }
 
+    @Test
+    fun `an Exercise whose entry could not be saved cannot be deleted, and later Sets are saved`() {
+        tap(text(R.string.calendar_start_empty))
+        waitFor(text(R.string.exercises_search))
+        refuseToSave()
+        create("Leg Press")
+        closeMessage()
+        // Leaving the Calendar tries again
+        tap(text(R.string.tab_exercises))
+        closeMessage()
+        saveAgain()
+
+        tap("Leg Press")
+        waitFor(text(R.string.exercise_hide))
+        app.onNodeWithText(text(R.string.exercise_delete)).assertDoesNotExist()
+        app.onNodeWithText(text(R.string.exercise_type_time)).assertDoesNotExist()
+
+        tap(text(R.string.tab_calendar))
+        waitFor("Leg Press")
+        reps.performTextInput("8")
+        reps.performImeAction()
+        waitForSaved(reps = 8, performed = true)
+    }
+
     private val reps
         get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1)))
 
     private fun startWith(exercise: String) {
         tap(text(R.string.calendar_start_empty))
         waitFor(text(R.string.exercises_search))
+        create(exercise)
+        waitFor(exercise)
+    }
+
+    private fun create(exercise: String) {
         app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
             .performTextReplacement(exercise)
         tap(text(R.string.exercises_create, exercise))
         tap(text(R.string.create_exercise_create))
         app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
-        waitFor(exercise)
     }
 
     private fun refuseToSave() = changeDatabase(
