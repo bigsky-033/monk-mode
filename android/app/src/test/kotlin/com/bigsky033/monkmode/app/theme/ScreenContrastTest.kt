@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -22,7 +23,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
@@ -80,6 +83,12 @@ class ScreenContrastTest {
         assertCreating(darkTheme = true)
 
     @Test
+    fun `logging a Workout is easy to read in the light theme`() = assertLogging(darkTheme = false)
+
+    @Test
+    fun `logging a Workout is easy to read in the dark theme`() = assertLogging(darkTheme = true)
+
+    @Test
     fun `the message about a failed write is easy to read in the light theme`() =
         assertNotSaved(darkTheme = false)
 
@@ -134,6 +143,37 @@ class ScreenContrastTest {
             .performTextReplacement("")
         create.assertIsNotEnabled()
         assertEasyToRead()
+    }
+
+    private fun assertLogging(darkTheme: Boolean) {
+        val addExercise = hasText(text(R.string.logging_add_exercise))
+        val create = hasText(text(R.string.exercises_create, "Plank"))
+        val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
+        show(darkTheme) { MonkModeApp() }
+        tap(hasText(text(R.string.calendar_start_empty)))
+        waitFor(addExercise)
+        assertEasyToRead()
+
+        app.onNode(search).performTextReplacement("Plank")
+        tap(create)
+        tap(hasText(text(R.string.create_exercise_create)))
+        app.waitUntilDoesNotExist(addExercise, WAIT_LIMIT)
+
+        // A Set with its tick, and one without
+        listOf(R.string.logging_weight_of_set, R.string.logging_reps_of_set).forEach {
+            val field = hasSetTextAction() and hasText(text(it, 1))
+            waitFor(field)
+            app.onNode(field).performTextInput("12")
+        }
+        tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+        tap(hasText(text(R.string.logging_add_set)))
+        waitFor(hasContentDescription(text(R.string.logging_tick_of_set, 2)))
+        assertEasyToRead()
+    }
+
+    private fun tap(matcher: SemanticsMatcher) {
+        waitFor(matcher)
+        app.onNode(matcher).performClick()
     }
 
     private fun assertNotSaved(darkTheme: Boolean) {
