@@ -19,6 +19,7 @@ import androidx.core.view.WindowCompat
 import com.bigsky033.monkmode.app.theme.DarkColors
 import com.bigsky033.monkmode.app.theme.LightColors
 import com.bigsky033.monkmode.gymlog.data.Theme
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -102,7 +103,7 @@ class MainActivityTest {
     @Test
     fun `turns dark together with the phone when the theme is the same as the phone`() {
         choose(Theme.SameAsPhone)
-        app.waitUntil { nightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM }
+        app.waitUntil(WAIT_LIMIT) { nightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM }
 
         // Android does both when the phone turns dark
         RuntimeEnvironment.setQualifiers("+night")
@@ -118,7 +119,7 @@ class MainActivityTest {
     private fun nightMode() = app.runOnIdle { AppCompatDelegate.getDefaultNightMode() }
 
     private fun waitForColors(expected: ColorScheme) {
-        app.waitUntil { windowColor() == expected.background }
+        app.waitUntil(WAIT_LIMIT) { windowColor() == expected.background }
         assertColors(expected)
     }
 

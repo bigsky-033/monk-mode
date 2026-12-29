@@ -14,6 +14,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,7 +91,7 @@ class SettingsScreenTest {
     }
 
     private fun waitForSelected(label: String, option: String) =
-        app.waitUntilExactlyOneExists(isOption(label, option) and isSelected())
+        app.waitUntilExactlyOneExists(isOption(label, option) and isSelected(), WAIT_LIMIT)
 
     /** The label tells apart options with the same text. */
     private fun isOption(label: String, option: String) =

@@ -29,6 +29,7 @@ import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
@@ -70,7 +71,7 @@ class ExercisesScreenTest {
 
         search(otherSpelling)
 
-        app.waitUntilDoesNotExist(hasText("Plank"))
+        waitUntilGone("Plank")
         app.onNodeWithText(name).assertIsDisplayed()
         app.onNodeWithText(label).assertIsDisplayed()
         app.onNodeWithText(text(R.string.exercises_create, otherSpelling)).assertDoesNotExist()
@@ -105,7 +106,7 @@ class ExercisesScreenTest {
         app.onNodeWithText("lb").performClick()
 
         app.onNodeWithContentDescription(text(R.string.close)).performClick()
-        app.waitUntilDoesNotExist(hasText("lb"))
+        waitUntilGone("lb")
 
         app.onNodeWithText(text(R.string.exercises_create, "Leg Press")).performClick()
         app.onNodeWithText("kg").assertIsSelected()
@@ -118,7 +119,7 @@ class ExercisesScreenTest {
         val openAt = title.fetchSemanticsNode().positionInRoot.y
         app.mainClock.autoAdvance = false
         app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
-        app.waitUntil {
+        app.waitUntil(WAIT_LIMIT) {
             app.mainClock.advanceTimeByFrame()
             title.fetchSemanticsNode().positionInRoot.y > openAt
         }
@@ -126,7 +127,7 @@ class ExercisesScreenTest {
         title.performTouchInput { swipeUp() }
         app.mainClock.autoAdvance = true
 
-        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)))
+        waitUntilGone(text(R.string.create_exercise_create))
         app.onNode(hasSetTextAction()).assert(hasText("Leg Press").not())
     }
 
@@ -169,7 +170,7 @@ class ExercisesScreenTest {
 
     private fun finishCreating() {
         app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
-        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)))
+        waitUntilGone(text(R.string.create_exercise_create))
     }
 
     private fun search(name: String) {
@@ -181,7 +182,9 @@ class ExercisesScreenTest {
             .performTextReplacement(name)
     }
 
-    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text))
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
+
+    private fun waitUntilGone(text: String) = app.waitUntilDoesNotExist(hasText(text), WAIT_LIMIT)
 
     private fun text(@StringRes id: Int, vararg arguments: Any) =
         app.activity.getString(id, *arguments)
