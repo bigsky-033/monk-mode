@@ -1,0 +1,280 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilDoesNotExist
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.dp
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.endAndRestart
+import com.bigsky033.monkmode.gymlog.ui.exercises.label
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Runs the whole app, with its real database. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "w360dp-h640dp")
+@RunWith(RobolectricTestRunner::class)
+class LogEveryTypeTest {
+    @get:Rule
+    val app = createEmptyComposeRule()
+
+    private var activity = Robolectric.buildActivity(MainActivity::class.java)
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `logs an Exercise of each type in one Workout, in English`() = logEveryType()
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `logs an Exercise of each type in one Workout, in Korean`() = logEveryType()
+
+    private fun logEveryType() {
+        startWith("Stretching", ExerciseType.Done)
+        // It needs no number
+        assertFields()
+        tick.performClick()
+        tick.assertIsOn()
+
+        add("Elliptical", ExerciseType.Cardio)
+        assertFields(speed to "", minutes to "", incline to "")
+        field(speed).performTextInput("8,5")
+        // The tick only moves the cursor to what is missing
+        tick.performClick()
+        tick.assertIsOff()
+        field(minutes).assertIsFocused().performTextInput("12")
+        field(incline).performTextInput("4")
+        tick.performClick()
+        tick.assertIsOn()
+
+        add("Air squat", ExerciseType.Reps)
+        assertFields(R.string.logging_reps_of_set to "")
+        field(R.string.logging_reps_of_set).performTextInput("25")
+        field(R.string.logging_reps_of_set).performImeAction()
+        tick.assertIsOn()
+
+        add("Wall sit", ExerciseType.Time)
+        assertFields(R.string.logging_seconds_of_set to "")
+        tick.performClick()
+        tick.assertIsOff()
+        field(R.string.logging_seconds_of_set).assertIsFocused().performTextInput("60")
+        tick.performClick()
+        tick.assertIsOn()
+
+        add("Bench press", ExerciseType.WeightAndReps)
+        field(R.string.logging_reps_of_set).performTextInput("5")
+
+        app.waitForIdle()
+        activity = activity.endAndRestart()
+
+        // The last one is still open, because its Set has no tick
+        waitFor(hasSetTextAction() and hasText(text(R.string.logging_weight_of_set, 1)))
+        assertFields(
+            R.string.logging_weight_of_set to "",
+            R.string.logging_reps_of_set to "5"
+        )
+        open("Elliptical")
+        assertFields(speed to "8.5", minutes to "12", incline to "4")
+        open("Air squat")
+        assertFields(R.string.logging_reps_of_set to "25")
+        open("Wall sit")
+        assertFields(R.string.logging_seconds_of_set to "60")
+        open("Stretching")
+        assertFields()
+        tick.assertIsOn()
+    }
+
+    @Test
+    fun `the keyboard goes through the fields of cardio, and Done ticks the Set`() {
+        startWith("Elliptical", ExerciseType.Cardio)
+
+        field(speed).performClick()
+        listOf(speed to "6.5", minutes to "12.5", incline to "0").forEach { (label, number) ->
+            field(label).assertIsFocused().performTextInput(number)
+            tick.assertIsOff()
+            field(label).performImeAction()
+        }
+
+        tick.assertIsOn()
+        field(incline).assertIsNotFocused()
+        assertFields(speed to "6.5", minutes to "12.5", incline to "0")
+    }
+
+    @Test
+    fun `an empty optional value stays empty, also in the next Set`() {
+        startWith("Elliptical", ExerciseType.Cardio)
+        field(minutes).performTextInput("10")
+        tick.performClick()
+
+        app.onNode(hasText(text(R.string.logging_add_set))).performClick()
+
+        assertFields(speed to "", minutes to "10", incline to "", set = 2)
+        node(hasContentDescription(text(R.string.logging_tick_of_set, 2))).assertIsOff()
+    }
+
+    @Test
+    fun `only a weight has a unit to switch, and what is just done has one Set`() {
+        val found = ExerciseType.entries.associateWith {
+            val name = "Exercise ${it.ordinal}"
+            if (it.ordinal == 0) startWith(name, it) else add(name, it)
+            val unit = hasContentDescription(text(R.string.logging_weight_unit))
+            val addSet = hasText(text(R.string.logging_add_set))
+            listOf(unit, addSet).map { app.onAllNodes(it).fetchSemanticsNodes().size }
+        }
+
+        val expected = mapOf(
+            ExerciseType.WeightAndReps to listOf(1, 1),
+            ExerciseType.Reps to listOf(0, 1),
+            ExerciseType.Time to listOf(0, 1),
+            ExerciseType.Cardio to listOf(0, 1),
+            ExerciseType.Done to listOf(0, 0)
+        )
+        assertEquals(expected, found)
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a screen reader says the unit of a value in words`() {
+        startWith("Elliptical", ExerciseType.Cardio)
+
+        listOf(
+            "Speed of set 1, kilometers per hour" to "Speed, kilometers per hour",
+            "Time of set 1, minutes" to "Time, minutes",
+            "Incline of set 1, percent" to "Incline, percent"
+        ).forEach { (label, column) ->
+            app.onNode(hasSetTextAction() and hasText(label)).assertExists()
+            app.onNode(hasContentDescription(column)).assertExists()
+        }
+
+        add("Wall sit", ExerciseType.Time)
+        app.onNode(hasSetTextAction() and hasText("Time of set 1, seconds")).assertExists()
+        app.onNode(hasContentDescription("Time, seconds")).assertExists()
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a row of cardio is large enough to tap, also with the largest text`() {
+        startWith("Elliptical", ExerciseType.Cardio)
+
+        listOf(speed, minutes, incline).forEach {
+            field(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        tick.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `reps that were logged stay when their Exercise gets a weight`() {
+        startWith("Air squat", ExerciseType.Reps)
+        field(R.string.logging_reps_of_set).performTextInput("25")
+        tick.performClick()
+
+        tap(isSelectable() and hasText(text(R.string.tab_exercises)))
+        tap(hasText("Air squat") and hasText(text(R.string.exercise_type_reps)))
+        tap(isSelectable() and hasText(text(R.string.exercise_type_weight_and_reps)))
+        tap(hasText("lb"))
+        tap(hasText(text(R.string.exercise_change)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.exercise_change)), WAIT_LIMIT)
+        tap(isSelectable() and hasText(text(R.string.tab_calendar)))
+
+        waitFor(hasContentDescription(text(R.string.logging_weight_unit)) and hasText("lb"))
+        assertFields(
+            R.string.logging_weight_of_set to "",
+            R.string.logging_reps_of_set to "25"
+        )
+        tick.assertIsOn()
+        field(R.string.logging_weight_of_set).performTextInput("7.5")
+        assertFields(
+            R.string.logging_weight_of_set to "7.5",
+            R.string.logging_reps_of_set to "25"
+        )
+    }
+
+    private val speed = R.string.logging_speed_of_set
+    private val minutes = R.string.logging_minutes_of_set
+    private val incline = R.string.logging_incline_of_set
+
+    /** Compares the fields of a [set] with their labels and their numbers, in the order on screen. */
+    private fun assertFields(vararg expected: Pair<Int, String>, set: Int = 1) {
+        val fields = app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
+            .sortedWith(compareBy({ it.positionInRoot.y }, { it.positionInRoot.x }))
+            .map {
+                it.config[SemanticsProperties.Text] to
+                    it.config[SemanticsProperties.EditableText]
+            }
+            .map { (label, number) -> label.joinToString { it.text } to number.text }
+        val inSet = fields.drop(fields.size - expected.size)
+        assertEquals(expected.map { (label, number) -> text(label, set) to number }, inSet)
+        if (set == 1) assertEquals(expected.size, fields.size)
+    }
+
+    private val tick get() = node(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+
+    private fun field(@StringRes label: Int) =
+        app.onNode(hasSetTextAction() and hasText(text(label, 1)))
+
+    private fun startWith(name: String, type: ExerciseType) {
+        activity.setup()
+        tap(hasText(text(R.string.calendar_start_empty)))
+        create(name, type)
+    }
+
+    private fun add(name: String, type: ExerciseType) {
+        node(hasText(text(R.string.logging_add_exercise_button))).performScrollTo().performClick()
+        create(name, type)
+    }
+
+    /** Creates an Exercise from the search, and with it a new entry, which is open. */
+    private fun create(name: String, type: ExerciseType) {
+        waitFor(hasText(text(R.string.exercises_search)))
+        app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
+            .performTextReplacement(name)
+        tap(hasText(text(R.string.exercises_create, name)))
+        tap(isSelectable() and hasText(text(type.label)))
+        tap(hasText(text(R.string.create_exercise_create)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
+        waitFor(hasText(name))
+    }
+
+    private fun open(name: String) {
+        app.onNode(hasText(name)).performScrollTo().performClick()
+        app.waitForIdle()
+    }
+
+    private fun tap(matcher: SemanticsMatcher) {
+        node(matcher).performClick()
+    }
+
+    private fun node(matcher: SemanticsMatcher) = waitFor(matcher).let { app.onNode(matcher) }
+
+    private fun waitFor(matcher: SemanticsMatcher) =
+        app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
+
+    private fun text(@StringRes id: Int, vararg arguments: Any) =
+        activity.get().getString(id, *arguments)
+}

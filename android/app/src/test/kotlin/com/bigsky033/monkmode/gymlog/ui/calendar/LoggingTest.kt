@@ -479,7 +479,8 @@ class LoggingTest {
     private fun create(name: String, unit: String = "kg") {
         openCreate(name)
         app.onNode(hasText(unit) and isSelectable()).performClick()
-        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
+        app.onNodeWithText(text(R.string.create_exercise_create))
+            .performScrollTo().performClick()
         waitForSheetToClose()
         waitFor(name)
     }

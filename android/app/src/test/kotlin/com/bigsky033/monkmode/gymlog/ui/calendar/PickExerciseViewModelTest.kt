@@ -18,7 +18,7 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -54,14 +54,13 @@ class PickExerciseViewModelTest {
     }
 
     @Test
-    fun `other Exercise Types cannot be chosen yet, and their names are taken`() = runTest {
-        save("Plank", ExerciseType.Time)
+    fun `an Exercise of every type can be chosen`() = runTest {
+        ExerciseType.entries.forEach { save(it.name, it) }
 
-        viewModel.search("Plank")
+        val state = viewModel.state.first { it.names.isNotEmpty() }
 
-        val state = viewModel.state.first { it.isCatalogEmpty }
-        assertEquals(emptyList(), state.names)
-        assertNull(state.search.newName)
+        assertEquals(ExerciseType.entries.map { it.name }.sorted(), state.names)
+        assertFalse(state.isCatalogEmpty)
     }
 
     @Test

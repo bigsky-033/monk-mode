@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.sortedTags
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.TextInput
@@ -42,8 +41,8 @@ import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /**
- * The Exercises with a search, which also offers to create one of the [types] that is not there yet. Without
- * [onCreated], creating one ends the search and the filter, so that it is visible in the list.
+ * The Exercises with a search, which also offers to create one that is not there yet. Without [onCreated], creating one
+ * ends the search and the filter, so that it is visible in the list.
  */
 @Composable
 fun ExerciseList(
@@ -51,8 +50,7 @@ fun ExerciseList(
     onSearch: (String) -> Unit,
     onTap: (Exercise) -> Unit,
     onFilter: (tag: String?) -> Unit = {},
-    onCreated: ((Exercise) -> Unit)? = null,
-    types: List<ExerciseType> = ExerciseType.entries
+    onCreated: ((Exercise) -> Unit)? = null
 ) {
     val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -61,7 +59,6 @@ fun ExerciseList(
     newName?.let { name ->
         CreateExerciseSheet(
             name = name,
-            types = types,
             onCreated = {
                 newName = null
                 if (onCreated != null) {
