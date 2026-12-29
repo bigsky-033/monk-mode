@@ -13,11 +13,11 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -93,7 +93,7 @@ class FailedWriteTest {
     }
 
     private fun waitForSaved(reps: Int, performed: Boolean) = app.waitUntil(WAIT_LIMIT) {
-        openDatabase().use { database ->
+        app.activity.openDatabaseOfApp().use { database ->
             database.prepare(
                 "SELECT reps, performed FROM set_value JOIN workout_set ON id = set_id"
             ).use {
@@ -102,10 +102,8 @@ class FailedWriteTest {
         }
     }
 
-    private fun changeDatabase(sql: String) = openDatabase().use { it.execSQL(sql) }
-
-    private fun openDatabase() =
-        BundledSQLiteDriver().open(app.activity.getDatabasePath("gym-log.db").path)
+    private fun changeDatabase(sql: String) =
+        app.activity.openDatabaseOfApp().use { it.execSQL(sql) }
 
     private fun tap(text: String) {
         waitFor(text)
