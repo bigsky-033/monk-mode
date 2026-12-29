@@ -67,6 +67,8 @@ There are no pull requests, except those from Dependabot.
 
 ## Agent skills
 
+The files in `docs/agents/` come from [mattpocock/skills](https://github.com/mattpocock/skills), under the MIT license in `docs/agents/LICENSE`.
+
 ### Issue tracker
 
 Work is tracked in this repository's GitHub issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
