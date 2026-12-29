@@ -16,11 +16,13 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.app.MainActivity
@@ -51,6 +53,40 @@ class TextInputTest {
         field.performTextReplacement("40")
         app.waitForIdle()
 
+        assertEquals(listOf("42", "40"), changes)
+    }
+
+    @Test
+    fun `gives a change at once, also when the field disappears in the same moment`() {
+        var isShown by mutableStateOf(true)
+        val changes = mutableListOf<String>()
+        show { if (isShown) TextInput(rememberTextInput("", onChange = changes::add), "Weight") }
+
+        val type = field.fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor]
+        app.runOnUiThread {
+            type.action?.invoke(AnnotatedString("4"))
+            type.action?.invoke(AnnotatedString("2"))
+            assertEquals(listOf("4", "42"), changes)
+            isShown = false
+        }
+
+        field.assertDoesNotExist()
+        assertEquals(listOf("4", "42"), changes)
+    }
+
+    @Test
+    fun `gives the text also after an undo, which some keyboards offer`() {
+        val changes = mutableListOf<String>()
+        lateinit var input: TextInputState
+        show {
+            input = rememberTextInput("40", onChange = changes::add)
+            TextInput(input, "Weight")
+        }
+        field.performTextReplacement("42")
+
+        app.runOnIdle { input.text.undoState.undo() }
+
+        field.assertTextEquals("Weight", "40")
         assertEquals(listOf("42", "40"), changes)
     }
 

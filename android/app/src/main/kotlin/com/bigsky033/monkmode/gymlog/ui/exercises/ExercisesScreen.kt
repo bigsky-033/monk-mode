@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +31,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.TextInput
+import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 @Composable
@@ -50,7 +49,7 @@ fun ExercisesScreen(viewModel: ExercisesViewModel = hiltViewModel()) {
             name = name,
             onCreated = {
                 newName = null
-                searchText.clearText()
+                searchText.clear()
             },
             onClose = { newName = null }
         )
@@ -60,7 +59,7 @@ fun ExercisesScreen(viewModel: ExercisesViewModel = hiltViewModel()) {
 @Composable
 private fun Exercises(
     state: ExercisesState,
-    searchText: TextFieldState,
+    searchText: TextInputState,
     onCreate: (name: String) -> Unit
 ) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
