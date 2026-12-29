@@ -12,7 +12,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -117,6 +119,20 @@ class ExerciseScreenTest {
         app.onNode(removeButtonOf("ccc")).performClick()
         app.waitUntilDoesNotExist(hasText("ccc"), WAIT_LIMIT)
         app.onNode(hasText("bbb")).assertExists()
+    }
+
+    @Test
+    fun `a new Tag is on, and another tap takes it away`() {
+        openPageOf("Leg Press")
+
+        tap(hasText("+ " + text(R.string.exercise_new_tag)))
+        type(R.string.exercise_tag, "Machine")
+        tap(hasText(text(R.string.exercise_add)))
+
+        tap(hasText("Machine") and isSelected())
+        waitFor(hasText("Machine") and isNotSelected())
+        tap(hasText("Machine"))
+        waitFor(hasText("Machine") and isSelected())
     }
 
     @Test

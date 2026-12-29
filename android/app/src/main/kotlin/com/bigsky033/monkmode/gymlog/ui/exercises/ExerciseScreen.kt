@@ -35,7 +35,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
-import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.hasTag
+import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
@@ -58,7 +59,7 @@ fun ExerciseScreen(
         ScreenTitle(shown?.exercise?.name.orEmpty(), onBack) {
             if (shown != null) RenameButton(onClick = { typing = ExerciseText.Name })
         }
-        if (shown != null) Page(shown.exercise, viewModel, onType = { typing = it })
+        if (shown != null) Page(shown, viewModel, onType = { typing = it })
     }
     typing?.let { kind ->
         if (shown != null) {
@@ -75,7 +76,12 @@ private fun RenameButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Page(exercise: Exercise, viewModel: ExerciseViewModel, onType: (ExerciseText) -> Unit) {
+private fun Page(
+    state: ExerciseState.Shown,
+    viewModel: ExerciseViewModel,
+    onType: (ExerciseText) -> Unit
+) {
+    val exercise = state.exercise
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     // The page fades in above the list, and would take the second of two quick taps there
     val isFading = lifecycle != Lifecycle.State.RESUMED
@@ -94,6 +100,18 @@ private fun Page(exercise: Exercise, viewModel: ExerciseViewModel, onType: (Exer
                 AddButton(
                     text = stringResource(R.string.exercise_add_alias),
                     onClick = { onType(ExerciseText.Alias) }
+                )
+            }
+        }
+        Section(stringResource(R.string.exercise_tags)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.tags.forEach { tag ->
+                    val isOn = exercise.hasTag(tag)
+                    OptionChip(tag, isOn, onClick = { viewModel.setTag(tag, !isOn) })
+                }
+                AddButton(
+                    text = stringResource(R.string.exercise_new_tag),
+                    onClick = { onType(ExerciseText.Tag) }
                 )
             }
         }

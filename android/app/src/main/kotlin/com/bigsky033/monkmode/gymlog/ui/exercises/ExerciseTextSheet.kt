@@ -29,6 +29,7 @@ fun ExerciseTextSheet(exercise: Exercise, kind: ExerciseText, onClose: () -> Uni
     val title = when (kind) {
         ExerciseText.Name -> R.string.exercise_rename
         ExerciseText.Alias -> R.string.exercise_add_alias
+        ExerciseText.Tag -> R.string.exercise_new_tag
     }
     Sheet(stringResource(title), onClose, hasTypedText = true) {
         val viewModel = hiltViewModel<ExerciseTextViewModel, ExerciseTextViewModel.Factory> {
@@ -58,6 +59,7 @@ private fun Form(state: ExerciseTextState, kind: ExerciseText, viewModel: Exerci
             label = when (kind) {
                 ExerciseText.Name -> stringResource(R.string.create_exercise_name)
                 ExerciseText.Alias -> stringResource(R.string.exercise_alias)
+                ExerciseText.Tag -> stringResource(R.string.exercise_tag)
             },
             modifier = Modifier.focusRequester(field),
             error = state.nameTakenBy?.let {
@@ -68,7 +70,7 @@ private fun Form(state: ExerciseTextState, kind: ExerciseText, viewModel: Exerci
         MainButton(
             text = when (kind) {
                 ExerciseText.Name -> stringResource(R.string.exercise_save)
-                ExerciseText.Alias -> stringResource(R.string.exercise_add)
+                ExerciseText.Alias, ExerciseText.Tag -> stringResource(R.string.exercise_add)
             },
             onClick = viewModel::save,
             enabled = state.canSave

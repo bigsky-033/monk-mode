@@ -56,6 +56,9 @@
     <string name="exercise_alias">Alias</string>
     <string name="exercise_add_alias">Add alias</string>
     <string name="exercise_remove_alias">Remove alias “%1$s”</string>
+    <string name="exercise_tags">Tags</string>
+    <string name="exercise_tag">Tag</string>
+    <string name="exercise_new_tag">New tag</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>

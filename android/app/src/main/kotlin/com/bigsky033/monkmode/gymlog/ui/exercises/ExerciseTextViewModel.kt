@@ -7,8 +7,11 @@ import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.SaveResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.addAlias
+import com.bigsky033.monkmode.gymlog.domain.addTag
 import com.bigsky033.monkmode.gymlog.domain.isName
+import com.bigsky033.monkmode.gymlog.domain.isSameTag
 import com.bigsky033.monkmode.gymlog.domain.rename
+import com.bigsky033.monkmode.gymlog.domain.sortedTags
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -17,11 +20,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the user can type for an Exercise and then save with a button. */
-enum class ExerciseText { Name, Alias }
+enum class ExerciseText { Name, Alias, Tag }
 
 data class ExerciseTextState(
     val text: String,
@@ -44,7 +48,7 @@ class ExerciseTextViewModel @AssistedInject constructor(
         ExerciseTextState(
             saved["text"] ?: when (kind) {
                 ExerciseText.Name -> exercise.name
-                ExerciseText.Alias -> ""
+                ExerciseText.Alias, ExerciseText.Tag -> ""
             }
         )
     )
@@ -62,12 +66,7 @@ class ExerciseTextViewModel @AssistedInject constructor(
         val text = state.value.text
         if (!state.value.canSave || state.value.isSaved || saving?.isActive == true) return
         saving = viewModelScope.launch {
-            catalog.edit(exercise.id) {
-                when (kind) {
-                    ExerciseText.Name -> it.rename(text)
-                    ExerciseText.Alias -> it.addAlias(text)
-                }
-            }.onSuccess { result ->
+            save(text).onSuccess { result ->
                 mutableState.update {
                     when (result) {
                         SaveResult.Saved -> it.copy(isSaved = true)
@@ -75,6 +74,19 @@ class ExerciseTextViewModel @AssistedInject constructor(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun save(text: String) = when (kind) {
+        ExerciseText.Name -> catalog.edit(exercise.id) { it.rename(text) }
+
+        ExerciseText.Alias -> catalog.edit(exercise.id) { it.addAlias(text) }
+
+        ExerciseText.Tag -> {
+            // If the catalog has the Tag, it keeps that spelling
+            val tags = catalog.observeAll().first().flatMap { it.tags }.sortedTags()
+            val tag = tags.find { isSameTag(it, text) } ?: text
+            catalog.edit(exercise.id) { it.addTag(tag) }
         }
     }
 

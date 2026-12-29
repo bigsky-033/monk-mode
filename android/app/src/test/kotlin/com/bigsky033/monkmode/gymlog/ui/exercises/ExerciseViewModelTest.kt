@@ -10,7 +10,10 @@ import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
@@ -30,7 +33,7 @@ class ExerciseViewModelTest {
     @Test
     fun `shows the Exercise, and notices when it is gone`() = runTest {
         catalog.save(legPress)
-        viewModel.state.first { it == ExerciseState.Shown(legPress) }
+        assertEquals(legPress, shown { true }.exercise)
 
         catalog.delete(legPress.id)
 
@@ -46,6 +49,35 @@ class ExerciseViewModelTest {
         writes.run { }
         assertEquals(listOf("다리 밀기"), saved().aliases)
     }
+
+    @Test
+    fun `offers all Tags of the catalog, and gives and takes them with a tap`() = runTest {
+        catalog.save(legPress.copy(tags = setOf("하체")))
+        val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        catalog.save(legCurl.copy(tags = setOf("머신", "하체")))
+        assertEquals(listOf("머신", "하체"), shown { true }.tags)
+
+        viewModel.setTag("머신", true)
+        viewModel.setTag("하체", false)
+
+        shown { it.exercise.tags == setOf("머신") }
+    }
+
+    @Test
+    fun `a Tag that was taken from the last Exercise can be tapped again`() = runTest {
+        catalog.save(legPress.copy(tags = setOf("하체")))
+        val screen = launch(Dispatchers.Unconfined) { viewModel.state.collect { } }
+        shown { true }
+
+        viewModel.setTag("하체", false)
+
+        assertEquals(listOf("하체"), shown { it.exercise.tags.isEmpty() }.tags)
+        screen.cancel()
+    }
+
+    /** The page as soon as it is as [expected]. */
+    private suspend fun shown(expected: (ExerciseState.Shown) -> Boolean) =
+        viewModel.state.filterIsInstance<ExerciseState.Shown>().first(expected)
 
     private suspend fun saved() = catalog.observeAll().first().single()
 }

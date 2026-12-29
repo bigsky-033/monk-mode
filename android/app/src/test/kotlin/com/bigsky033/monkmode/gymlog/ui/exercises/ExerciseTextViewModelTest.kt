@@ -117,6 +117,20 @@ class ExerciseTextViewModelTest {
     }
 
     @Test
+    fun `a new Tag takes the spelling that the catalog has already`() = runTest {
+        catalog.save(legCurl.copy(tags = setOf("Leg day")))
+
+        listOf(" Machine ", "LEGDAY", "machine").forEach { tag ->
+            val viewModel = typing(ExerciseText.Tag)
+            viewModel.change(tag)
+            viewModel.save()
+            viewModel.state.first { it.isSaved }
+        }
+
+        assertEquals(setOf("Leg day", "Machine"), saved().tags)
+    }
+
+    @Test
     fun `keeps the text when Android ends the app`() = runTest {
         val savedState = SavedStateHandle()
         typing(ExerciseText.Name, savedState).change("Leg P")
