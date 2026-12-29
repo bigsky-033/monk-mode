@@ -16,6 +16,12 @@
     <string name="calendar_start_empty">빈 기록으로 시작</string>
     <string name="logging_add_exercise">운동 추가</string>
     <string name="logging_add_exercise_button">+ 운동 추가</string>
+    <string name="logging_add_set">+ 세트 추가</string>
+    <string name="logging_set">세트</string>
+    <string name="logging_reps">횟수</string>
+    <string name="logging_weight_of_set">%1$d세트 무게</string>
+    <string name="logging_reps_of_set">%1$d세트 횟수</string>
+    <string name="logging_tick_of_set">%1$d세트 완료</string>
     <string name="logging_progress">%2$d세트 중 %1$d세트 완료</string>
 
     <string name="exercises_search">이름으로 검색</string>

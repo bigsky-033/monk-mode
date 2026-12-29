@@ -19,6 +19,13 @@
     <string name="calendar_start_empty">Start empty</string>
     <string name="logging_add_exercise">Add exercise</string>
     <string name="logging_add_exercise_button">+ Add exercise</string>
+    <string name="logging_add_set">+ Add set</string>
+    <string name="logging_set">Set</string>
+    <string name="logging_reps">Reps</string>
+    <!-- For a screen reader -->
+    <string name="logging_weight_of_set">Weight of set %1$d</string>
+    <string name="logging_reps_of_set">Reps of set %1$d</string>
+    <string name="logging_tick_of_set">Done: set %1$d</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
 
     <string name="exercises_search">Search by name</string>

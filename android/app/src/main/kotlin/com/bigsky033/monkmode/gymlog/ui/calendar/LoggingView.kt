@@ -1,38 +1,74 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.hundredthsText
+import com.bigsky033.monkmode.gymlog.domain.isDecimalInput
+import com.bigsky033.monkmode.gymlog.domain.isWholeInput
+import com.bigsky033.monkmode.gymlog.ui.NumberInput
+import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
-/** The Workout in progress. */
+/** The Workout in progress. One entry is open, and the others are one line. */
 @Composable
 fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+            .padding(start = 8.dp, end = 8.dp, bottom = 24.dp)
     ) {
-        state.entries.forEach { ClosedEntry(it) }
+        state.entries.forEach {
+            key(it.entry.id) {
+                if (it.isOpen) OpenEntry(it, viewModel) else ClosedEntry(it, viewModel::open)
+            }
+        }
         OutlinedButton(
             onClick = viewModel::startAdding,
-            modifier = Modifier.padding(top = 16.dp).heightIn(min = 48.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp).heightIn(min = 48.dp)
         ) {
             Text(stringResource(R.string.logging_add_exercise_button))
         }
@@ -43,20 +79,29 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ClosedEntry(state: EntryState) {
+private fun ClosedEntry(state: EntryState, onOpen: (entryId: String) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onOpen(state.entry.id) }
+            .heightIn(min = 56.dp)
+            .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = state.exercise.name,
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        ExerciseName(state, Modifier.weight(1f))
         Progress(state)
     }
-    HorizontalDivider()
+    HorizontalDivider(Modifier.padding(horizontal = 8.dp))
+}
+
+@Composable
+private fun ExerciseName(state: EntryState, modifier: Modifier) {
+    Text(
+        text = state.exercise.name,
+        modifier = modifier.padding(end = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold
+    )
 }
 
 @Composable
@@ -72,4 +117,149 @@ private fun Progress(state: EntryState) {
         fontWeight = if (isDone) FontWeight.Bold else null,
         style = MaterialTheme.typography.bodyLarge
     )
+}
+
+private val SetNumberWidth = 40.dp
+private val TickSize = 48.dp
+
+@Composable
+private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
+    val focus = LocalFocusManager.current
+    Surface(
+        modifier = Modifier.padding(vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)) {
+            Row(
+                modifier = Modifier.heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ExerciseName(
+                    state,
+                    Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
+                )
+            }
+            ColumnNames(state)
+            state.entry.sets.forEachIndexed { index, set ->
+                key(set.id) { SetRow(index + 1, set, viewModel) }
+            }
+            TextButton(
+                onClick = {
+                    focus.clearFocus()
+                    viewModel.addSet(state.entry.id)
+                }
+            ) {
+                Text(stringResource(R.string.logging_add_set))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnNames(state: EntryState) {
+    SetColumns {
+        ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
+        // All Sets of an entry have the same unit, until it can be switched (#13)
+        val unit = state.entry.sets.first().values.single().unit
+        ColumnName(unit?.symbol.orEmpty(), Modifier.weight(1f))
+        ColumnName(stringResource(R.string.logging_reps), Modifier.weight(1f))
+        Spacer(Modifier.width(TickSize))
+    }
+}
+
+@Composable
+private fun ColumnName(text: String, modifier: Modifier) {
+    Text(
+        text = text,
+        // A large text may be a bit wider than its column, but stays in one line
+        modifier = modifier.wrapContentWidth(unbounded = true),
+        maxLines = 1,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall
+    )
+}
+
+@Composable
+private fun SetColumns(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
+}
+
+@Composable
+private fun SetRow(number: Int, set: WorkoutSet, viewModel: CalendarViewModel) {
+    val values = set.values.single()
+    val weight = rememberTextInput(
+        savedText = values.weight?.let(::hundredthsText).orEmpty(),
+        accepts = ::isDecimalInput,
+        onChange = { viewModel.changeWeight(set.id, it) }
+    )
+    val reps = rememberTextInput(
+        savedText = values.reps?.toString().orEmpty(),
+        accepts = ::isWholeInput,
+        onChange = { viewModel.changeReps(set.id, it) }
+    )
+    val repsFocus = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
+
+    // Closes the keyboard after it, so that the next number is not typed into a Set that is done
+    fun tick() = if (viewModel.tick(set.id)) focus.clearFocus() else repsFocus.requestFocus()
+
+    SetColumns {
+        Text(
+            text = "$number",
+            modifier = Modifier.width(SetNumberWidth),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        NumberInput(
+            text = weight,
+            label = stringResource(R.string.logging_weight_of_set, number),
+            modifier = Modifier.weight(1f),
+            isDone = set.performed,
+            hasDecimals = true
+        )
+        NumberInput(
+            text = reps,
+            label = stringResource(R.string.logging_reps_of_set, number),
+            modifier = Modifier.weight(1f).focusRequester(repsFocus),
+            isDone = set.performed,
+            onDone = ::tick
+        )
+        Tick(
+            isTicked = set.performed,
+            label = stringResource(R.string.logging_tick_of_set, number),
+            onChange = { isTicked -> if (isTicked) tick() else viewModel.untick(set.id) }
+        )
+    }
+}
+
+@Composable
+private fun Tick(isTicked: Boolean, label: String, onChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = Modifier
+            .size(TickSize)
+            .clip(shape)
+            .background(if (isTicked) colors.primary else colors.surfaceContainerLowest)
+            .border(2.dp, if (isTicked) colors.primary else colors.outline, shape)
+            .toggleable(isTicked, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        if (isTicked) {
+            Icon(
+                painter = painterResource(R.drawable.tick),
+                contentDescription = null,
+                tint = colors.onPrimary
+            )
+        }
+    }
 }
