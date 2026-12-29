@@ -85,8 +85,8 @@ class WorkoutTest {
         val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, 8)).setPerformed("1", true)
 
         val changed = workout
-            .changeValues("1") { it.copy(weight = null) }
-            .changeValues("1") { it.copy(reps = 10) }
+            .changeWeight("1", null)
+            .changeReps("1", 10)
 
         assertEquals(PartValues(null, WeightUnit.Kg, 10), changed.firstSet.values.single())
         assertTrue(changed.firstSet.performed)
@@ -96,20 +96,17 @@ class WorkoutTest {
     fun `a ticked Set keeps its reps until new ones are typed`() {
         val workout = workoutOf(PartValues(reps = 8)).setPerformed("1", true)
 
-        val emptied = workout.changeValues("1") { it.copy(reps = null) }
+        val emptied = workout.changeReps("1", null)
 
         assertEquals(workout, emptied)
-        assertEquals(
-            12,
-            emptied.changeValues("1") { it.copy(reps = 12) }.firstSet.values.single().reps
-        )
+        assertEquals(12, emptied.changeReps("1", 12).firstSet.values.single().reps)
     }
 
     @Test
     fun `the reps of a Set without a tick can be emptied`() {
         val workout = workoutOf(PartValues(reps = 8))
 
-        val emptied = workout.changeValues("1") { it.copy(reps = null) }
+        val emptied = workout.changeReps("1", null)
 
         assertNull(emptied.firstSet.values.single().reps)
     }

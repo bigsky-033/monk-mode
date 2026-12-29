@@ -55,11 +55,19 @@ fun Workout.setPerformed(setId: String, performed: Boolean): Workout = changeSet
     if (performed && !it.canBePerformed) it else it.copy(performed = performed)
 }
 
+/** Enters the weight of a Set, in hundredths. Null empties it. */
+fun Workout.changeWeight(setId: String, weight: Int?): Workout =
+    changeValues(setId) { it.copy(weight = weight) }
+
+/** Enters the reps of a Set. Null empties them. */
+fun Workout.changeReps(setId: String, reps: Int?): Workout =
+    changeValues(setId) { it.copy(reps = reps) }
+
 /**
  * Changes the values of a Set, also of a performed one. That one always has its required values: a change that empties
  * one is only half of a new number, so the old one stays.
  */
-fun Workout.changeValues(setId: String, change: (PartValues) -> PartValues): Workout =
+private fun Workout.changeValues(setId: String, change: (PartValues) -> PartValues): Workout =
     changeSet(setId) {
         val changed = it.copy(values = it.values.map(change))
         if (changed.performed && !changed.canBePerformed) it else changed

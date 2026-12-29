@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
-import com.bigsky033.monkmode.gymlog.domain.changeValues
+import com.bigsky033.monkmode.gymlog.domain.changeReps
+import com.bigsky033.monkmode.gymlog.domain.changeWeight
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.parseHundredths
 import com.bigsky033.monkmode.gymlog.domain.setPerformed
@@ -163,14 +163,12 @@ class CalendarViewModel @Inject constructor(
         change { it.addSet(entryId) }
     }
 
-    fun changeWeight(setId: String, text: String) =
-        changeValues(setId) { it.copy(weight = parseHundredths(text)) }
+    fun changeWeight(setId: String, text: String) {
+        change { it.changeWeight(setId, parseHundredths(text)) }
+    }
 
-    fun changeReps(setId: String, text: String) =
-        changeValues(setId) { it.copy(reps = text.toIntOrNull()) }
-
-    private fun changeValues(setId: String, change: (PartValues) -> PartValues) {
-        change { it.changeValues(setId, change) }
+    fun changeReps(setId: String, text: String) {
+        change { it.changeReps(setId, text.toIntOrNull()) }
     }
 
     /** False when a required value is missing. The Set then stays without a tick. */

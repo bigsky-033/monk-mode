@@ -11,7 +11,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
-import com.bigsky033.monkmode.gymlog.domain.changeValues
+import com.bigsky033.monkmode.gymlog.domain.changeReps
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -99,7 +99,7 @@ class WorkoutStoreTest {
                 workouts.edit(monday) { saved ->
                     val entry = saved!!.entries.single()
                     val last = entry.sets.last()
-                    saved.changeValues(last.id) { it.copy(reps = reps) }.addSet(entry.id)
+                    saved.changeReps(last.id, reps).addSet(entry.id)
                 }
             }
         }

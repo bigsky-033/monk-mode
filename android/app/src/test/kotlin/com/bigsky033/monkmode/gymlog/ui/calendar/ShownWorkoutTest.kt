@@ -13,7 +13,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
-import com.bigsky033.monkmode.gymlog.domain.changeValues
+import com.bigsky033.monkmode.gymlog.domain.changeReps
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -155,7 +155,7 @@ class ShownWorkoutTest {
     }
 
     private fun ShownWorkout.typeReps(reps: Int) = change { workout ->
-        workout.changeValues(workout.entries.single().sets.last().id) { it.copy(reps = reps) }
+        workout.changeReps(workout.entries.single().sets.last().id, reps)
     }
 
     private suspend fun refuseToSave() = execute(
