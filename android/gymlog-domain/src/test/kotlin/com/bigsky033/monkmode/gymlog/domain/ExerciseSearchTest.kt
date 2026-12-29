@@ -66,6 +66,25 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `finds a name while its next syllable is half typed`() {
+        val catalog = catalogOf("레그프레스", "레터럴 레이즈", "스쿼트")
+
+        listOf("렉", "레ㄱ", "레그ㅍ", "레급", "레긒").forEach {
+            assertEquals(listOf("레그프레스"), catalog.search(it).names, it)
+        }
+    }
+
+    @Test
+    fun `a half typed name is still a different name`() {
+        val catalog = catalogOf("레그")
+
+        assertEquals("렉", catalog.search("렉").newName)
+        assertEquals("레ㄱ", catalog.search("레ㄱ").newName)
+        assertNull(catalog.search("레그").newName)
+        assertEquals("레그", catalogOf("렉").search("레그").newName)
+    }
+
+    @Test
     fun `offers the typed name when no Exercise has exactly this name`() {
         val catalog = catalogOf("Leg Press Machine")
 

@@ -9,14 +9,15 @@ data class ExerciseSearch(
 )
 
 /**
- * Finds the Exercises with [text] in their name. Without a text, it finds all. [recentIds] are the IDs of the recently
- * used ones, with the latest first.
+ * Finds the Exercises with [text] in their name. The last syllable of [text] can be half typed. Without a text, it
+ * finds all. [recentIds] are the IDs of the recently used ones, with the latest first.
  */
 fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): ExerciseSearch {
     val typed = nameKey(text)
+    val typedSteps = typingSteps(typed)
     val places = recentIds.withIndex().associate { (place, id) -> id to place }
     val found = map { nameKey(it.name) to it }
-        .filter { (key) -> typed in key }
+        .filter { (key) -> key.containsTyped(typedSteps) }
         .sortedWith(
             compareBy(
                 { (key) -> key != typed },
