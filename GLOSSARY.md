@@ -52,6 +52,10 @@ _Avoid_: Workout exercise, item
 One effort within a **Workout Entry**, measured according to the **Exercise Type**. For a **Superset**, one **Set** is one round through all its **Parts**.
 _Avoid_: Row, line, record
 
+**Value**:
+One number of a **Set**, such as its weight, its reps or its speed. The **Exercise Type** says which **Values** a **Set** has, and which of them it needs before it can be ticked.
+_Avoid_: Field, metric, measurement
+
 **Performed Set**:
 A **Set** the user has ticked. Only **Performed Sets** count as training done.
 _Avoid_: Completed set, done set
