@@ -13,10 +13,19 @@ data class ExerciseSearch(
  * first, in that order.
  */
 fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): ExerciseSearch {
-    val key = nameKey(text)
+    val typed = nameKey(text)
     val places = recentIds.withIndex().associate { (place, id) -> id to place }
-    val found = filter { key in nameKey(it.name) }
-        .sortedWith(compareBy({ places[it.id] ?: places.size }, { nameKey(it.name) }))
-    val isTaken = found.any { nameKey(it.name) == key }
-    return ExerciseSearch(found, newName = text.trim().takeIf { isName(it) && !isTaken })
+    val found = map { nameKey(it.name) to it }
+        .filter { (key) -> typed in key }
+        .sortedWith(
+            compareBy(
+                { (_, exercise) -> places[exercise.id] ?: places.size },
+                { (key) -> key }
+            )
+        )
+    val isTaken = found.any { (key) -> key == typed }
+    return ExerciseSearch(
+        found = found.map { (_, exercise) -> exercise },
+        newName = text.trim().takeIf { isName(it) && !isTaken }
+    )
 }
