@@ -38,7 +38,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 @Composable
 fun ExercisesScreen(viewModel: ExercisesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val searchText = rememberTextInput(onChange = viewModel::search)
+    val searchText = rememberTextInput(state.searchText, viewModel::search)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column {

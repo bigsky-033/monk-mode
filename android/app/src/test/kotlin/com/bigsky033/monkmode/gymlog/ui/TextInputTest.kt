@@ -1,0 +1,78 @@
+package com.bigsky033.monkmode.gymlog.ui
+
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import com.bigsky033.monkmode.app.MainActivity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class TextInputTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    private val field get() = app.onNode(hasSetTextAction())
+
+    @Test
+    fun `gives every change, but not the text it starts with`() {
+        val changes = mutableListOf<String>()
+        show { TextInput(rememberTextInput("40", onChange = changes::add)) }
+        app.waitForIdle()
+        assertEquals(emptyList(), changes)
+
+        field.performTextReplacement("42")
+        app.waitForIdle()
+        field.performTextReplacement("40")
+        app.waitForIdle()
+
+        assertEquals(listOf("42", "40"), changes)
+    }
+
+    @Test
+    fun `a field that scrolls back into view shows the newer value and writes nothing`() {
+        var saved by mutableStateOf("40")
+        val changes = mutableListOf<String>()
+        val list = LazyListState()
+        lateinit var focus: FocusManager
+        show {
+            focus = LocalFocusManager.current
+            LazyColumn(Modifier.height(200.dp), list) {
+                item { TextInput(rememberTextInput(saved, onChange = changes::add)) }
+                items(50) { Text("Row $it") }
+            }
+        }
+        field.performTextReplacement("42")
+        app.runOnIdle { focus.clearFocus() }
+
+        app.runOnIdle { runBlocking { list.scrollToItem(40) } }
+        field.assertDoesNotExist()
+        saved = "45"
+        app.runOnIdle { runBlocking { list.scrollToItem(0) } }
+
+        field.assertTextEquals("45")
+        assertEquals(listOf("42"), changes)
+    }
+
+    private fun show(content: @Composable () -> Unit) =
+        app.runOnUiThread { app.activity.setContent(content = content) }
+}
