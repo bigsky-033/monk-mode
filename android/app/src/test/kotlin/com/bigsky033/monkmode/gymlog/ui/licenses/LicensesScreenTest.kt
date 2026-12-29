@@ -97,6 +97,25 @@ class LicensesScreenTest {
     }
 
     @Test
+    fun `goes back only one screen when Back is tapped twice`() {
+        openLicenses()
+        // At once, and while the license fades out
+        listOf(0, 10).forEach { framesBetween ->
+            openProtobuf()
+            val back = app.onNode(hasContentDescription(text(R.string.back)))
+            val place = back.fetchSemanticsNode().boundsInRoot.center
+
+            app.mainClock.autoAdvance = false
+            back.performClick()
+            repeat(framesBetween) { app.mainClock.advanceTimeByFrame() }
+            app.onRoot().performTouchInput { click(place) }
+            app.mainClock.autoAdvance = true
+
+            app.onNode(isHeading() and hasText(text(R.string.licenses))).assertExists()
+        }
+    }
+
+    @Test
     fun `stays on the license when Android recreates the screen`() {
         openLicenses()
         openProtobuf()
