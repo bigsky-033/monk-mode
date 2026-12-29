@@ -70,15 +70,18 @@ androidComponents {
 
         val folder = layout.projectDirectory
         val artifacts = release.runtimeConfiguration.incoming
-            .artifactView { componentFilter { it is ModuleComponentIdentifier } }
+            // Leaves out only our own modules. A jar that comes from no library stays, and has no license.
+            .artifactView { componentFilter { it !is ProjectComponentIdentifier } }
             .artifacts.resolvedArtifacts
         listLicenses {
             checked = tasks.named<LicenseeTask>("licenseeAndroidRelease").flatMap { it.jsonOutput }
-            libraries = artifacts.map { all -> all.map { it.id.componentIdentifier.toString() } }
+            libraries = artifacts.map { all -> all.map { it.id.componentIdentifier.displayName } }
             files = artifacts.map { all -> all.map { folder.file(it.file.path) } }
         }
         val released = objects.newInstance<ReleaseLibraries>()
-        released.names = artifacts.map { all -> all.map { it.id.componentIdentifier.toString() } }
+        // Without the filter from above, so that the test also finds what that one leaves out by mistake
+        released.names = release.runtimeConfiguration.incoming.artifacts.resolvedArtifacts
+            .map { all -> all.map { it.id.componentIdentifier.displayName } }
         tasks.withType<Test>().configureEach { jvmArgumentProviders.add(released) }
     }
     // Every build shows the list of the release, so that the tests check that one
@@ -193,7 +196,7 @@ abstract class CheckPermissions : DefaultTask() {
     }
 }
 
-/** Tells the tests which libraries are in the release build, to compare them with the list in the app. */
+/** Tells the tests what is in the release build, also our own modules, to compare it with the list in the app. */
 abstract class ReleaseLibraries : CommandLineArgumentProvider {
     @get:Input
     abstract val names: ListProperty<String>
@@ -213,7 +216,7 @@ abstract class ListLicenses : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val checked: RegularFileProperty
 
-    /** For each of the [files], its library as `group:name:version`. */
+    /** For each of the [files], its library as `group:name:version`. A file from no library has only its own name. */
     @get:Input
     abstract val libraries: ListProperty<String>
 
@@ -241,7 +244,11 @@ abstract class ListLicenses : DefaultTask() {
         val sorted = filesOf.toSortedMap(compareBy { it.substringBeforeLast(':') })
         val textsOf = sorted.mapValues { (library, files) ->
             val license = licenses[library].orEmpty().ifEmpty {
-                throw GradleException("$library is in the release build, but has no known license.")
+                throw GradleException(
+                    "$library is in the release build, but no license was checked for it.\n" +
+                        "Every file must come from a library in a repository such as Maven\n" +
+                        "Central, which names its license."
+                )
             }
             val own = files.flatMap { it.inputStream().use(::textsIn) }.distinct()
             completeTexts(library.substringBeforeLast(':'), license, own)

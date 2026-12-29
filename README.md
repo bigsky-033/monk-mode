@@ -75,4 +75,6 @@ The libraries are not in this repository. The build downloads them and packs the
 
 A library in the app, also one that another library brings along, must be under Apache 2.0, MIT, BSD or ISC, or in the public domain. The build fails for every other license, which would need the owner's approval. Tools and test libraries are not in the app, so any open source license is fine for them.
 
+The build also fails when the app contains a file that comes from no library, such as a downloaded jar, because nothing says which license it has.
+
 The build also fails when a library does not contain the text that its license asks to pass on. Then copy the text from the project of the library into `android/app/licenses`.

@@ -17,6 +17,7 @@ class LibraryListTest {
     fun `has every library in the release build, and no other`() {
         // From the build file
         val inRelease = System.getProperty("releaseLibraries").orEmpty().split(",")
+            .filterNot { it.startsWith("project ") }
 
         assertEquals(inRelease.sorted(), libraries.map { "${it.name}:${it.version}" }.sorted())
     }
