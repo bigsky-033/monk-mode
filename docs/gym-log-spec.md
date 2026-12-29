@@ -161,7 +161,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 - **Backup:** export now, import, backup folder, and the time and result of the last automatic Backup.
 - **Table Export.**
-- **Open source licenses:** the libraries in the app, with their license texts.
 
 ## Backup and Table Export
 

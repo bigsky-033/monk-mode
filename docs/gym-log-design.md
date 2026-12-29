@@ -184,11 +184,6 @@ Use the newest stable release of everything, with these choices, checked on 2026
 | Kotlin | 2.4.21 | **Not 2.5.0.** CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does |
 | detekt | not used | 1.23 is built for Kotlin 2.0, and 2.0 is still alpha. Add it when 2.0 is stable |
 
-### Licenses
-
-- Libraries that end up in the app must be under Apache 2.0, MIT, BSD, ISC, or in the public domain. CI checks this, also for the libraries they bring along. Anything else needs the owner's approval. Tools and test libraries stay out of the app, so any open source license is fine for them.
-- These licenses ask that their text is passed on with the app. The list in Settings does that, and is generated from the libraries that are really in the build.
-
 ## Tests
 
 | What | How |
