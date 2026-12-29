@@ -13,7 +13,7 @@ data class Library(
     /** The group and the name, such as `androidx.core:core`. */
     val name: String,
     val version: String,
-    /** The name of its license, always in English. */
+    /** The name of its license, or the names of all if it has several. Always in English. */
     val license: String,
     /** The license text, and everything else that must be passed on with the library. */
     val texts: List<String>

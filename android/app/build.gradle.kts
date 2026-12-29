@@ -56,7 +56,27 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+/** The licenses that a library in the app may have. */
+val allowedLicenses = listOf(
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    // In the public domain
+    "CC0-1.0",
+    "Unlicense"
+)
+
+/**
+ * When a library has several licenses, all of them must be allowed. The exception is a library that lets us choose
+ * one. It goes here as `"group:name" to "MIT"`, with a comment that says where its project offers the choice.
+ */
+val chosenLicenses = mapOf<String, String>()
+
 val listLicenses = tasks.register<ListLicenses>("listLicenses") {
+    allowed = allowedLicenses
+    chosen = chosenLicenses
     additions = layout.projectDirectory.dir("licenses")
     apacheLicense = layout.settingsDirectory.file("../LICENSE")
 }
@@ -97,16 +117,10 @@ kotlin {
     }
 }
 
-// Fails when a library in the app, or one that it brings along, has another license or none
+// Fails when a library in the app, or one that it brings along, has another license or none. When a library has
+// several, Licensee is content with one that is allowed. So listLicenses looks at the others.
 licensee {
-    allow("Apache-2.0")
-    allow("BSD-2-Clause")
-    allow("BSD-3-Clause")
-    allow("ISC")
-    allow("MIT")
-    // In the public domain
-    allow("CC0-1.0")
-    allow("Unlicense")
+    allowedLicenses.forEach { allow(it) }
     // Most of them are not needed yet
     unusedAction(UnusedAction.IGNORE)
 }
@@ -216,6 +230,13 @@ abstract class ListLicenses : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val checked: RegularFileProperty
 
+    @get:Input
+    abstract val allowed: ListProperty<String>
+
+    /** The license that we take from a library with a choice, for its `group:name`. */
+    @get:Input
+    abstract val chosen: MapProperty<String, String>
+
     /** For each of the [files], its library as `group:name:version`. A file from no library has only its own name. */
     @get:Input
     abstract val libraries: ListProperty<String>
@@ -243,15 +264,22 @@ abstract class ListLicenses : DefaultTask() {
         val filesOf = libraries.get().zip(files.get()).groupBy({ it.first }, { it.second.asFile })
         val sorted = filesOf.toSortedMap(compareBy { it.substringBeforeLast(':') })
         val textsOf = sorted.mapValues { (library, files) ->
-            val license = licenses[library].orEmpty().ifEmpty {
+            val names = licenses[library].orEmpty().ifEmpty {
                 throw GradleException(
                     "$library is in the release build, but no license was checked for it.\n" +
                         "Every file must come from a library in a repository such as Maven\n" +
                         "Central, which names its license."
                 )
             }
+            if (!allowed.get().containsAll(names.keys)) {
+                throw GradleException(
+                    "$library has several licenses, and not all of them are allowed:\n" +
+                        names.values.distinct().joinToString("\n") { "  $it" } + "\n" +
+                        "If its project lets us choose one of them, add it to chosenLicenses."
+                )
+            }
             val own = files.flatMap { it.inputStream().use(::textsIn) }.distinct()
-            completeTexts(library.substringBeforeLast(':'), license, own)
+            completeTexts(library.substringBeforeLast(':'), names.values.first(), own)
         }
         val texts = textsOf.values.flatten().distinct()
         val content = mapOf(
@@ -259,7 +287,7 @@ abstract class ListLicenses : DefaultTask() {
                 mapOf(
                     "name" to library.substringBeforeLast(':'),
                     "version" to library.substringAfterLast(':'),
-                    "license" to licenses[library],
+                    "license" to licenses.getValue(library).values.distinct().joinToString(),
                     "texts" to needed.map(texts::indexOf)
                 )
             },
@@ -269,17 +297,26 @@ abstract class ListLicenses : DefaultTask() {
         assets.file("licenses.json").get().asFile.writeText(JsonOutput.toJson(content))
     }
 
-    /** The name of the license for each `group:name:version`. */
-    private fun readLicenses(): Map<String, String> {
+    /** The licenses of each `group:name:version`, as identifiers with their names. */
+    private fun readLicenses(): Map<String, Map<String, String>> {
         @Suppress("UNCHECKED_CAST")
         val report = JsonSlurper().parse(checked.get().asFile) as List<Map<String, Any>>
         return report.associate { library ->
-            @Suppress("UNCHECKED_CAST")
-            val licenses = library["spdxLicenses"] as List<Map<String, String>>?
-            "${library["groupId"]}:${library["artifactId"]}:${library["version"]}" to
-                licenses.orEmpty().joinToString { it.getValue("name") }
+            val name = "${library["groupId"]}:${library["artifactId"]}"
+            val known = licensesIn(library["spdxLicenses"])
+                .associate { it.getValue("identifier") to it.getValue("name") }
+            // Licensee does not know these, so they have no identifier
+            val unknown = licensesIn(library["unknownLicenses"])
+                .map { it["url"] ?: it["name"] ?: "a license without a name" }
+                .associateWith { it }
+            val choice = chosen.get()[name]
+            val needed = (known + unknown).filterKeys { choice == null || it == choice }
+            "$name:${library["version"]}" to needed
         }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun licensesIn(list: Any?) = (list as List<Map<String, String>>?).orEmpty()
 
     private fun completeTexts(name: String, license: String, own: List<String>): List<String> {
         val addition = additions.file("${name.replace(':', '.')}.txt").get().asFile
