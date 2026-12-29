@@ -1,0 +1,46 @@
+package com.bigsky033.monkmode.gymlog.domain
+
+import java.time.LocalDate
+import java.util.UUID
+
+/** Everything trained on one calendar date. The date identifies it. */
+data class Workout(val date: LocalDate, val entries: List<WorkoutEntry> = emptyList())
+
+/** One [Exercise] as it appears in one [Workout]. It has at least one Set. */
+data class WorkoutEntry(val id: String, val exerciseId: String, val sets: List<WorkoutSet>)
+
+/** One effort within a [WorkoutEntry]. Only a [performed] one counts as training done. */
+data class WorkoutSet(
+    val id: String,
+    /** One for each [Part] of the Exercise, in the same order. */
+    val values: List<PartValues>,
+    val performed: Boolean = false
+)
+
+/** What was done of one [Part]. A value is null while its field is empty. */
+data class PartValues(
+    /** In hundredths of the [unit], so that `7.5` is exactly 750. */
+    val weight: Int? = null,
+    /** Also known while the [weight] is empty. Null when the Part has no weight. */
+    val unit: WeightUnit? = null,
+    val reps: Int? = null
+)
+
+/** Adds [exercise] at the end, with one empty Set in the Default Unit. */
+fun Workout.add(exercise: Exercise): Workout {
+    val empty = WorkoutSet(newId(), exercise.parts.map { PartValues(unit = it.defaultUnit) })
+    return copy(entries = entries + WorkoutEntry(newId(), exercise.id, listOf(empty)))
+}
+
+/** Adds a Set to the entry, with the values of the one above. It is not performed yet. */
+fun Workout.addSet(entryId: String): Workout = copy(
+    entries = entries.map { entry ->
+        if (entry.id == entryId) {
+            entry.copy(sets = entry.sets + entry.sets.last().copy(id = newId(), performed = false))
+        } else {
+            entry
+        }
+    }
+)
+
+private fun newId() = UUID.randomUUID().toString()
