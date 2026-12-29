@@ -4,11 +4,15 @@ import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.nameKey
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** The Exercises the user has created. */
-class CatalogStore(private val database: GymLogDatabase, private val writes: WriteQueue) {
+class CatalogStore @Inject constructor(
+    private val database: GymLogDatabase,
+    private val writes: WriteQueue
+) {
     private val dao = database.exercises()
 
     /** In no particular order. */
