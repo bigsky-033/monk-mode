@@ -148,7 +148,7 @@ class ExercisesScreenTest {
         runBlocking { catalog.save(Exercise("1", "Pull-up + Plank", parts)).getOrThrow() }
 
         val viewModel = ExercisesViewModel(SavedStateHandle(), catalog)
-        app.runOnUiThread { app.activity.setContent { ExercisesScreen(viewModel) } }
+        app.runOnUiThread { app.activity.setContent { ExercisesScreen(onOpen = {}, viewModel) } }
 
         waitFor("Pull-up + Plank")
         app.onNodeWithText("Reps, Time").assertIsDisplayed()

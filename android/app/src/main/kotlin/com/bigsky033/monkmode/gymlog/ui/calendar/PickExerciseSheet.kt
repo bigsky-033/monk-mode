@@ -21,17 +21,18 @@ fun PickExerciseSheet(onPick: (Exercise) -> Unit, onClose: () -> Unit) {
         val state by viewModel.state.collectAsStateWithLifecycle()
         var isPicked by remember { mutableStateOf(false) }
 
+        fun pick(exercise: Exercise) {
+            // A second quick tap, while the sheet moves out, must not add a second one
+            if (isPicked) return
+            isPicked = true
+            onPick(exercise)
+            slideOut(onClose)
+        }
         ExerciseList(
             state = state,
             onSearch = viewModel::search,
-            onPick = {
-                // A second quick tap, while the sheet moves out, must not add a second one
-                if (!isPicked) {
-                    isPicked = true
-                    onPick(it)
-                    slideOut(onClose)
-                }
-            },
+            onTap = ::pick,
+            onCreated = ::pick,
             types = LoggableTypes
         )
     }

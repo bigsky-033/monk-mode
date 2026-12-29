@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -33,27 +34,28 @@ import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /**
- * The Exercises with a search, which also offers to create one of the [types] that is not there yet. With [onPick], the
- * user chooses one of them, and creating one also chooses it.
+ * The Exercises with a search, which also offers to create one of the [types] that is not there yet. Without
+ * [onCreated], creating one ends the search, so that it is visible in the list.
  */
 @Composable
 fun ExerciseList(
     state: ExercisesState,
     onSearch: (String) -> Unit,
-    onPick: ((Exercise) -> Unit)? = null,
+    onTap: (Exercise) -> Unit,
+    onCreated: ((Exercise) -> Unit)? = null,
     types: List<ExerciseType> = ExerciseType.entries
 ) {
     val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Exercises(state, searchText, onPick, onCreate = { newName = it })
+    Exercises(state, searchText, onTap, onCreate = { newName = it })
     newName?.let { name ->
         CreateExerciseSheet(
             name = name,
             types = types,
             onCreated = {
                 newName = null
-                if (onPick != null) onPick(it) else searchText.clear()
+                if (onCreated != null) onCreated(it) else searchText.clear()
             },
             onClose = { newName = null }
         )
@@ -64,7 +66,7 @@ fun ExerciseList(
 private fun Exercises(
     state: ExercisesState,
     searchText: TextInputState,
-    onPick: ((Exercise) -> Unit)?,
+    onTap: (Exercise) -> Unit,
     onCreate: (name: String) -> Unit
 ) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
@@ -87,7 +89,8 @@ private fun Exercises(
             }
         }
         items(state.search.found, key = Exercise::id) { exercise ->
-            ExerciseRow(exercise, onClick = onPick?.let { { it(exercise) } })
+            // Not while the screen fades in. It would take the second of two quick taps on Back.
+            ExerciseRow(exercise, onClick = dropUnlessResumed { onTap(exercise) })
         }
         if (newName != null) {
             item(key = "create") { CreateRow(newName, onClick = { onCreate(newName) }) }
@@ -96,18 +99,18 @@ private fun Exercises(
 }
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, onClick: (() -> Unit)?) {
+private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(exercise.name, fontWeight = FontWeight.SemiBold)
         Text(
-            text = exercise.parts.map { stringResource(it.type.label) }.joinToString(),
+            text = exercise.typeText(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
