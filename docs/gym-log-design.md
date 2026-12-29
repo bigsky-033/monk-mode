@@ -89,8 +89,8 @@ DataStore holds the theme, the rest timer's start time, the backup folder, the l
 ## Screens
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
-- **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable.
-- Every store writes through the one `WriteQueue`.
+- **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable. `rememberTextInput` starts with the stored value and reports only what the user changes. Still missing: a field that is not focused follows the store, for example when the unit is switched.
+- Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.
 - The rest timer shows the clock minus the stored start time. Nothing runs in the background.
 - Numbers use the same width digits.

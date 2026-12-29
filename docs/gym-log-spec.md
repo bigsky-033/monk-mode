@@ -15,8 +15,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 ## Rules everywhere
 
 - Every change is saved as it is made. If the app is closed during a Workout, nothing is lost.
-- If something could not be saved, a message says so, whichever screen is open. It stays until the user closes it. What was entered stays on the screen, and the app keeps running.
-- What was entered but not saved yet, such as the choices for a new Exercise, is still there after Android has ended the app in the background.
+- What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
 - "Undo" is offered after starting a Workout from a Routine, finishing it, deleting it, or removing a Set or a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
 - Weight, speed and incline accept up to two decimals. `,` and `.` both work as the decimal point.
 - "Today" is the phone's local date.
