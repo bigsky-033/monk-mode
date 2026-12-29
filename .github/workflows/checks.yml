@@ -7,12 +7,19 @@ on:
 permissions:
   contents: read
 
+env:
+  # The newest commit that was checked before. On a branch, that is the one on main.
+  BASE: ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+
 # A new push to a branch replaces the run of the push before it. On main, every push has its own
 # group, because GitHub would otherwise drop a run that is still waiting.
 concurrency:
   group: checks-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
+# The rule for `main` in the repository settings asks for each of these jobs by its name. A job that is
+# renamed or missing there blocks every push to `main`, so change the rule together with the name.
+# Do not add `paths` or `branches` filters: a job that never starts blocks the push too.
 jobs:
   build:
     name: Gradle build
@@ -59,3 +66,17 @@ jobs:
           -Dorg.gradle.jvmargs=-Xmx4g
           -Dorg.gradle.internal.repository.max.tentatives=6
           2>&1
+
+  commit-size:
+    name: Commit size
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the commits that are not on main yet
+        run: .github/scripts/check-commit-size.sh "$BASE..HEAD"
