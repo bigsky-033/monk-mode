@@ -24,6 +24,12 @@ data class PartValues(
     /** Also known while the [weight] is empty. Null when the Part has no weight. */
     val unit: WeightUnit? = null,
     val reps: Int? = null,
+    /** Also for a type that is measured in minutes. */
+    val seconds: Int? = null,
+    /** In hundredths of a km/h. */
+    val speed: Int? = null,
+    /** In hundredths of a percent. */
+    val incline: Int? = null,
     /**
      * What the [weight] was before its unit was switched, in hundredths of the other unit. Null when the user has
      * typed the [weight].

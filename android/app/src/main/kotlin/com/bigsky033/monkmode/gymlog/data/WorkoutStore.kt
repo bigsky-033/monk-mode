@@ -81,9 +81,7 @@ class WorkoutStore @Inject constructor(
                 }
             },
             sets.flatMap { set ->
-                set.values.mapIndexed { position, it ->
-                    SetValueRow(set.id, position, it.weight, it.unit, it.reps, it.originalWeight)
-                }
+                set.values.mapIndexed { position, it -> it.toRow(set.id, position) }
             }
         )
         // The Workout can be older than the weight of an Exercise, for example when an edit is taken back
@@ -104,7 +102,28 @@ private fun WorkoutEntryRows.toEntry() = WorkoutEntry(
 
 private fun WorkoutSetRows.toSet() = WorkoutSet(
     id = set.id,
-    values = values.sortedBy { it.partPosition }
-        .map { PartValues(it.weight, it.unit, it.reps, it.originalWeight) },
+    values = values.sortedBy { it.partPosition }.map { it.toPartValues() },
     performed = set.performed
+)
+
+private fun PartValues.toRow(setId: String, partPosition: Int) = SetValueRow(
+    setId = setId,
+    partPosition = partPosition,
+    weight = weight,
+    unit = unit,
+    reps = reps,
+    seconds = seconds,
+    speed = speed,
+    incline = incline,
+    originalWeight = originalWeight
+)
+
+private fun SetValueRow.toPartValues() = PartValues(
+    weight = weight,
+    unit = unit,
+    reps = reps,
+    seconds = seconds,
+    speed = speed,
+    incline = incline,
+    originalWeight = originalWeight
 )

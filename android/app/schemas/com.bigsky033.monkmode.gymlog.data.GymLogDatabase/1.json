@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "55cca47961915ab6cf5556b73bec1099",
+    "identityHash": "5c6e9bd5b215358e620fe0ad789344c3",
     "entities": [
       {
         "tableName": "exercise",
@@ -365,7 +365,7 @@
       },
       {
         "tableName": "set_value",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`set_id` TEXT NOT NULL, `part_position` INTEGER NOT NULL, `weight` INTEGER, `unit` TEXT, `reps` INTEGER, `original_weight` INTEGER, PRIMARY KEY(`set_id`, `part_position`), FOREIGN KEY(`set_id`) REFERENCES `workout_set`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`set_id` TEXT NOT NULL, `part_position` INTEGER NOT NULL, `weight` INTEGER, `unit` TEXT, `reps` INTEGER, `seconds` INTEGER, `speed` INTEGER, `incline` INTEGER, `original_weight` INTEGER, PRIMARY KEY(`set_id`, `part_position`), FOREIGN KEY(`set_id`) REFERENCES `workout_set`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "setId",
@@ -392,6 +392,21 @@
           {
             "fieldPath": "reps",
             "columnName": "reps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "seconds",
+            "columnName": "seconds",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "speed",
+            "columnName": "speed",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "incline",
+            "columnName": "incline",
             "affinity": "INTEGER"
           },
           {
@@ -424,7 +439,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '55cca47961915ab6cf5556b73bec1099')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5c6e9bd5b215358e620fe0ad789344c3')"
     ]
   }
 }

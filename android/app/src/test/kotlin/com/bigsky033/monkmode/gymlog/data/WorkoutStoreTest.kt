@@ -38,11 +38,12 @@ class WorkoutStoreTest {
     private val tuesday = monday.plusDays(1)
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
     private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
 
     @BeforeTest
     fun createExercises() = runBlocking {
         val catalog = CatalogStore(database, writes)
-        listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
+        listOf(legPress, legCurl, plank).forEach { catalog.save(it).getOrThrow() }
     }
 
     @AfterTest
@@ -70,13 +71,21 @@ class WorkoutStoreTest {
     }
 
     @Test
-    fun `keeps the original weight of a switched one`() = runTest {
-        val values = PartValues(4_500, WeightUnit.Kg, reps = 8, originalWeight = 10_000)
-        val entry = WorkoutEntry("a", legPress.id, listOf(WorkoutSet("1", listOf(values))))
+    fun `keeps every value apart, and an empty one empty`() = runTest {
+        val values = listOf(
+            PartValues(4_500, WeightUnit.Kg, reps = 8, originalWeight = 10_000),
+            PartValues(seconds = 720, speed = 850, incline = 400),
+            PartValues(seconds = 0, speed = null, incline = 0),
+            PartValues(reps = 0),
+            PartValues()
+        )
+        val sets = values.mapIndexed { index, it -> WorkoutSet("$index", listOf(it)) }
+        val entry = WorkoutEntry("a", legCurl.id, sets.take(1))
+        val other = WorkoutEntry("b", plank.id, sets.drop(1))
 
-        workouts.edit(monday) { Workout(monday, listOf(entry)) }
+        workouts.edit(monday) { Workout(monday, listOf(entry, other)) }
 
-        assertEquals(listOf(entry), workouts.observe(monday).first()?.entries)
+        assertEquals(listOf(entry, other), workouts.observe(monday).first()?.entries)
     }
 
     @Test
@@ -126,7 +135,7 @@ class WorkoutStoreTest {
         val workout = Workout(monday).add(legPress)
         workouts.edit(monday) { workout }
 
-        val unknown = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+        val unknown = newExercise("Wall sit", ExerciseType.Time, WeightUnit.Kg)
         val result = workouts.edit(monday) { it?.add(unknown) }
 
         assertTrue(result.isFailure)

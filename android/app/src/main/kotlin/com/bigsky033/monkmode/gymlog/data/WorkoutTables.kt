@@ -48,7 +48,7 @@ data class WorkoutSetRow(
 
 /**
  * What was done of one Part in a Set. The [weight] is in hundredths of the [unit], and the [originalWeight] in those of
- * the other unit.
+ * the other unit. The [speed] is in hundredths of a km/h, and the [incline] in hundredths of a percent.
  */
 @Entity(
     tableName = "set_value",
@@ -63,6 +63,9 @@ data class SetValueRow(
     val weight: Int?,
     val unit: WeightUnit?,
     val reps: Int?,
+    val seconds: Int?,
+    val speed: Int?,
+    val incline: Int?,
     @ColumnInfo("original_weight") val originalWeight: Int?
 )
 
