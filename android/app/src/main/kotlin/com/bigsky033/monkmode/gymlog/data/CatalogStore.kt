@@ -54,6 +54,15 @@ class CatalogStore @Inject constructor(
         }
     }
 
+    /** Deletes the Exercise with this [id], unless a Workout uses it. Returns whether it is gone. */
+    suspend fun delete(id: String): Result<Boolean> = writes.run {
+        database.withWriteTransaction {
+            val isUsed = dao.isUsed(id)
+            if (!isUsed) dao.delete(id)
+            !isUsed
+        }
+    }
+
     private fun Exercise.canBecomeWhileUsed(after: Exercise) = parts.size == after.parts.size &&
         parts.zip(after.parts).all { (old, new) -> old.type.canBecome(new.type) }
 

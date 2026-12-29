@@ -43,6 +43,10 @@ interface ExerciseDao {
         tags: List<ExerciseTagRow>
     )
 
+    /** Fails when a Workout has it. */
+    @Query("DELETE FROM exercise WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM exercise_name WHERE exercise_id = :id")
     suspend fun deleteNames(id: String)
 

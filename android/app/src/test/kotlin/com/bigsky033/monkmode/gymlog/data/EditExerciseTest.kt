@@ -194,6 +194,36 @@ class EditExerciseTest {
     }
 
     @Test
+    fun `deletes an unused Exercise, and its names are free again`() = runTest {
+        val plank = newExercise("플랭크", ExerciseType.Time, WeightUnit.Kg)
+        catalog.save(squat)
+        catalog.save(plank)
+        workoutWith(plank, PartValues())
+
+        assertEquals(Result.success(true), catalog.delete(squat.id))
+
+        assertEquals(listOf(plank), exercises())
+        val again = newExercise("바벨 스쿼트", ExerciseType.Reps, WeightUnit.Kg)
+        assertEquals(saved, catalog.save(again))
+    }
+
+    @Test
+    fun `does not delete an Exercise that a Workout uses, until that one is gone`() = runTest {
+        catalog.save(squat)
+        val before = workoutWith(squat, PartValues(6_250, WeightUnit.Kg, reps = 5))
+
+        assertEquals(Result.success(false), catalog.delete(squat.id))
+        // The database itself refuses it too
+        assertFails { database.exercises().delete(squat.id) }
+
+        assertEquals(listOf(squat), exercises())
+        assertEquals(before, workout())
+
+        workouts.edit(monday) { null }
+        assertEquals(Result.success(true), catalog.delete(squat.id))
+    }
+
+    @Test
     fun `an Exercise that does not exist cannot be edited`() = runTest {
         assertTrue(catalog.edit("1") { squat }.isFailure)
         assertEquals(emptyList(), exercises())
