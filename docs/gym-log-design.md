@@ -18,7 +18,7 @@ Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So 
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise`, `Part`, `Workout`, `WorkoutEntry`, `WorkoutSet` and `PartValues` exist, and only lack the fields shown here.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise`, `Part`, `Workout`, `WorkoutEntry` and `WorkoutSet` exist, and only lack the fields shown here.
 
 ```
 Exercise       sharedWeight
@@ -28,12 +28,9 @@ RoutineEntry   exerciseId, targetSets?, targetReps, note
 Workout        finished, note
 WorkoutEntry   routineId?, targetSets?, targetReps, routineNote, note
 WorkoutSet     warmUp, label, note
-PartValues     seconds?, speed?, incline?
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in storage, history or export.
-- Speed and incline are stored as whole hundredths, like weight.
-- Cardio minutes are stored as seconds. The time type uses the same field.
 - With `sharedWeight`, each Part stores the same weight and unit, and the screen shows one field. Switching the unit switches all Parts together (#14).
 - `columnUnit` and `switchUnit` know only one weight in a Set so far. In a Superset (#14), each weight column needs its own.
 - A tick already asks every Part for its required values. But `changeValue` still enters a value into all Parts. And `LoggingView.kt` expects exactly one Part (`single()`), so it would crash on a Superset (#14).
@@ -63,7 +60,6 @@ The four tables of an Exercise exist. They already have the columns for Superset
 | `workout` | `finished`, `note` | The column `changed_at` is also there to find forgotten Workouts |
 | `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note`, `note` | `routine_id` becomes null when the Routine is deleted |
 | `workout_set` | `warm_up`, `label`, `note` | |
-| `set_value` | `seconds`, `speed`, `incline` | |
 
 An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`). `CatalogStore` looks only at Workouts so far.
 
