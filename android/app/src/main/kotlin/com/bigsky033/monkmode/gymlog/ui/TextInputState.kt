@@ -56,6 +56,9 @@ class TextInputState(
 
     private var isTyped = false
 
+    /** Whether a change comes from a text that the keyboard sends. */
+    internal var isKeyboardTyping = false
+
     /** For the moment when the field gets the focus. */
     internal fun startToReplace() {
         isTyped = false
@@ -78,7 +81,7 @@ class TextInputState(
      */
     val inputTransformation = InputTransformation {
         // It also runs when only the cursor moves
-        if (changes.changeCount == 0) return@InputTransformation
+        if (changes.changeCount == 0 && !isKeyboardTyping) return@InputTransformation
         isTyped = true
         if (accepts(asCharSequence())) {
             known = asCharSequence().toString()

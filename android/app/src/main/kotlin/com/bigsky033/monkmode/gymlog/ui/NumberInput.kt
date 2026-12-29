@@ -78,51 +78,55 @@ fun NumberInput(
         textAlign = TextAlign.Center
     )
     var space by remember { mutableIntStateOf(0) }
-    BasicTextField(
-        state = text.text,
-        modifier = modifier
-            .onFocusChanged {
-                // At once, because the next key press can come before an effect runs
-                if (it.isFocused && !text.isFocused) text.startToReplace()
-                text.isFocused = it.isFocused
+    WithKeyboardConnection(text) {
+        BasicTextField(
+            state = text.text,
+            modifier = modifier
+                .onFocusChanged {
+                    // At once, because the next key press can come before an effect runs
+                    if (it.isFocused && !text.isFocused) text.startToReplace()
+                    text.isFocused = it.isFocused
+                },
+            inputTransformation = text.inputTransformation,
+            textStyle = style.copy(fontSize = fittingSize(text.text.text, style, space)),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (hasDecimals) KeyboardType.Decimal else KeyboardType.Number,
+                imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done
+            ),
+            onKeyboardAction = { performDefaultAction ->
+                onDone?.invoke() ?: performDefaultAction()
             },
-        inputTransformation = text.inputTransformation,
-        textStyle = style.copy(fontSize = fittingSize(text.text.text, style, space)),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (hasDecimals) KeyboardType.Decimal else KeyboardType.Number,
-            imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done
-        ),
-        onKeyboardAction = { performDefaultAction -> onDone?.invoke() ?: performDefaultAction() },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        cursorBrush = SolidColor(colors.primary),
-        decorator = { field ->
-            val hasBox = !isDone || text.isFocused
-            Box(
-                modifier = Modifier
-                    // Inside of the field, like a visible label. On the field itself, Android would drop it.
-                    .semantics { this.text = AnnotatedString(label) }
-                    .heightIn(min = 48.dp)
-                    .background(
-                        if (hasBox) colors.surfaceContainerLowest else Color.Transparent,
-                        Shape
-                    )
-                    .border(
-                        width = if (text.isFocused) 2.dp else 1.dp,
-                        color = when {
-                            text.isFocused -> colors.primary
-                            hasBox -> colors.outline
-                            else -> Color.Transparent
-                        },
-                        shape = Shape
-                    )
-                    .padding(horizontal = 4.dp)
-                    .onSizeChanged { space = it.width },
-                contentAlignment = Alignment.Center
-            ) {
-                field()
+            lineLimits = TextFieldLineLimits.SingleLine,
+            cursorBrush = SolidColor(colors.primary),
+            decorator = { field ->
+                val hasBox = !isDone || text.isFocused
+                Box(
+                    modifier = Modifier
+                        // Inside of the field, like a visible label. On the field itself, Android would drop it.
+                        .semantics { this.text = AnnotatedString(label) }
+                        .heightIn(min = 48.dp)
+                        .background(
+                            if (hasBox) colors.surfaceContainerLowest else Color.Transparent,
+                            Shape
+                        )
+                        .border(
+                            width = if (text.isFocused) 2.dp else 1.dp,
+                            color = when {
+                                text.isFocused -> colors.primary
+                                hasBox -> colors.outline
+                                else -> Color.Transparent
+                            },
+                            shape = Shape
+                        )
+                        .padding(horizontal = 4.dp)
+                        .onSizeChanged { space = it.width },
+                    contentAlignment = Alignment.Center
+                ) {
+                    field()
+                }
             }
-        }
-    )
+        )
+    }
 }
 
 /**
