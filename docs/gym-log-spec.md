@@ -68,6 +68,13 @@ What the selected date shows:
 | Cardio | Minutes | Speed, incline |
 | Just done | | |
 
+- Cardio has its fields in the order speed, minutes, incline, as in the mockup. Speed is in km/h and incline in %.
+- Minutes can have one decimal: `12.5` is 12 minutes and 30 seconds. They are kept as seconds, and with one decimal that is always a whole number. So they come back exactly as typed. Reps and seconds are whole numbers.
+- A small time below the number shows what it means, because `12.30` is easily typed for 12 minutes and 30 seconds. For minutes, it is there when they are not a whole number: `12.3` is 12:18. For seconds, it is there from 60 on: `130` is 2:10.
+- "Just done" has only a tick, and no "Add set", as in the mockup.
+- An empty optional value stays empty. It is not 0.
+- A tick counts what is on screen. When the user empties a required value of a Set that has its tick, the old number stays until a new one is typed. When the tick is removed meanwhile, the value is empty.
+
 ### Units
 
 - Each weight has its own unit, so a Superset can combine an lb machine with kg dumbbells. Tapping the unit above a weight column switches only that column.
