@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.MonkModeApp
@@ -124,7 +125,10 @@ class ScreenContrastTest {
     private fun assertEasyToRead() {
         val texts = app.onAllNodes(hasAnyText, useUnmergedTree = true)
         val tooWeak = texts.fetchSemanticsNodes()
-            .mapIndexed { index, node -> node.shownText() to texts[index].contrast() }
+            .withIndex()
+            // A list also has rows below the edge of the screen
+            .filter { (_, node) -> node.boundsInRoot.size == node.size.toSize() }
+            .map { (index, node) -> node.shownText() to texts[index].contrast() }
             .filter { (_, contrast) -> contrast < 4.5f }
 
         assertEquals(emptyList(), tooWeak)
