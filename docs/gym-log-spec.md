@@ -129,8 +129,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 - When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
 - Search also covers Aliases.
-- Search also finds an Exercise while a syllable of its name is half typed. A syllable passes through other ones while it is typed, so `렉` finds `레그프레스`. A keypad also builds consonants and vowels step by step, so `레급` finds it too. Only the last syllable of the text counts as half typed.
-- A search lists the Exercise with exactly the typed name first, then the names that contain the text, then those that match only as a half typed text. When choosing an Exercise, recently used ones come first within the last two groups. The others follow alphabetically.
 - Tags are free text. Tapping one filters the list.
 - "Create exercise" is also offered while editing a Routine, if the search has no exact match.
 - An Exercise can be renamed. The old name is not kept, unless the user adds it as an Alias.
