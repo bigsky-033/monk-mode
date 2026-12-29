@@ -225,7 +225,7 @@ abstract class ReleaseLibraries : CommandLineArgumentProvider {
  */
 @CacheableTask
 abstract class ListLicenses : DefaultTask() {
-    /** The report of Licensee, which exists only for allowed licenses. */
+    /** The report of Licensee. It is written before the check, so it also has licenses that are not allowed. */
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val checked: RegularFileProperty
