@@ -16,6 +16,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -92,9 +93,10 @@ private fun Page(
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     // The page fades in above the list, and would take the second of two quick taps there
     val isFading = lifecycle != Lifecycle.State.RESUMED
+    val hasSomethingMoved = hasJustChanged(exercise.aliases to exercise.hidden)
     Column(
         modifier = Modifier
-            .ignoreTaps(isFading || hasKeyboardJustClosed() || hasJustChanged(exercise.aliases))
+            .ignoreTaps(isFading || hasKeyboardJustClosed() || hasSomethingMoved)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
@@ -137,6 +139,19 @@ private fun Page(
             label = stringResource(R.string.exercise_fixed_note),
             isLong = true
         )
+        if (exercise.hidden) {
+            LastButton(
+                text = stringResource(R.string.exercise_show_again),
+                explanation = stringResource(R.string.exercise_hidden_text),
+                onClick = { viewModel.setHidden(false) }
+            )
+        } else if (state.isUsed) {
+            LastButton(
+                text = stringResource(R.string.exercise_hide),
+                explanation = stringResource(R.string.exercise_hide_text),
+                onClick = { viewModel.setHidden(true) }
+            )
+        }
     }
 }
 
@@ -204,6 +219,19 @@ private fun Alias(alias: String, onRemove: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary
             )
         }
+    }
+}
+
+/** For the end of the page, with a word on what it leads to. */
+@Composable
+private fun LastButton(text: String, explanation: String, onClick: () -> Unit) {
+    Column {
+        OutlinedButton(onClick) { Text(text) }
+        Text(
+            text = explanation,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 

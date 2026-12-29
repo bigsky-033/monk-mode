@@ -197,6 +197,17 @@ class ExerciseViewModelTest {
             assertEquals("안장 4칸", saved().fixedNote)
         }
 
+    @Test
+    fun `hides the Exercise and shows it again, and it stays on its page`() = runTest {
+        catalog.save(legPress)
+
+        viewModel.setHidden(true)
+        shown { it.exercise == legPress.copy(hidden = true) }
+
+        viewModel.setHidden(false)
+        shown { it.exercise == legPress }
+    }
+
     private suspend fun execute(sql: String) {
         writes.run { }
         database.useWriterConnection { it.executeSQL(sql) }

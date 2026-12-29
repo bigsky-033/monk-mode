@@ -106,6 +106,8 @@ class ExerciseViewModel @AssistedInject constructor(
         if (text != null && state.value is ExerciseState.Shown) edit { it.copy(fixedNote = text) }
     }
 
+    fun setHidden(hidden: Boolean) = edit { it.copy(hidden = hidden) }
+
     private fun edit(change: (Exercise) -> Exercise) {
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { catalog.edit(id, change) }

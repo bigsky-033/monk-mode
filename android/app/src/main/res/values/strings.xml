@@ -64,6 +64,10 @@
     <string name="exercise_record_weight_text">The sets so far stay as they are, without a weight. You cannot change back to reps only.</string>
     <string name="exercise_change">Change</string>
     <string name="exercise_fixed_note">Fixed note</string>
+    <string name="exercise_hide">Hide</string>
+    <string name="exercise_hide_text">A hidden exercise is gone from the list and the search. It stays in the workouts that use it.</string>
+    <string name="exercise_show_again">Show again</string>
+    <string name="exercise_hidden_text">This exercise is hidden. It is only in the workouts that use it. To find it again later, create an exercise with the same name.</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>

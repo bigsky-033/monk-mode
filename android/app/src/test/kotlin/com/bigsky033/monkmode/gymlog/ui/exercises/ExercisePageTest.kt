@@ -9,6 +9,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.SavedStateHandle
@@ -30,6 +31,8 @@ import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -68,6 +71,31 @@ class ExercisePageTest {
         app.waitUntilDoesNotExist(hasText(text(R.string.exercise_type_reps)), WAIT_LIMIT)
         app.waitUntilExactlyOneExists(hasText("lb") and isSelected(), WAIT_LIMIT)
         assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)), saved().parts)
+    }
+
+    @Test
+    fun `hides a used Exercise with one tap, also with two quick ones, and shows it again`() {
+        showUsed(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))
+        val hide = hasText(text(R.string.exercise_hide))
+        val showAgain = hasText(text(R.string.exercise_show_again))
+        app.waitUntilExactlyOneExists(hide, WAIT_LIMIT)
+
+        app.onNode(hide).performScrollTo()
+        app.mainClock.autoAdvance = false
+        app.onNode(hide).performClick()
+        // Saving takes real time. The clock of the screen is much slower here, so this is still a quick tap.
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+            app.onAllNodes(showAgain).fetchSemanticsNodes().isNotEmpty()
+        }
+        app.onNode(showAgain).performClick()
+        app.mainClock.advanceTimeBy(1_000)
+        app.mainClock.autoAdvance = true
+        assertTrue(saved().hidden)
+
+        app.onNode(showAgain).performScrollTo().performClick()
+        app.waitUntilExactlyOneExists(hide, WAIT_LIMIT)
+        assertFalse(saved().hidden)
     }
 
     private fun showUsed(exercise: Exercise) {
