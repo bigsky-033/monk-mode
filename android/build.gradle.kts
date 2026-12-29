@@ -38,6 +38,7 @@ kover {
                     "Dialog",
                     "TextInput",
                     "Choice",
+                    "ExerciseList",
                     "MonkModeApp",
                     "Theme"
                 ).forEach {
