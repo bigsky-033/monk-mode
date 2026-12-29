@@ -67,12 +67,19 @@ class TextInputState(
     /**
      * Reports while the key press is still handled. An effect would do it a moment later, when the user may have
      * tapped something already, and never if the field disappears in that moment.
+     *
+     * It also reports a text that is the same as before. The user may type it again because it was not saved.
      */
     val inputTransformation = InputTransformation {
         // It also runs when only the cursor moves
-        if (changes.changeCount > 0) isTyped = true
-        if (!accepts(asCharSequence())) revertAllChanges()
-        report(asCharSequence().toString())
+        if (changes.changeCount == 0) return@InputTransformation
+        isTyped = true
+        if (accepts(asCharSequence())) {
+            known = asCharSequence().toString()
+            onChange(known)
+        } else {
+            revertAllChanges()
+        }
     }
 
     internal fun report(newText: String) {

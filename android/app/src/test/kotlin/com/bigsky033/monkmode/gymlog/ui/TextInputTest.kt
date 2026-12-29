@@ -23,9 +23,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.app.MainActivity
@@ -115,6 +117,19 @@ class TextInputTest {
         app.runOnIdle { focus.clearFocus() }
         field.assertTextEquals("Weight", "7")
         assertEquals(listOf("7."), changes)
+    }
+
+    @Test
+    fun `gives the same text again when the user types it again`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("", onChange = changes::add), "Weight") }
+
+        field.performTextInput("8")
+        field.performTextInputSelection(TextRange(0, 1))
+        field.performTextInput("8")
+        field.performTextReplacement("8")
+
+        assertEquals(listOf("8", "8", "8"), changes)
     }
 
     @Test
