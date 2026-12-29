@@ -31,7 +31,7 @@ private class Palette(
     val onSoftAccent: Color
 )
 
-private val LightColors = lightColorScheme().with(
+internal val LightColors = lightColorScheme().with(
     Palette(
         background = Color(0xFFF1F6FC),
         card = Color(0xFFFFFFFF),
@@ -47,7 +47,7 @@ private val LightColors = lightColorScheme().with(
     )
 )
 
-private val DarkColors = darkColorScheme().with(
+internal val DarkColors = darkColorScheme().with(
     Palette(
         background = Color(0xFF111B29),
         card = Color(0xFF1A2738),
