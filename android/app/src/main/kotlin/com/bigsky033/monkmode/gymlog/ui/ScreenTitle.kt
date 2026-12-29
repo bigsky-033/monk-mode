@@ -1,29 +1,41 @@
 package com.bigsky033.monkmode.gymlog.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.bigsky033.monkmode.R
 
-/** The line at the top of a screen that says where you are. */
+/** The line at the top of a screen that says where you are. A screen above a tab also has a button for [onBack]. */
 @Composable
-fun ScreenTitle(text: String) {
-    Box(
+fun ScreenTitle(text: String, onBack: (() -> Unit)? = null) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        contentAlignment = Alignment.CenterStart
+            // The arrow has its own space around it, so both kinds start at the same place
+            .padding(start = if (onBack == null) 16.dp else 4.dp, end = 16.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.back), stringResource(R.string.back))
+            }
+        }
         Text(
             text = text,
             modifier = Modifier.semantics { heading() },
