@@ -12,7 +12,9 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 @Entity(tableName = "workout")
 data class WorkoutRow(
     /** Such as `2027-01-04`, so that the order of the text is the order of the dates. */
-    @PrimaryKey val date: String
+    @PrimaryKey val date: String,
+    /** The time of the last edit, in milliseconds since 1970. */
+    @ColumnInfo("changed_at") val changedAt: Long
 )
 
 @Entity(

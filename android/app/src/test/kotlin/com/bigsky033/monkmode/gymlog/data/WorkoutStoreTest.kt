@@ -26,7 +26,8 @@ import kotlinx.coroutines.test.runTest
 class WorkoutStoreTest {
     private val database = inMemoryDatabase()
     private val writes = WriteQueue()
-    private val workouts = WorkoutStore(database, writes)
+    private val clock = TestClock()
+    private val workouts = WorkoutStore(database, writes, clock)
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val tuesday = monday.plusDays(1)
@@ -132,5 +133,48 @@ class WorkoutStoreTest {
             listOf(legCurl.id, legPress.id),
             workouts.observeRecentExerciseIds().first()
         )
+    }
+
+    @Test
+    fun `today is the date to log on`() = runTest {
+        clock.time = tuesday.atTime(0, 0)
+
+        assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `a Workout goes on past midnight, until it has not changed for 4 hours`() = runTest {
+        clock.time = monday.atTime(23, 0)
+        workouts.edit(monday) { Workout(monday) }
+        clock.time = tuesday.atTime(1, 0)
+        workouts.edit(monday) { it?.add(legPress) }
+
+        clock.time = tuesday.atTime(5, 0)
+        assertEquals(monday, workouts.currentDate())
+
+        clock.time = tuesday.atTime(5, 1)
+        assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `an edit that changes nothing does not keep a Workout going`() = runTest {
+        clock.time = monday.atTime(23, 0)
+        workouts.edit(monday) { Workout(monday) }
+        clock.time = tuesday.atTime(1, 0)
+        workouts.edit(monday) { it }
+
+        clock.time = tuesday.atTime(4, 0)
+
+        assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `a Workout from a clock that was wrong does not hold the date`() = runTest {
+        clock.time = monday.plusYears(1).atTime(18, 0)
+        workouts.edit(monday.plusYears(1)) { Workout(monday.plusYears(1)) }
+
+        clock.time = monday.atTime(18, 0)
+
+        assertEquals(monday, workouts.currentDate())
     }
 }

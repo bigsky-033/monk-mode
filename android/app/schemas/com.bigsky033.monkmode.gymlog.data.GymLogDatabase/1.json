@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "56f7364b8ae8c2002eed13b0fe9faa57",
+    "identityHash": "82a733cf445170a477b62edc94e3e79b",
     "entities": [
       {
         "tableName": "exercise",
@@ -163,12 +163,18 @@
       },
       {
         "tableName": "workout",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` TEXT NOT NULL, PRIMARY KEY(`date`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` TEXT NOT NULL, `changed_at` INTEGER NOT NULL, PRIMARY KEY(`date`))",
         "fields": [
           {
             "fieldPath": "date",
             "columnName": "date",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "changedAt",
+            "columnName": "changed_at",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -375,7 +381,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '56f7364b8ae8c2002eed13b0fe9faa57')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '82a733cf445170a477b62edc94e3e79b')"
     ]
   }
 }

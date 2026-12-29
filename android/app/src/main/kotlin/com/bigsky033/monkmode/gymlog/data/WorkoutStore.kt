@@ -5,21 +5,38 @@ import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** A Workout that has not changed for this long is not going on any more. */
+private val ForgottenAfter = Duration.ofHours(4)
+
 /** What was trained. A date has at most one Workout. */
 class WorkoutStore @Inject constructor(
     private val database: GymLogDatabase,
-    private val writes: WriteQueue
+    private val writes: WriteQueue,
+    private val clock: Clock
 ) {
     private val dao = database.workouts()
 
     /** The Workout of [date], and again after each change. Null while there is none. */
     fun observe(date: LocalDate): Flow<Workout?> =
         dao.observe(date.toString()).map { it?.toWorkout() }
+
+    /**
+     * The date to log on now. It is today, or the date of a Workout that is still going on. So training past midnight
+     * stays in the Workout it started in.
+     */
+    suspend fun currentDate(): LocalDate {
+        val now = clock.instant()
+        // A time in the future comes from a clock that was wrong, and must not hold the date for long
+        val goingOn = dao.findLastChanged((now - ForgottenAfter).toEpochMilli(), now.toEpochMilli())
+        return goingOn?.let(LocalDate::parse) ?: LocalDate.now(clock)
+    }
 
     /** The IDs of all Exercises that are in a Workout, the most recently used one first. */
     fun observeRecentExerciseIds(): Flow<List<String>> =
@@ -46,7 +63,7 @@ class WorkoutStore @Inject constructor(
         val date = workout.date.toString()
         val sets = workout.entries.flatMap { it.sets }
         dao.insert(
-            WorkoutRow(date),
+            WorkoutRow(date, changedAt = clock.millis()),
             workout.entries.mapIndexed { position, it ->
                 WorkoutEntryRow(it.id, date, position, it.exerciseId)
             },
