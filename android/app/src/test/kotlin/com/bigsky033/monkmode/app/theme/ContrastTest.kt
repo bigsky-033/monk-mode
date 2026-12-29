@@ -7,8 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Text needs a contrast of at least 4.5 to 1. This looks at every pair that a screen may use, so a
- * screen that puts text on a background in another way adds its pair here.
+ * Text needs a contrast of at least 4.5 to 1. This looks at every pair of theme colors that a screen may use, so a
+ * screen that puts text on a background in another way adds its pair here. [ScreenContrastTest] measures what the
+ * screens really show, because a component can also change these colors.
  */
 class ContrastTest {
     @Test
@@ -66,10 +67,10 @@ class ContrastTest {
             "inversePrimary on inverseSurface" to (inversePrimary to inverseSurface)
         )
     }
+}
 
-    /** From 1, the same color, to 21, black on white. */
-    private fun contrast(one: Color, other: Color): Float {
-        val (darker, lighter) = listOf(one.luminance(), other.luminance()).sorted()
-        return (lighter + 0.05f) / (darker + 0.05f)
-    }
+/** From 1, the same color, to 21, black on white. */
+internal fun contrast(one: Color, other: Color): Float {
+    val (darker, lighter) = listOf(one.luminance(), other.luminance()).sorted()
+    return (lighter + 0.05f) / (darker + 0.05f)
 }

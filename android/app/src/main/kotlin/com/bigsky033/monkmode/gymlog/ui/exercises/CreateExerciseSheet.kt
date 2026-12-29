@@ -3,11 +3,9 @@ package com.bigsky033.monkmode.gymlog.ui.exercises
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +34,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.ui.Choice
+import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import kotlinx.coroutines.launch
@@ -136,12 +135,10 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
                 onSelect = viewModel::changeUnit
             )
         }
-        Button(
+        MainButton(
+            text = stringResource(R.string.create_exercise_create),
             onClick = viewModel::create,
-            modifier = Modifier.fillMaxWidth(),
             enabled = state.canCreate
-        ) {
-            Text(stringResource(R.string.create_exercise_create))
-        }
+        )
     }
 }

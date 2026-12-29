@@ -1,0 +1,161 @@
+package com.bigsky033.monkmode.app.theme
+
+import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.MonkModeApp
+import com.bigsky033.monkmode.app.NotSavedDialog
+import com.bigsky033.monkmode.app.NotSavedViewModel
+import com.bigsky033.monkmode.app.Tab
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Measures the text in pictures of the real screens. So it also finds a color that a component makes partly
+ * transparent, such as the text of a disabled button. [ContrastTest] knows only the colors of the theme.
+ *
+ * A new screen adds itself here, with every state of its buttons.
+ */
+@OptIn(ExperimentalTestApi::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+// With fewer pixels, no part of a thin letter has its full color
+@Config(qualifiers = "xxhdpi")
+@RunWith(RobolectricTestRunner::class)
+class ScreenContrastTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun `every tab is easy to read in the light theme`() = assertTabs(darkTheme = false)
+
+    @Test
+    fun `every tab is easy to read in the dark theme`() = assertTabs(darkTheme = true)
+
+    @Test
+    fun `creating an Exercise is easy to read in the light theme`() =
+        assertCreating(darkTheme = false)
+
+    @Test
+    fun `creating an Exercise is easy to read in the dark theme`() =
+        assertCreating(darkTheme = true)
+
+    @Test
+    fun `the message about a failed write is easy to read in the light theme`() =
+        assertNotSaved(darkTheme = false)
+
+    @Test
+    fun `the message about a failed write is easy to read in the dark theme`() =
+        assertNotSaved(darkTheme = true)
+
+    private fun assertTabs(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        assertEasyToRead()
+
+        open(Tab.Routines)
+        assertEasyToRead()
+
+        open(Tab.Exercises)
+        waitFor(hasText(text(R.string.exercises_empty)))
+        assertEasyToRead()
+
+        open(Tab.Settings)
+        waitFor(hasText(text(R.string.theme_light)) and isSelected())
+        assertEasyToRead()
+    }
+
+    private fun assertCreating(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        open(Tab.Exercises)
+        app.onNode(hasSetTextAction()).performTextReplacement("Plank")
+        val row = hasText(text(R.string.exercises_create, "Plank"))
+        waitFor(row)
+        assertEasyToRead()
+
+        app.onNode(row).performClick()
+        val create = app.onNodeWithText(text(R.string.create_exercise_create))
+        create.assertIsEnabled()
+        assertEasyToRead()
+
+        app.onNode(hasSetTextAction() and hasText(text(R.string.create_exercise_name)))
+            .performTextReplacement("")
+        create.assertIsNotEnabled()
+        assertEasyToRead()
+    }
+
+    private fun assertNotSaved(darkTheme: Boolean) {
+        val writes = WriteQueue()
+        runBlocking { writes.run { error("Refused by the test") } }
+        val viewModel = NotSavedViewModel(writes)
+        show(darkTheme) { NotSavedDialog(viewModel) }
+        waitFor(hasText(text(R.string.not_saved)))
+        assertEasyToRead()
+    }
+
+    private fun assertEasyToRead() {
+        val texts = app.onAllNodes(hasAnyText, useUnmergedTree = true)
+        val tooWeak = texts.fetchSemanticsNodes()
+            .mapIndexed { index, node -> node.shownText() to texts[index].contrast() }
+            .filter { (_, contrast) -> contrast < 4.5f }
+
+        assertEquals(emptyList(), tooWeak)
+    }
+
+    /** Most of the picture is background. The color that differs most from it is the one of the text. */
+    private fun SemanticsNodeInteraction.contrast(): Float {
+        val pixels = captureToImage().toPixelMap().buffer.toList().groupingBy { it }.eachCount()
+        val background = Color(pixels.maxBy { it.value }.key)
+        return pixels.keys.maxOf { contrast(Color(it), background) }
+    }
+
+    private val hasAnyText = SemanticsMatcher("has any text") { it.shownText().isNotEmpty() }
+
+    private fun SemanticsNode.shownText(): String {
+        val typed = config.getOrNull(SemanticsProperties.EditableText)
+        return config.getOrNull(SemanticsProperties.Text).orEmpty().plus(listOfNotNull(typed))
+            .joinToString("")
+    }
+
+    private fun show(darkTheme: Boolean, content: @Composable () -> Unit) = app.runOnUiThread {
+        app.activity.setContent { MonkModeTheme(darkTheme, content) }
+    }
+
+    private fun open(tab: Tab) {
+        app.onNode(hasText(text(tab.label)) and isSelectable()).performClick()
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) =
+        app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
+
+    private fun text(@StringRes id: Int, vararg arguments: Any) =
+        app.activity.getString(id, *arguments)
+}
