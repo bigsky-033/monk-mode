@@ -72,4 +72,22 @@ class ExerciseTest {
             superset.changeType(ExerciseType.Reps, WeightUnit.Kg)
         }
     }
+
+    @Test
+    fun `a new name replaces the old one, and the Aliases stay`() {
+        val rdl = newExercise("바벨 RDL", ExerciseType.WeightAndReps, WeightUnit.Kg)
+            .copy(aliases = listOf("루마니안 데드", "RDL"))
+
+        val renamed = rdl.rename(" 바벨 루마니안 데드 ")
+
+        assertEquals(rdl.copy(name = "바벨 루마니안 데드"), renamed)
+    }
+
+    @Test
+    fun `an Alias that becomes the name is no Alias any more`() {
+        val rdl = newExercise("바벨 RDL", ExerciseType.WeightAndReps, WeightUnit.Kg)
+            .copy(aliases = listOf("루마니안 데드", "RDL"))
+
+        assertEquals(listOf("루마니안데드", "RDL"), rdl.rename("루마니안데드").names)
+    }
 }

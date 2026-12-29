@@ -53,6 +53,12 @@ fun newExercise(name: String, type: ExerciseType, unit: WeightUnit) = Exercise(
     parts = listOf(partOf(type, unit))
 )
 
+/** Gives the Exercise another [name], and forgets the old one. If the new name was an Alias, it is none any more. */
+fun Exercise.rename(name: String): Exercise = copy(
+    name = name.trim(),
+    aliases = aliases.filterNot { nameKey(it) == nameKey(name) }
+)
+
 /** Measures an Exercise with one Part by [type]. [unit] only matters for a [type] with a weight. */
 fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
     require(parts.size == 1) { "Each Part has its own type" }
