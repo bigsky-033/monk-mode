@@ -12,6 +12,7 @@ kotlinx-serialization = "1.13.0"
 kover = "0.9.11"
 ksp = "2.3.16"
 ktlint = "1.8.0"
+lifecycle = "2.11.1"
 navigation3 = "1.2.2"
 robolectric = "4.18.1"
 room = "3.0.3"
@@ -26,6 +27,7 @@ androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = 
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-hilt-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hilt-viewmodel" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }

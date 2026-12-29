@@ -20,10 +20,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
@@ -44,6 +46,11 @@ fun MonkModeApp() {
     ) { innerPadding ->
         NavDisplay(
             backStack = backStack,
+            // Each screen has its own saved state and ViewModels, as long as it is on the back stack
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
             // Consumed, so that a screen does not add the space of the system bars a second time
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
             entryProvider = entryProvider {
