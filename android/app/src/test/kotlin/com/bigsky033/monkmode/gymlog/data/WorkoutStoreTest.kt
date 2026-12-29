@@ -1,0 +1,118 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeValues
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+
+class WorkoutStoreTest {
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val workouts = WorkoutStore(database, writes)
+
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val tuesday = monday.plusDays(1)
+    private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
+    private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
+
+    @BeforeTest
+    fun createExercises() = runBlocking {
+        val catalog = CatalogStore(database, writes)
+        listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
+    }
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `reads back what was saved, in the same order`() = runTest {
+        val sets = (12 downTo 1).map {
+            WorkoutSet("$it", listOf(PartValues(it * 250, WeightUnit.Lb, it)), performed = it > 6)
+        }
+        val workout = Workout(
+            monday,
+            listOf(
+                WorkoutEntry("b", legPress.id, sets),
+                WorkoutEntry("c", legCurl.id, listOf(WorkoutSet("0", listOf(PartValues())))),
+                WorkoutEntry("a", legPress.id, listOf(WorkoutSet("99", listOf(PartValues()))))
+            )
+        )
+
+        workouts.edit(monday) { workout }
+
+        assertEquals(workout, workouts.observe(monday).first())
+        assertNull(workouts.observe(tuesday).first())
+    }
+
+    @Test
+    fun `an edit gets the saved Workout, and gives back how it was before`() = runTest {
+        assertEquals(Result.success(null), workouts.edit(monday) { Workout(monday) })
+
+        val before = workouts.edit(monday) { it?.add(legPress) }
+
+        assertEquals(Result.success(Workout(monday)), before)
+        workouts.edit(monday) { before.getOrThrow() }
+        assertEquals(Workout(monday), workouts.observe(monday).first())
+    }
+
+    @Test
+    fun `a date has one Workout, and other dates are not touched`() = runTest {
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+        workouts.edit(tuesday) { Workout(tuesday) }
+
+        workouts.edit(monday) { null }
+
+        assertNull(workouts.observe(monday).first())
+        assertEquals(Workout(tuesday), workouts.observe(tuesday).first())
+        assertTrue(workouts.edit(monday) { Workout(tuesday) }.isFailure)
+    }
+
+    @Test
+    fun `quick edits are saved one after the other`() = runTest {
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+
+        val edits = (1..30).map { reps ->
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                workouts.edit(monday) { saved ->
+                    val entry = saved!!.entries.single()
+                    val last = entry.sets.last()
+                    saved.changeValues(last.id) { it.copy(reps = reps) }.addSet(entry.id)
+                }
+            }
+        }
+        edits.forEach { it.join() }
+
+        val sets = workouts.observe(monday).first()!!.entries.single().sets
+        assertEquals((1..30) + 30, sets.map { it.values.single().reps })
+    }
+
+    @Test
+    fun `an edit that fails changes nothing`() = runTest {
+        val workout = Workout(monday).add(legPress)
+        workouts.edit(monday) { workout }
+
+        val unknown = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+        val result = workouts.edit(monday) { it?.add(unknown) }
+
+        assertTrue(result.isFailure)
+        assertEquals(workout, workouts.observe(monday).first())
+    }
+}

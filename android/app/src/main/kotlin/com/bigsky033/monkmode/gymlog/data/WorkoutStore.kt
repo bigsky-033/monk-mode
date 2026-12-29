@@ -1,0 +1,78 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import androidx.room3.withWriteTransaction
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** What was trained. A date has at most one Workout. */
+class WorkoutStore @Inject constructor(
+    private val database: GymLogDatabase,
+    private val writes: WriteQueue
+) {
+    private val dao = database.workouts()
+
+    /** The Workout of [date], and again after each change. Null while there is none. */
+    fun observe(date: LocalDate): Flow<Workout?> =
+        dao.observe(date.toString()).map { it?.toWorkout() }
+
+    /**
+     * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
+     * Workout, on both sides. So `edit(date) { before }` takes an edit back.
+     */
+    suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
+        writes.run {
+            database.withWriteTransaction {
+                val before = dao.find(date.toString())?.toWorkout()
+                val after = change(before)
+                if (after != before) {
+                    dao.delete(date.toString())
+                    if (after != null) insert(after.also { require(it.date == date) })
+                }
+                before
+            }
+        }
+
+    private suspend fun insert(workout: Workout) {
+        val date = workout.date.toString()
+        val sets = workout.entries.flatMap { it.sets }
+        dao.insert(
+            WorkoutRow(date),
+            workout.entries.mapIndexed { position, it ->
+                WorkoutEntryRow(it.id, date, position, it.exerciseId)
+            },
+            workout.entries.flatMap { entry ->
+                entry.sets.mapIndexed { position, it ->
+                    WorkoutSetRow(it.id, entry.id, position, it.performed)
+                }
+            },
+            sets.flatMap { set ->
+                set.values.mapIndexed { position, it ->
+                    SetValueRow(set.id, position, it.weight, it.unit, it.reps)
+                }
+            }
+        )
+    }
+}
+
+private fun WorkoutRows.toWorkout() = Workout(
+    date = LocalDate.parse(workout.date),
+    entries = entries.sortedBy { it.entry.position }.map { it.toEntry() }
+)
+
+private fun WorkoutEntryRows.toEntry() = WorkoutEntry(
+    id = entry.id,
+    exerciseId = entry.exerciseId,
+    sets = sets.sortedBy { it.set.position }.map { it.toSet() }
+)
+
+private fun WorkoutSetRows.toSet() = WorkoutSet(
+    id = set.id,
+    values = values.sortedBy { it.partPosition }.map { PartValues(it.weight, it.unit, it.reps) },
+    performed = set.performed
+)

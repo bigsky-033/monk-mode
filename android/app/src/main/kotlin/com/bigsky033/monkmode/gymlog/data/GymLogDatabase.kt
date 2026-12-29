@@ -6,10 +6,20 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 
 @Database(
     version = 1,
-    entities = [ExerciseRow::class, ExerciseNameRow::class, ExercisePartRow::class]
+    entities = [
+        ExerciseRow::class,
+        ExerciseNameRow::class,
+        ExercisePartRow::class,
+        WorkoutRow::class,
+        WorkoutEntryRow::class,
+        WorkoutSetRow::class,
+        SetValueRow::class
+    ]
 )
 abstract class GymLogDatabase : RoomDatabase() {
     abstract fun exercises(): ExerciseDao
+
+    abstract fun workouts(): WorkoutDao
 }
 
 /**

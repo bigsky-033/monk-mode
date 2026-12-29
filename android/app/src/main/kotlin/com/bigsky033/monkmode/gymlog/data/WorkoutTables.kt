@@ -1,0 +1,84 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import androidx.room3.Relation
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+
+@Entity(tableName = "workout")
+data class WorkoutRow(
+    /** Such as `2027-01-04`, so that the order of the text is the order of the dates. */
+    @PrimaryKey val date: String
+)
+
+@Entity(
+    tableName = "workout_entry",
+    foreignKeys = [
+        ForeignKey(WorkoutRow::class, ["date"], ["workout_date"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(ExerciseRow::class, ["id"], ["exercise_id"], onDelete = ForeignKey.RESTRICT)
+    ],
+    indices = [Index("workout_date"), Index("exercise_id")]
+)
+data class WorkoutEntryRow(
+    @PrimaryKey val id: String,
+    @ColumnInfo("workout_date") val workoutDate: String,
+    val position: Int,
+    @ColumnInfo("exercise_id") val exerciseId: String
+)
+
+@Entity(
+    tableName = "workout_set",
+    foreignKeys = [
+        ForeignKey(WorkoutEntryRow::class, ["id"], ["entry_id"], onDelete = ForeignKey.CASCADE)
+    ],
+    indices = [Index("entry_id")]
+)
+data class WorkoutSetRow(
+    @PrimaryKey val id: String,
+    @ColumnInfo("entry_id") val entryId: String,
+    val position: Int,
+    val performed: Boolean
+)
+
+/** What was done of one Part in a Set. The [weight] is in hundredths of the [unit]. */
+@Entity(
+    tableName = "set_value",
+    primaryKeys = ["set_id", "part_position"],
+    foreignKeys = [
+        ForeignKey(WorkoutSetRow::class, ["id"], ["set_id"], onDelete = ForeignKey.CASCADE)
+    ]
+)
+data class SetValueRow(
+    @ColumnInfo("set_id") val setId: String,
+    @ColumnInfo("part_position") val partPosition: Int,
+    val weight: Int?,
+    val unit: WeightUnit?,
+    val reps: Int?
+)
+
+/** A Workout with everything that belongs to it. */
+data class WorkoutRows(
+    @Embedded val workout: WorkoutRow,
+    @Relation(
+        entity = WorkoutEntryRow::class,
+        parentColumns = ["date"],
+        entityColumns = ["workout_date"]
+    )
+    val entries: List<WorkoutEntryRows>
+)
+
+data class WorkoutEntryRows(
+    @Embedded val entry: WorkoutEntryRow,
+    @Relation(entity = WorkoutSetRow::class, parentColumns = ["id"], entityColumns = ["entry_id"])
+    val sets: List<WorkoutSetRows>
+)
+
+data class WorkoutSetRows(
+    @Embedded val set: WorkoutSetRow,
+    @Relation(parentColumns = ["id"], entityColumns = ["set_id"])
+    val values: List<SetValueRow>
+)
