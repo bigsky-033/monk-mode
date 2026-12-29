@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
  * The Workout of [date] while it is on screen. A change shows at once, and is saved right behind. So the next change
  * always starts from what the user sees, however long the database takes.
  *
- * Each save writes the Workout as it is on screen. So a change that could not be saved is saved with the next one.
+ * Each save writes the Workout as it is on screen. So a change that could not be saved is saved with the next one, also
+ * when that one changes nothing.
  *
  * For the main thread only.
  */
@@ -36,14 +37,23 @@ class ShownWorkout(
     fun change(change: (Workout) -> Workout): Workout? {
         val before = workout.value ?: return null
         val after = change(before)
-        if (after == before) return after
-        val number = ++lastChange
-        mutableWorkout.value = after
-        // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            workouts.edit(date) { after }.onSuccess { lastSaved = number }
+        if (after != before) {
+            mutableWorkout.value = after
+            lastChange++
         }
+        // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { save() }
         return after
+    }
+
+    /** Saves what is on screen, unless that has happened already. Returns whether everything is saved now. */
+    suspend fun save(): Boolean {
+        if (lastSaved < lastChange) {
+            val number = lastChange
+            val shown = workout.value
+            workouts.edit(date) { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
+        }
+        return lastSaved == lastChange
     }
 
     /** Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. */

@@ -91,10 +91,7 @@ class ShownWorkoutTest {
 
     @Test
     fun `a change that could not be saved is saved with the next one`() = onScreen { shown ->
-        execute(
-            "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
-                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
-        )
+        refuseToSave()
         shown.change { it.addSet(it.entries.single().id) }
         assertTrue(writes.failure.first { it != null } is SQLiteException)
         assertEquals(1, saved()?.reps?.size)
@@ -104,6 +101,20 @@ class ShownWorkoutTest {
         writes.run { }
 
         assertEquals(listOf(null, 8), saved()?.reps)
+    }
+
+    @Test
+    fun `after failed writes, the same input again is saved`() = onScreen { shown ->
+        refuseToSave()
+        repeat(3) { shown.typeReps(8) }
+        writes.run { }
+        assertEquals(listOf(null), saved()?.reps)
+
+        execute("DROP TRIGGER refuse")
+        shown.typeReps(8)
+        writes.run { }
+
+        assertEquals(listOf(8), saved()?.reps)
     }
 
     @Test
@@ -131,6 +142,11 @@ class ShownWorkoutTest {
     private fun ShownWorkout.typeReps(reps: Int) = change { workout ->
         workout.changeValues(workout.entries.single().sets.last().id) { it.copy(reps = reps) }
     }
+
+    private suspend fun refuseToSave() = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
 
     private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 
