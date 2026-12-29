@@ -89,6 +89,7 @@ class ScreenContrastTest {
 
     private fun assertTabs(darkTheme: Boolean) {
         show(darkTheme) { MonkModeApp() }
+        waitFor(hasText(text(R.string.calendar_start_empty)))
         assertEasyToRead()
 
         open(Tab.Routines)

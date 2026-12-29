@@ -181,7 +181,10 @@ class MainActivityTest {
 
     private fun assertOpen(tab: String) {
         app.onNode(hasText(tab) and isSelectable()).assertIsSelected()
-        app.onNode(hasText(tab) and isHeading).assertIsDisplayed()
+        // Calendar shows a date instead of its name
+        if (tab !in listOf("Calendar", "캘린더")) {
+            app.onNode(hasText(tab) and isHeading).assertIsDisplayed()
+        }
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
