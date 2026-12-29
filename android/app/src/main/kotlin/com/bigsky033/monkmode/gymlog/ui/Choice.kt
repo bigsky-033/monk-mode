@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** One of several [options], all visible at once. */
+/** One of several [options], all visible at once, below their [label]. */
 @Composable
 fun <T> Choice(
     label: String,
@@ -31,24 +31,36 @@ fun <T> Choice(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
-        FlowRow(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            options.forEach { option ->
-                FilterChip(
-                    selected = option == selected,
-                    onClick = { onSelect(option) },
-                    label = { Text(text(option)) },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                    shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
+        ChoiceOptions(options, selected, text, onSelect)
+    }
+}
+
+/** Only the [options] of a [Choice], for a screen that shows the label somewhere else. */
+@Composable
+fun <T> ChoiceOptions(
+    options: List<T>,
+    selected: T?,
+    text: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                label = { Text(text(option)) },
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                 )
-            }
+            )
         }
     }
 }
