@@ -1,6 +1,5 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
-import android.os.Bundle
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
@@ -14,6 +13,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -21,7 +21,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Android can end the app while it is in the background, and later start it again with what it saved. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
@@ -70,12 +69,9 @@ class ExercisesRestoreTest {
         app.onNode(hasText("Exercises") and isSelectable()).performClick()
     }
 
-    /** A new Activity from the saved state alone. The ViewModels of the old one are gone. */
     private fun endAndRestart() {
         app.waitForIdle()
-        val saved = Bundle()
-        activity.pause().stop().saveInstanceState(saved).destroy()
-        activity = Robolectric.buildActivity(MainActivity::class.java).setup(saved)
+        activity = activity.endAndRestart()
         app.waitForIdle()
     }
 
