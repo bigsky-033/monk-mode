@@ -25,7 +25,7 @@ fun <T> Choice(
     text: @Composable (T) -> String,
     onSelect: (T) -> Unit
 ) {
-    Column {
+    Column(Modifier.selectableGroup()) {
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -35,7 +35,10 @@ fun <T> Choice(
     }
 }
 
-/** Only the [options] of a [Choice], for a screen that shows the label somewhere else. */
+/**
+ * Only the [options] of a [Choice], for a screen that shows the label somewhere else. Put both into one
+ * [selectableGroup]: two choices can have the same option, and then the label tells them apart.
+ */
 @Composable
 fun <T> ChoiceOptions(
     options: List<T>,
@@ -44,10 +47,7 @@ fun <T> ChoiceOptions(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FlowRow(
-        modifier = modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(
                 selected = option == selected,
