@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.licenses
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,6 +25,7 @@ import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.LibraryList
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -73,6 +75,19 @@ class LicensesScreenTest {
 
         waitFor(isHeading() and hasText(text(R.string.licenses)))
         app.onNode(hasText(protobuf)).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `marks the text of a license as English for screen readers`() {
+        openLicenses()
+        openProtobuf()
+
+        val copyright = app.onNode(hasText("Copyright 2008 Google Inc.  All rights reserved."))
+            .fetchSemanticsNode().config[SemanticsProperties.Text].single()
+
+        val languages = copyright.spanStyles.map { it.item.localeList?.first()?.language }
+        assertEquals(listOf("en"), languages)
     }
 
     @Test

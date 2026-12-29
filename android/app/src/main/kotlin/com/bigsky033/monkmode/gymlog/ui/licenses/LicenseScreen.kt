@@ -15,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +61,7 @@ private fun LicenseTexts(library: Library) {
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             items(paragraphs) {
                 Text(
-                    text = it,
+                    text = AnnotatedString(it, english),
                     modifier = Modifier.padding(vertical = 6.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -66,3 +69,6 @@ private fun LicenseTexts(library: Library) {
         }
     }
 }
+
+/** So that a screen reader does not read the text with a Korean voice. */
+private val english = SpanStyle(localeList = LocaleList("en"))
