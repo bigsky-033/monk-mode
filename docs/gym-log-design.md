@@ -87,6 +87,8 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 ## Screens
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
+- The logging view changes a Workout only through `ShownWorkout`, which shows a change at once and saves it right behind. Undo there is a change back to the earlier Workout.
+- Deleting a Workout (#9, and #10 for a forgotten one) goes through `WorkoutStore.edit(date) { null }` instead, because `ShownWorkout` has nothing to change while there is no Workout. `edit` returns the Workout as it was before, and `edit(date) { before }` brings it back. `ShownWorkout` shows both by itself, as soon as its own changes are saved.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.
