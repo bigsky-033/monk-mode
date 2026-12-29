@@ -1,6 +1,6 @@
 # Monk Mode
 
-A personal Android app of discipline tools. The first tool is a gym log. It is in an early stage: for now you can create Exercises and find them again.
+A personal Android app of discipline tools. The first tool is a gym log. It is in an early stage: for now you can create Exercises, and log weight and reps on today.
 
 ## Build and run
 
