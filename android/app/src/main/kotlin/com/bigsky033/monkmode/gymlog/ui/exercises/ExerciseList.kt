@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.sortedTags
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
@@ -110,7 +111,7 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
     ) {
         Text(exercise.name, fontWeight = FontWeight.SemiBold)
         Text(
-            text = exercise.typeText(),
+            text = (listOf(exercise.typeText()) + exercise.tags.sortedTags()).joinToString(" · "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )

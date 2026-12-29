@@ -161,16 +161,27 @@ class ExercisesScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun `a Superset shows the Exercise Types of all its Parts`() {
-        val database = inMemoryDatabase()
-        val catalog = CatalogStore(database, WriteQueue())
         val parts = listOf(Part(ExerciseType.Reps, null), Part(ExerciseType.Time, null))
-        runBlocking { catalog.save(Exercise("1", "Pull-up + Plank", parts)).getOrThrow() }
+        showOnly(Exercise("1", "Pull-up + Plank", parts))
 
+        app.onNodeWithText("Reps, Time").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `an Exercise shows its Tags behind its type, in alphabetical order`() {
+        val parts = listOf(Part(ExerciseType.Time, null))
+        showOnly(Exercise("1", "Plank", parts, tags = setOf("Core", "bodyweight")))
+
+        app.onNodeWithText("Time · bodyweight · Core").assertIsDisplayed()
+    }
+
+    private fun showOnly(exercise: Exercise) {
+        val catalog = CatalogStore(inMemoryDatabase(), WriteQueue())
+        runBlocking { catalog.save(exercise).getOrThrow() }
         val viewModel = ExercisesViewModel(SavedStateHandle(), catalog)
         app.runOnUiThread { app.activity.setContent { ExercisesScreen(onOpen = {}, viewModel) } }
-
-        waitFor("Pull-up + Plank")
-        app.onNodeWithText("Reps, Time").assertIsDisplayed()
+        waitFor(exercise.name)
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
