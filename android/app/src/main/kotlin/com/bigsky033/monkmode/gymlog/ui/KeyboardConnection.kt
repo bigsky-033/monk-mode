@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui
 
+import android.view.KeyEvent
+import android.view.View
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import androidx.compose.runtime.Composable
@@ -15,7 +17,7 @@ fun WithKeyboardConnection(input: TextInputState, content: @Composable () -> Uni
         PlatformTextInputInterceptor { request, nextHandler ->
             nextHandler.startInputMethod(
                 PlatformTextInputMethodRequest {
-                    KeyboardConnection(request.createInputConnection(it), input)
+                    KeyboardConnection(request.createInputConnection(it), nextHandler.view, input)
                 }
             )
         }
@@ -26,9 +28,26 @@ fun WithKeyboardConnection(input: TextInputState, content: @Composable () -> Uni
 /**
  * Tells [input] when the keyboard types. Compose reports a text as a move of the cursor when it is the same as the
  * selected one, so typing 5 over a 5 would go unnoticed.
+ *
+ * It also keeps the characters in order. A keyboard can send some of them as keys, and others as text: Gboard does so
+ * with digits and the decimal point. Android puts keys at the end of its queue, but text goes into the field at once.
+ * So while the app is busy, 47.5 would become 4.75.
  */
-private class KeyboardConnection(field: InputConnection, private val input: TextInputState) :
-    InputConnectionWrapper(field, false) {
+private class KeyboardConnection(
+    field: InputConnection,
+    private val view: View,
+    private val input: TextInputState
+) : InputConnectionWrapper(field, false) {
+    override fun sendKeyEvent(event: KeyEvent): Boolean {
+        // The text of a batch that is still open came before this key, so it goes into the field first
+        beginBatchEdit()
+        var openBatches = 0
+        while (endBatchEdit()) openBatches++
+        val isHandled = view.rootView.dispatchKeyEvent(event)
+        repeat(openBatches) { beginBatchEdit() }
+        return isHandled || super.sendKeyEvent(event)
+    }
+
     override fun commitText(text: CharSequence?, newCursorPosition: Int) =
         type { super.commitText(text, newCursorPosition) }
 

@@ -8,6 +8,7 @@ import android.view.inputmethod.InputConnection
 import androidx.activity.compose.setContent
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.requestFocus
@@ -69,6 +70,41 @@ class KeyboardConnectionTest {
         show("100")
 
         assertEquals(listOf("47.5"), changes { commitText("47.5", 1) })
+    }
+
+    /** Gboard sends digits as keys, but a decimal point as a text. */
+    @Test
+    fun `characters stay in the order in which the keyboard sends them`() {
+        show("100")
+
+        val changes = changes {
+            press(KeyEvent.KEYCODE_4)
+            press(KeyEvent.KEYCODE_7)
+            commitText(".", 1)
+            press(KeyEvent.KEYCODE_2)
+            press(KeyEvent.KEYCODE_DEL)
+            commitText("5", 1)
+        }
+
+        assertEquals(listOf("4", "47", "47.", "47.2", "47.", "47.5"), changes)
+        field.assertTextEquals("47.5", "Weight")
+    }
+
+    @Test
+    fun `characters stay in order also when the keyboard sends them together`() {
+        show("100")
+
+        val changes = changes {
+            repeat(2) { beginBatchEdit() }
+            commitText("4", 1)
+            press(KeyEvent.KEYCODE_7)
+            commitText(".", 1)
+            press(KeyEvent.KEYCODE_5)
+            commitText("0", 1)
+            repeat(2) { endBatchEdit() }
+        }
+
+        assertEquals("47.50", changes.last())
     }
 
     private val field get() = app.onNode(hasSetTextAction())
