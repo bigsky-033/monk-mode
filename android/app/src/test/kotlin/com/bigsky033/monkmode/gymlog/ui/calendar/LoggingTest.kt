@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasParent
@@ -164,6 +165,25 @@ class LoggingTest {
             val needed = texts.single().size.width
             assertTrue(needed <= space, "$it needs $needed of $space")
         }
+    }
+
+    @Test
+    fun `a tick, the Done key and Add set close the keyboard`() {
+        startWith("Leg Press")
+        reps(1).performTextInput("12")
+        reps(1).assertIsFocused()
+        tick(1).performClick()
+        reps(1).assertIsNotFocused()
+
+        reps(1).performClick()
+        reps(1).assertIsFocused()
+        reps(1).performImeAction()
+        reps(1).assertIsNotFocused()
+
+        weight(1).performClick()
+        weight(1).assertIsFocused()
+        app.onNodeWithText(text(R.string.logging_add_set)).performClick()
+        weight(1).assertIsNotFocused()
     }
 
     @Test
