@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.addTag
+import com.bigsky033.monkmode.gymlog.domain.changeDefaultUnit
 import com.bigsky033.monkmode.gymlog.domain.removeTag
 import com.bigsky033.monkmode.gymlog.domain.sortedTags
 import dagger.assisted.Assisted
@@ -51,6 +53,8 @@ class ExerciseViewModel @AssistedInject constructor(
 
     fun setTag(tag: String, isOn: Boolean) =
         edit { if (isOn) it.addTag(tag) else it.removeTag(tag) }
+
+    fun changeUnit(unit: WeightUnit) = edit { it.changeDefaultUnit(unit) }
 
     private fun edit(change: (Exercise) -> Exercise) {
         viewModelScope.launch { catalog.edit(id, change) }

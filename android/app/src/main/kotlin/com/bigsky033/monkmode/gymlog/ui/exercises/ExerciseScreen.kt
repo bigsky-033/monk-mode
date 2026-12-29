@@ -35,7 +35,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.hasTag
+import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
@@ -114,6 +116,16 @@ private fun Page(
                     onClick = { onType(ExerciseText.Tag) }
                 )
             }
+        }
+        // A Superset has a unit for each Part, which comes with #14
+        exercise.parts.singleOrNull()?.defaultUnit?.let { unit ->
+            Choice(
+                label = stringResource(R.string.create_exercise_unit),
+                options = WeightUnit.entries,
+                selected = unit,
+                text = { it.symbol },
+                onSelect = viewModel::changeUnit
+            )
         }
     }
 }

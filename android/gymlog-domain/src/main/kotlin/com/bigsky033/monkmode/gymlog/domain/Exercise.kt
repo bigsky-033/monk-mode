@@ -68,6 +68,10 @@ fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
     return copy(parts = listOf(partOf(type, unit)))
 }
 
+/** For the Sets of entries that are added from now on. The ones that are there keep their unit. */
+fun Exercise.changeDefaultUnit(unit: WeightUnit): Exercise =
+    copy(parts = parts.map { if (it.type.hasWeight) it.copy(defaultUnit = unit) else it })
+
 private fun partOf(type: ExerciseType, unit: WeightUnit) = Part(
     type,
     unit.takeIf {

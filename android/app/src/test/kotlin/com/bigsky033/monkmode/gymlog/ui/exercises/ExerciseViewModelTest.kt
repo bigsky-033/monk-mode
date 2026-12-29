@@ -4,6 +4,7 @@ import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
@@ -73,6 +74,15 @@ class ExerciseViewModelTest {
 
         assertEquals(listOf("하체"), shown { it.exercise.tags.isEmpty() }.tags)
         screen.cancel()
+    }
+
+    @Test
+    fun `changes the Default Unit`() = runTest {
+        catalog.save(legPress)
+
+        viewModel.changeUnit(WeightUnit.Lb)
+
+        shown { it.exercise.parts == listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)) }
     }
 
     /** The page as soon as it is as [expected]. */
