@@ -67,7 +67,11 @@ These files come from other projects:
 | Files | From | License |
 |---|---|---|
 | `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar` | [Gradle](https://github.com/gradle/gradle) | Apache 2.0. Each file contains its notice |
-| `android/app/licenses` | [Protocol Buffers](https://github.com/protocolbuffers/protobuf) and [ThreeTenBp](https://github.com/ThreeTen/threetenbp) | The license texts of these two projects |
+| `android/app/licenses/androidx.datastore.*` | [Protocol Buffers](https://github.com/protocolbuffers/protobuf) | BSD. The copyright line of the license |
+| `android/app/licenses/org.jetbrains.kotlin.*` | [ThreeTenBp](https://github.com/ThreeTen/threetenbp) | BSD. The text of the license |
+| `android/app/licenses/org.jetbrains.kotlinx.kotlinx-coroutines-*` | [kotlinx.coroutines 1.11.0](https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/license/NOTICE.txt) | Apache 2.0. The notice |
+| `android/app/licenses/org.jetbrains.kotlinx.kotlinx-serialization-*` | [kotlinx.serialization 1.13.0](https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/license/NOTICE.txt) | Apache 2.0. The notice |
+| `android/app/licenses/org.jetbrains.kotlinx.atomicfu-*` | [atomicfu 0.28.0](https://github.com/Kotlin/kotlinx-atomicfu/blob/0.28.0/license/NOTICE.txt) | Apache 2.0. The notice |
 
 ### Libraries
 

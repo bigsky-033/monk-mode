@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,6 +43,14 @@ class LibraryListTest {
     @Test
     fun `passes on the notice of a library`() {
         assertContains(library("jakarta.inject:jakarta.inject-api").texts.last(), "# Notices for")
+    }
+
+    @Test
+    fun `passes on the notices that the kotlinx libraries have only in their projects`() {
+        val kotlinx = libraries.filter { it.name.startsWith("org.jetbrains.kotlinx:") }
+
+        assertTrue(kotlinx.isNotEmpty())
+        kotlinx.forEach { assertContains(it.texts.first(), "NOTICE file corresponding to") }
     }
 
     @Test
