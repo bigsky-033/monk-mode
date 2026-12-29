@@ -21,7 +21,7 @@ Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So 
 Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise`, `Part`, `Workout`, `WorkoutEntry`, `WorkoutSet` and `PartValues` exist, and only lack the fields shown here.
 
 ```
-Exercise       aliases, tags (unordered), sharedWeight, fixedNote, hidden
+Exercise       sharedWeight
 Part           name (empty when the Exercise has one Part)
 Routine        id, name, entries
 RoutineEntry   exerciseId, targetSets?, targetReps, note
@@ -53,11 +53,10 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 
 The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
 
-The tables `exercise`, `exercise_name` and `exercise_part` exist. They already have the columns for Aliases, Fixed Notes, hiding and Supersets, which nothing uses yet. The four tables of a Workout exist, and only lack the columns shown here.
+The four tables of an Exercise exist. They already have the columns for Supersets, which nothing uses yet. The four tables of a Workout exist, and only lack the columns shown here.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `exercise_tag` | PK (`exercise_id`, `tag`) | |
 | `routine` | `id` PK, `name`, `position` | |
 | `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
 | `workout` | `finished`, `note` | The column `changed_at` is also there to find forgotten Workouts |
@@ -65,7 +64,7 @@ The tables `exercise`, `exercise_name` and `exercise_part` exist. They already h
 | `workout_set` | `warm_up`, `label`, `note` | |
 | `set_value` | `seconds`, `speed`, `incline` | |
 
-An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`).
+An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`). `CatalogStore` looks only at Workouts so far.
 
 ### Stores
 
@@ -74,7 +73,7 @@ Screens use these classes and never see Room types:
 | Store | Interface |
 |---|---|
 | `WorkoutStore` | Still missing: `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
-| `CatalogStore` | Still missing: `observe(id)`, `save(exercise)` for one that exists, `delete(id)`, `merge(from, into)` |
+| `CatalogStore` | Still missing: `merge(from, into)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 | `GymLogData` | `readAll()`, `replaceAll(data)` for Backup and import |
 
@@ -89,7 +88,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The logging view changes a Workout only through `ShownWorkout`, which shows a change at once and saves it right behind. Undo there is a change back to the earlier Workout.
-- Deleting a Workout (#9, and #10 for a forgotten one) goes through `WorkoutStore.edit(date) { null }` instead, because `ShownWorkout` has nothing to change while there is no Workout. `edit` returns the Workout as it was before, and `edit(date) { before }` brings it back. `ShownWorkout` shows both by itself, as soon as its own changes are saved.
+- Deleting a Workout (#9, and #10 for a forgotten one) goes through `WorkoutStore.edit(date) { null }` instead, because `ShownWorkout` has nothing to change while there is no Workout. `edit` returns the Workout as it was before, and `edit(date) { before }` brings it back, unless one of its Exercises was deleted in the meantime. So Undo must be gone before the user can do that. `ShownWorkout` shows both by itself, as soon as its own changes are saved.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
 - A text field with the focus keeps the user's text, whatever is stored. So a change to a number that comes from somewhere else first takes the focus away.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.

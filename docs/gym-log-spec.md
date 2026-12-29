@@ -125,18 +125,10 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 ## Exercises tab
 
 - When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
-- Search also covers Aliases. An Alias counts as much as the name, also for the order. On the page of an Exercise, only the button of an Alias removes it.
-- Tags are free text. Two Tags are the same when they would be the same name. Tapping one filters the list.
-- One Tag filters at a time, together with the search. If the search finds something only without the Tag, the app offers to show all. When no Exercise in the list has the Tag any more, all are shown, and the filter does not come back by itself. Creating an Exercise ends the filter, so that the new one is visible.
-- On its page, an Exercise can get every Tag of the catalog with one tap, and lose it with another. A new Tag is typed.
-- The Fixed Note is saved while it is typed. A name, an Alias and a new Tag are saved with a button, because half of a name must not replace the old one. Closing without the button changes nothing, and a tap next to the sheet does not close it. The sheet for a new Exercise stays open in the same way.
 - "Create exercise" is also offered while editing a Routine, if the search has no exact match.
-- An Exercise can be renamed. The old name is not kept, unless the user adds it as an Alias.
-- A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit. If two or more Parts use weight, they can share one weight and unit.
-- Renaming an Exercise or adding an Alias cannot take a name or an Alias of another Exercise. If a name belongs to a hidden Exercise, the app offers to show that one again.
-- Exercise Types, the Parts of a Superset and the shared weight are fixed once the Exercise is used in any Workout. The one exception is reps only, which can become weight and reps. Its old Sets then show no weight. The app asks first and lets the user choose the Default Unit, because there is no way back. On an unused Exercise, the last unit comes back after a type without a weight.
-- A new Default Unit is for entries that are added from then on. The Workout in progress keeps its units.
-- An Exercise used in any Workout or Routine can be hidden but not deleted. An unused one can be deleted. An Exercise in a Workout that could not be saved yet counts as used, also for its type. Deleting asks first and cannot be undone. Hiding does not ask: the page stays open and can show the Exercise again. Hidden Exercises disappear from search and lists, but stay in Workouts and Routines that use them.
+- A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit, which can also be changed on the page of the Exercise. If two or more Parts use weight, they can share one weight and unit.
+- The Parts of a Superset and the shared weight are fixed once the Exercise is used in any Workout, like the Exercise Type.
+- An Exercise used in a Routine can be hidden but not deleted, like one used in a Workout. A hidden one stays in the Routines that use it.
 - **Merge** moves all entries and Routine Entries of one Exercise into another, and then removes the first.
   - Both must have the same number of Parts, the same types, and the same choice about sharing one weight.
   - The name, Aliases and Tags of the removed one are added to the other.
@@ -193,8 +185,7 @@ Charts, body weight tracking, reminders, countdown timers, home screen widgets, 
 The mockup does not have:
 
 - an Exercise Type and unit for each Part when creating a Superset, or the layout with one line per Part
-- a way to rename an Exercise
 - filling in from a different unit
 - copying, deleting and reordering Routines
 - deleting an unfinished Workout
-- merging, hiding, backup, import and export, which only show a message
+- merging, backup, import and export, which only show a message
