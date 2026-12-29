@@ -7,8 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.bigsky033.monkmode.app.theme.MonkModeTheme
+import dagger.hilt.android.AndroidEntryPoint
 
 /** Extends [AppCompatActivity] because the language setting needs it. */
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

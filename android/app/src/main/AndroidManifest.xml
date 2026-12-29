@@ -15,6 +15,7 @@
 
     <!-- Android's own backup stays off until #19 sets it up with encryption. -->
     <application
+        android:name=".app.MonkModeApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

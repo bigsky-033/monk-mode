@@ -3,6 +3,7 @@ import kotlinx.kover.gradle.plugin.dsl.GroupingEntityType
 
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kotlin.compose) apply false
     // Also makes the Android plugin compile with this Kotlin version instead of its own default
     alias(libs.plugins.kotlin.jvm) apply false
