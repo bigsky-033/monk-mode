@@ -1,0 +1,140 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteException
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeValues
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+
+/** runBlocking has only one thread, like the main thread of the app, and the database works on others. */
+class ShownWorkoutTest {
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val workouts = WorkoutStore(database, writes, TestClock())
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `a change shows at once, and is saved behind it`() = onScreen { shown ->
+        val mayWrite = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayWrite.await() } }
+
+        shown.typeReps(8)
+
+        assertEquals(8, shown.workout.value?.reps?.last())
+        assertEquals(listOf(null), saved()?.reps)
+        mayWrite.complete(Unit)
+        writes.run { }
+        assertEquals(shown.workout.value, saved())
+    }
+
+    @Test
+    fun `quick changes never go back to an older value, and all are saved`() = onScreen { shown ->
+        val seen = mutableListOf<Workout?>()
+        val watching = launch(start = CoroutineStart.UNDISPATCHED) { shown.workout.toList(seen) }
+
+        repeat(200) { count ->
+            shown.typeReps(count)
+            if (count % 20 == 19) shown.change { it.addSet(it.entries.single().id) }
+            // Now and then, so that writes and what they bring back mix with new changes
+            if (count % 3 == 0) yield()
+        }
+        writes.run { }
+
+        assertEquals(shown.workout.value, saved())
+        watching.cancelAndJoin()
+        assertEquals((19 until 200 step 20) + 199, saved()?.reps)
+        val lastReps = seen.map { it?.reps?.last() ?: -1 }
+        assertEquals(lastReps.sorted(), lastReps)
+    }
+
+    @Test
+    fun `shows what others change`() = onScreen { shown ->
+        workouts.edit(monday) { it?.add(legPress) }
+        assertEquals(2, shown.workout.first { it?.entries?.size == 2 }?.entries?.size)
+
+        workouts.edit(monday) { null }
+        shown.workout.first { it == null }
+
+        // Nothing is left to change
+        shown.typeReps(8)
+        assertEquals(null, saved())
+    }
+
+    @Test
+    fun `a change that could not be saved is saved with the next one`() = onScreen { shown ->
+        execute(
+            "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+        )
+        shown.change { it.addSet(it.entries.single().id) }
+        assertTrue(writes.failure.first { it != null } is SQLiteException)
+        assertEquals(1, saved()?.reps?.size)
+
+        execute("DROP TRIGGER refuse")
+        shown.typeReps(8)
+        writes.run { }
+
+        assertEquals(listOf(null, 8), saved()?.reps)
+    }
+
+    @Test
+    fun `a change is saved also when the screen has just been left`() = onScreen {
+        val screen = CoroutineScope(coroutineContext + Job())
+        val shown = ShownWorkout(monday, workouts, screen).apply { load() }
+        screen.coroutineContext[Job]?.cancel()
+
+        shown.typeReps(8)
+        writes.run { }
+
+        assertEquals(listOf(8), saved()?.reps)
+    }
+
+    /** Runs [test] with a Workout on screen that has one entry with one empty Set. */
+    private fun onScreen(test: suspend CoroutineScope.(ShownWorkout) -> Unit) = runBlocking {
+        CatalogStore(database, writes).save(legPress).getOrThrow()
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+        val shown = ShownWorkout(monday, workouts, this).apply { load() }
+        val following = launch { shown.follow() }
+        test(shown)
+        following.cancelAndJoin()
+    }
+
+    private fun ShownWorkout.typeReps(reps: Int) = change { workout ->
+        workout.changeValues(workout.entries.single().sets.last().id) { it.copy(reps = reps) }
+    }
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
+
+    private suspend fun saved() = workouts.observe(monday).first()
+
+    private val Workout.reps get() = entries.single().sets.map { it.values.single().reps }
+}
