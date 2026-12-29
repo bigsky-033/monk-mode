@@ -98,6 +98,14 @@ dependencies {
     testImplementation(libs.robolectric)
 }
 
+// Hilt brings jsr305. Four of its classes are under Creative Commons BY 2.5, which is not on our list of licenses,
+// although its own metadata names only Apache 2.0. It holds just annotations, and the app runs without them.
+configurations.matching {
+    it.name == "debugRuntimeClasspath" || it.name == "releaseRuntimeClasspath"
+}.configureEach {
+    exclude(group = "com.google.code.findbugs", module = "jsr305")
+}
+
 // The Android build of SQLite holds no program for computers, and the tests run on one.
 configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
     resolutionStrategy.dependencySubstitution {
