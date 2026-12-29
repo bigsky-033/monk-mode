@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.settings
 
 import android.app.LocaleManager
 import android.os.LocaleList
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasParent
@@ -15,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +73,18 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(sdk = [29], qualifiers = "en")
+    fun `the language is still set after a restart on Android 10`() {
+        choose("Language", "한국어")
+        waitForSelected("언어", "한국어")
+
+        forgetLanguage()
+        app.activityRule.scenario.recreate()
+
+        waitForSelected("언어", "한국어")
+    }
+
+    @Test
     fun `has the same language as the settings of the phone on Android 13 and newer`() {
         val phone = app.activity.getSystemService(LocaleManager::class.java)
         waitForSelected("Language", "Same as phone")
@@ -84,6 +98,17 @@ class SettingsScreenTest {
         phone.applicationLocales = LocaleList.forLanguageTags("ko-KR")
         app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         waitForSelected("Language", "한국어")
+    }
+
+    /**
+     * Before Android 13, AppCompat keeps the language in memory and, if the manifest says so, in a file. After this,
+     * it knows only the file, like after a restart. The memory would also reach the next test.
+     */
+    @AfterTest
+    fun forgetLanguage() {
+        AppCompatDelegate::class.java.getDeclaredMethod("resetStaticRequestedAndStoredLocales")
+            .apply { isAccessible = true }
+            .invoke(null)
     }
 
     private fun choose(label: String, option: String) {
