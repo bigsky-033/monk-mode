@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.hasTag
 import com.bigsky033.monkmode.gymlog.ui.Choice
@@ -95,7 +96,7 @@ private fun Page(
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Section(stringResource(R.string.create_exercise_type)) { Text(exercise.typeText()) }
+        ExerciseTypes(state, viewModel)
         Section(stringResource(R.string.exercise_aliases)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 exercise.aliases.forEach { Alias(it, onRemove = { viewModel.removeAlias(it) }) }
@@ -127,6 +128,36 @@ private fun Page(
                 onSelect = viewModel::changeUnit
             )
         }
+    }
+}
+
+@Composable
+private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewModel) {
+    val label = stringResource(R.string.create_exercise_type)
+    if (state.types.isEmpty()) {
+        Section(label) { Text(state.exercise.typeText()) }
+        return
+    }
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    val type = state.exercise.parts.single().type
+    Choice(
+        label = label,
+        options = state.types,
+        selected = type,
+        text = { stringResource(it.label) },
+        onSelect = {
+            when {
+                it == type -> Unit
+                state.isUsed -> isAsking = true
+                else -> viewModel.changeType(it)
+            }
+        }
+    )
+    if (isAsking) {
+        RecordWeightDialog(
+            onConfirm = { viewModel.changeType(ExerciseType.WeightAndReps, it) },
+            onClose = { isAsking = false }
+        )
     }
 }
 

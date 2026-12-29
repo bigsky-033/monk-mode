@@ -1,13 +1,22 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
+import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeDefaultUnit
+import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,8 +34,12 @@ class ExerciseViewModelTest {
     private val database = inMemoryDatabase()
     private val writes = WriteQueue()
     private val catalog = CatalogStore(database, writes)
+    private val workouts = WorkoutStore(database, writes, TestClock())
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
-    private val viewModel by lazy { ExerciseViewModel(legPress.id, catalog) }
+    private val savedState = SavedStateHandle()
+    private val viewModel by lazy { page() }
+
+    private fun page() = ExerciseViewModel(legPress.id, savedState, catalog)
 
     @AfterTest
     fun close() = database.close()
@@ -83,6 +96,59 @@ class ExerciseViewModelTest {
         viewModel.changeUnit(WeightUnit.Lb)
 
         shown { it.exercise.parts == listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)) }
+    }
+
+    @Test
+    fun `an unused Exercise can have every type`() = runTest {
+        catalog.save(legPress)
+        assertEquals(ExerciseType.entries, shown { true }.types)
+
+        viewModel.changeType(ExerciseType.Time)
+
+        shown { it.exercise.parts == listOf(Part(ExerciseType.Time, null)) }
+    }
+
+    @Test
+    fun `the unit comes back after a type without a weight, also in a new process`() = runTest {
+        catalog.save(legPress.changeDefaultUnit(WeightUnit.Lb))
+        shown { true }
+        viewModel.changeType(ExerciseType.Time)
+        shown { it.exercise.parts.single().type == ExerciseType.Time }
+
+        page().changeType(ExerciseType.WeightAndReps)
+
+        shown {
+            it.exercise.parts == listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb))
+        }
+    }
+
+    @Test
+    fun `the type is fixed once a Workout uses the Exercise`() = runTest {
+        catalog.save(legPress)
+        shown { !it.isUsed }
+
+        use(legPress)
+
+        assertEquals(emptyList(), shown { it.isUsed }.types)
+    }
+
+    @Test
+    fun `reps only can still become weight and reps, but not go back`() = runTest {
+        val pullUp = legPress.changeType(ExerciseType.Reps, WeightUnit.Kg)
+        catalog.save(pullUp)
+        use(pullUp)
+        val types = listOf(ExerciseType.WeightAndReps, ExerciseType.Reps)
+        assertEquals(types, shown { it.isUsed }.types)
+
+        viewModel.changeType(ExerciseType.WeightAndReps, WeightUnit.Lb)
+
+        val part = Part(ExerciseType.WeightAndReps, WeightUnit.Lb)
+        assertEquals(emptyList(), shown { it.exercise.parts == listOf(part) }.types)
+    }
+
+    private suspend fun use(exercise: Exercise) {
+        val monday = LocalDate.of(2027, 1, 4)
+        workouts.edit(monday) { Workout(monday).add(exercise) }
     }
 
     /** The page as soon as it is as [expected]. */
