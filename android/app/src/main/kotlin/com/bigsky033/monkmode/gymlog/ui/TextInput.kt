@@ -39,13 +39,18 @@ fun rememberTextInput(initialText: String = "", onChange: (String) -> Unit): Tex
 fun TextInput(
     text: TextFieldState,
     modifier: Modifier = Modifier,
+    label: String? = null,
     placeholder: String? = null,
+    error: String? = null,
     imeAction: ImeAction = ImeAction.Done
 ) {
     OutlinedTextField(
         state = text,
         modifier = modifier.fillMaxWidth(),
+        label = label?.let { { Text(it) } },
         placeholder = placeholder?.let { { Text(it) } },
+        supportingText = error?.let { { Text(it) } },
+        isError = error != null,
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         shape = RoundedCornerShape(12.dp),

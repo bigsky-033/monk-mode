@@ -1,0 +1,130 @@
+package com.bigsky033.monkmode.gymlog.ui.exercises
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilDoesNotExist
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.MainActivity
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Runs the whole app, with its real database. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class ExercisesScreenTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    @BeforeTest
+    fun openTab() {
+        app.onNode(hasText(text(R.string.tab_exercises)) and isSelectable()).performClick()
+        waitFor(text(R.string.exercises_empty))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `creates an Exercise and finds it with another spelling, in English`() {
+        createAndFind("Leg Press", otherSpelling = "legpress", label = "Weight + reps")
+    }
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `creates an Exercise and finds it with another spelling, in Korean`() {
+        createAndFind("레그프레스", otherSpelling = "레그 프레스", label = "무게 + 횟수")
+    }
+
+    private fun createAndFind(name: String, otherSpelling: String, label: String) {
+        create(name)
+        create("Plank")
+        // The search is empty again, so it shows both
+        waitFor(name)
+
+        search(otherSpelling)
+
+        app.waitUntilDoesNotExist(hasText("Plank"))
+        app.onNodeWithText(name).assertIsDisplayed()
+        app.onNodeWithText(label).assertIsDisplayed()
+        app.onNodeWithText(text(R.string.exercises_create, otherSpelling)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `kg is chosen for a weight, and other Exercise Types have no Default Unit`() {
+        startCreating("Plank")
+        app.onNodeWithText("kg").assertIsSelected()
+
+        app.onNodeWithText(text(R.string.exercise_type_time)).performClick()
+
+        app.onNodeWithText("kg").assertDoesNotExist()
+        finishCreating()
+        waitFor(text(R.string.exercise_type_time))
+    }
+
+    @Test
+    fun `says which Exercise has the name already`() {
+        create("Leg Press")
+        startCreating("Leg")
+        changeName("leg press")
+
+        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
+
+        waitFor(text(R.string.create_exercise_name_taken, "Leg Press"))
+    }
+
+    @Test
+    fun `closes without creating, and starts again with the default choices`() {
+        startCreating("Leg Press")
+        app.onNodeWithText("lb").performClick()
+
+        app.onNodeWithContentDescription(text(R.string.close)).performClick()
+        app.waitUntilDoesNotExist(hasText("lb"))
+
+        app.onNodeWithText(text(R.string.exercises_create, "Leg Press")).performClick()
+        app.onNodeWithText("kg").assertIsSelected()
+    }
+
+    private fun create(name: String) {
+        startCreating(name)
+        finishCreating()
+        waitFor(name)
+    }
+
+    private fun startCreating(name: String) {
+        search(name)
+        waitFor(text(R.string.exercises_create, name))
+        app.onNodeWithText(text(R.string.exercises_create, name)).performClick()
+    }
+
+    private fun finishCreating() {
+        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
+        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)))
+    }
+
+    private fun search(name: String) {
+        app.onNode(hasSetTextAction()).performTextReplacement(name)
+    }
+
+    private fun changeName(name: String) {
+        app.onNode(hasSetTextAction() and hasText(text(R.string.create_exercise_name)))
+            .performTextReplacement(name)
+    }
+
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text))
+
+    private fun text(@StringRes id: Int, vararg arguments: Any) =
+        app.activity.getString(id, *arguments)
+}

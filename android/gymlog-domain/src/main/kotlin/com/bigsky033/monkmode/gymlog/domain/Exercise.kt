@@ -17,7 +17,10 @@ enum class ExerciseType(val hasWeight: Boolean = false) {
     Done
 }
 
-enum class WeightUnit { Kg, Lb }
+enum class WeightUnit(val symbol: String) {
+    Kg("kg"),
+    Lb("lb")
+}
 
 /** An Exercise that is not in the catalog yet. [unit] only matters for a [type] with a weight. */
 fun newExercise(name: String, type: ExerciseType, unit: WeightUnit) = Exercise(

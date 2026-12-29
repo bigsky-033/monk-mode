@@ -33,6 +33,7 @@ kover {
                 listOf(
                     "Screen",
                     "ScreenTitle",
+                    "Sheet",
                     "TextInput",
                     "Choice",
                     "MonkModeApp",
