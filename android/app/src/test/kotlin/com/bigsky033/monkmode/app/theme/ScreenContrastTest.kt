@@ -32,6 +32,7 @@ import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
@@ -63,6 +64,12 @@ class ScreenContrastTest {
     fun `every tab is easy to read in the dark theme`() = assertTabs(darkTheme = true)
 
     @Test
+    fun `the licenses are easy to read in the light theme`() = assertLicenses(darkTheme = false)
+
+    @Test
+    fun `the licenses are easy to read in the dark theme`() = assertLicenses(darkTheme = true)
+
+    @Test
     fun `creating an Exercise is easy to read in the light theme`() =
         assertCreating(darkTheme = false)
 
@@ -91,6 +98,14 @@ class ScreenContrastTest {
 
         open(Tab.Settings)
         waitFor(hasText(text(R.string.theme_light)) and isSelected())
+        assertEasyToRead()
+    }
+
+    private fun assertLicenses(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        open(Tab.Settings)
+        app.onNodeWithText(text(R.string.licenses)).performClick()
+        waitFor(hasText("androidx.activity:activity".withLineBreaks()))
         assertEasyToRead()
     }
 

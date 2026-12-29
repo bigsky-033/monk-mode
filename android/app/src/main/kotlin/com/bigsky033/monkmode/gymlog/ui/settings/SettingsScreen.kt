@@ -1,6 +1,8 @@
 package com.bigsky033.monkmode.gymlog.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,7 +34,7 @@ import com.bigsky033.monkmode.gymlog.ui.ChoiceOptions
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onOpenLicenses: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.readLanguage() }
 
@@ -56,6 +59,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 text = { stringResource(it.label) },
                 onSelect = viewModel::changeTheme
             )
+            LinkRow(stringResource(R.string.licenses), onOpenLicenses)
         }
     }
 }
@@ -81,6 +85,22 @@ private fun <T> ChoiceRow(
         Text(label, Modifier.padding(end = 16.dp), fontWeight = FontWeight.SemiBold)
         // As wide as all options in one line, so that they never wrap next to the label
         ChoiceOptions(options, selected, text, onSelect, Modifier.width(IntrinsicSize.Max))
+    }
+    HorizontalDivider()
+}
+
+/** Opens another screen. */
+@Composable
+private fun LinkRow(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(label, fontWeight = FontWeight.SemiBold)
     }
     HorizontalDivider()
 }

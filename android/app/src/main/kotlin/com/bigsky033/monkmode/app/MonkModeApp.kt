@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
+import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
 import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
 
@@ -62,11 +63,18 @@ fun MonkModeApp() {
                 entry<Tab> { tab ->
                     when (tab) {
                         Tab.Calendar -> CalendarScreen()
+
                         Tab.Routines -> RoutinesScreen()
+
                         Tab.Exercises -> ExercisesScreen()
-                        Tab.Settings -> SettingsScreen()
+
+                        Tab.Settings ->
+                            SettingsScreen(onOpenLicenses = {
+                                backStack.open(Licenses, from = tab)
+                            })
                     }
                 }
+                entry<Licenses> { LicensesScreen(onBack = { backStack.close(it) }) }
             }
         )
     }
@@ -78,6 +86,16 @@ private fun NavBackStack<NavKey>.open(tab: Tab) {
     clear()
     add(Tab.Calendar)
     if (tab != Tab.Calendar) add(tab)
+}
+
+/** Opens [screen] above the one it is opened [from]. The second of two quick taps does nothing. */
+private fun NavBackStack<NavKey>.open(screen: NavKey, from: NavKey) {
+    if (last() == from) add(screen)
+}
+
+/** Leads back from [screen]. The second of two quick taps does nothing. */
+private fun NavBackStack<NavKey>.close(screen: NavKey) {
+    if (last() == screen) removeAt(lastIndex)
 }
 
 @Composable

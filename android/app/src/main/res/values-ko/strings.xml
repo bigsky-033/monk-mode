@@ -31,4 +31,6 @@
     <string name="settings_same_as_phone">휴대폰 설정</string>
     <string name="theme_light">밝게</string>
     <string name="theme_dark">어둡게</string>
+
+    <string name="licenses">오픈소스 라이선스</string>
 </resources>

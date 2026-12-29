@@ -36,4 +36,6 @@
     <!-- In their own language, so that both are easy to find in the wrong one -->
     <string name="language_korean" translatable="false">한국어</string>
     <string name="language_english" translatable="false">English</string>
+
+    <string name="licenses">Open source licenses</string>
 </resources>
