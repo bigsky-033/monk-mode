@@ -14,6 +14,8 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
+Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So far only `:app` has it.
+
 ## Domain model
 
 Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise` and `Part` exist, and only lack the fields shown here.
