@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
@@ -151,6 +153,49 @@ class TextInputTest {
 
         field.assertTextEquals("Weight", "45")
         assertEquals(listOf("42"), changes)
+    }
+
+    @Test
+    fun `typing replaces the number that was tapped`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
+
+        field.performClick()
+        field.performTextInput("4")
+        field.performTextInput("2")
+
+        assertEquals(listOf("4", "42"), changes)
+    }
+
+    @Test
+    fun `typing replaces the number also when the first key comes right with the focus`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
+
+        val actions = field.fetchSemanticsNode().config
+        app.runOnUiThread {
+            actions[SemanticsActions.RequestFocus].action?.invoke()
+            actions[SemanticsActions.InsertTextAtCursor].action?.invoke(AnnotatedString("4"))
+        }
+        field.performTextInput("2")
+
+        assertEquals(listOf("4", "42"), changes)
+    }
+
+    @Test
+    fun `what a field does not accept cannot be typed`() {
+        val changes = mutableListOf<String>()
+        show {
+            val input = rememberTextInput("", accepts = { "x" !in it }, onChange = changes::add)
+            NumberInput(input, "Weight")
+        }
+
+        field.performTextInput("4")
+        field.performTextInput("x")
+        field.performTextInput("2")
+
+        assertEquals(listOf("4", "42"), changes)
+        field.assertTextEquals("Weight", "42")
     }
 
     @Test

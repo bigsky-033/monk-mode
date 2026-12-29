@@ -58,7 +58,7 @@ private fun Form(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextInput(
-            text = rememberTextInput(state.name, viewModel::changeName),
+            text = rememberTextInput(state.name, onChange = viewModel::changeName),
             label = stringResource(R.string.create_exercise_name),
             error = state.nameTakenBy?.let {
                 stringResource(R.string.create_exercise_name_taken, it.name)

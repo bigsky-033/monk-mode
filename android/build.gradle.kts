@@ -37,6 +37,7 @@ kover {
                     "Sheet",
                     "Dialog",
                     "TextInput",
+                    "NumberInput",
                     "Choice",
                     "ExerciseList",
                     "LoggingView",

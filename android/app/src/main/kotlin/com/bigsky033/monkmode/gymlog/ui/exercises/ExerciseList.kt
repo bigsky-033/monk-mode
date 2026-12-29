@@ -43,7 +43,7 @@ fun ExerciseList(
     onPick: ((Exercise) -> Unit)? = null,
     types: List<ExerciseType> = ExerciseType.entries
 ) {
-    val searchText = rememberTextInput(state.searchText, onSearch)
+    val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
     Exercises(state, searchText, onPick, onCreate = { newName = it })
