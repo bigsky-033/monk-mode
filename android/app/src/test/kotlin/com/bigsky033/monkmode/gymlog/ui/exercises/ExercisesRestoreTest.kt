@@ -7,9 +7,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -62,6 +64,54 @@ class ExercisesRestoreTest {
         app.onNodeWithText("Time").assertIsSelected()
         app.onNodeWithText("Create").performClick()
         waitFor("Leg Press")
+    }
+
+    @Test
+    fun `keeps the filter, and on the page of an Exercise the half typed text`() {
+        openExercises()
+        create("Leg Press")
+        create("Plank")
+        tap("Leg Press")
+        tap("+ New tag")
+        type("Tag", "Mach")
+
+        endAndRestart()
+
+        type("Tag", "Machine", typed = "Mach")
+        tap("Add")
+        app.waitUntilDoesNotExist(hasText("Add"), WAIT_LIMIT)
+        type("Fixed note", "seat 4")
+        // The app can end before the note is in the database
+        endAndRestart()
+
+        waitFor("seat 4")
+        app.onNodeWithContentDescription("Back").performClick()
+        tap("Machine")
+        app.waitUntilDoesNotExist(hasText("Plank"), WAIT_LIMIT)
+
+        endAndRestart()
+
+        waitFor("Leg Press")
+        app.onNodeWithText("Machine").assertIsSelected()
+        app.onNodeWithText("Plank").assertDoesNotExist()
+    }
+
+    private fun create(name: String) {
+        search(name)
+        tap("+ Create exercise “$name”")
+        tap("Create")
+        waitFor(name)
+    }
+
+    private fun type(label: String, text: String, typed: String = "") {
+        val field = hasSetTextAction() and hasText(label) and hasText(typed, substring = true)
+        app.waitUntilExactlyOneExists(field, WAIT_LIMIT)
+        app.onNode(field).performTextReplacement(text)
+    }
+
+    private fun tap(text: String) {
+        waitFor(text)
+        app.onNodeWithText(text).performClick()
     }
 
     private fun openExercises() {
