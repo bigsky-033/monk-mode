@@ -1,5 +1,6 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -10,7 +11,15 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         allWarningsAsErrors = true
+        // Android 10 lacks newer Java functions, and Android Lint does not check this module.
+        jvmTarget = JvmTarget.JVM_1_8
+        freeCompilerArgs.add("-Xjdk-release=8")
     }
+}
+
+java {
+    // Gradle wants the same version here, although the module has no Java files
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
 dependencies {
