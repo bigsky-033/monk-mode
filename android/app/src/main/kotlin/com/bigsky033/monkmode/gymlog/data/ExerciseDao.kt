@@ -25,6 +25,10 @@ interface ExerciseDao {
     )
     suspend fun findOther(id: String, nameKeys: List<String>): ExerciseRows?
 
+    /** Whether a Workout has it. */
+    @Query("SELECT EXISTS (SELECT 1 FROM workout_entry WHERE exercise_id = :id)")
+    suspend fun isUsed(id: String): Boolean
+
     @Insert
     suspend fun insert(exercise: ExerciseRow)
 

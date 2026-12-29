@@ -43,4 +43,33 @@ class ExerciseTest {
 
         assertNotEquals(first.id, second.id)
     }
+
+    @Test
+    fun `once used, only reps can become something else, and only weight and reps`() {
+        val changes = ExerciseType.entries.flatMap { old ->
+            ExerciseType.entries.filter { it != old && old.canBecome(it) }.map { old to it }
+        }
+
+        assertEquals(listOf(ExerciseType.Reps to ExerciseType.WeightAndReps), changes)
+    }
+
+    @Test
+    fun `another type has a Default Unit only with a weight`() {
+        val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+
+        val withWeight = plank.changeType(ExerciseType.WeightAndReps, WeightUnit.Lb)
+
+        assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)), withWeight.parts)
+        assertEquals(plank, withWeight.changeType(ExerciseType.Time, WeightUnit.Lb))
+    }
+
+    @Test
+    fun `a Superset cannot lose its Parts to a new type`() {
+        val plank = newExercise("Plank + Curl", ExerciseType.Time, WeightUnit.Kg)
+        val superset = plank.copy(parts = plank.parts + plank.parts)
+
+        assertFailsWith<IllegalArgumentException> {
+            superset.changeType(ExerciseType.Reps, WeightUnit.Kg)
+        }
+    }
 }

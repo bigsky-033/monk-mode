@@ -36,4 +36,23 @@ interface WorkoutDao {
         sets: List<WorkoutSetRow>,
         values: List<SetValueRow>
     )
+
+    /**
+     * Gives the Default Unit to all values without a unit, if their Part has one, in the Workout of [date] or in every
+     * entry of [exerciseId]. They are from before the Part had a weight. So a weight that is entered there later has a
+     * unit, as everywhere else.
+     */
+    @Query(
+        "UPDATE set_value SET unit = (" +
+            "SELECT default_unit FROM exercise_part " +
+            "JOIN workout_entry ON workout_entry.exercise_id = exercise_part.exercise_id " +
+            "JOIN workout_set ON workout_set.entry_id = workout_entry.id " +
+            "WHERE workout_set.id = set_id AND exercise_part.position = part_position" +
+            ") WHERE unit IS NULL AND set_id IN (" +
+            "SELECT workout_set.id FROM workout_set " +
+            "JOIN workout_entry ON workout_entry.id = workout_set.entry_id " +
+            "WHERE workout_date = :date OR exercise_id = :exerciseId" +
+            ")"
+    )
+    suspend fun addMissingUnits(date: String? = null, exerciseId: String? = null)
 }

@@ -32,7 +32,13 @@ enum class ExerciseType(val hasWeight: Boolean = false) {
     Reps,
     Time,
     Cardio,
-    Done
+    Done;
+
+    /**
+     * Whether a Part can change from this type to [other] while a Workout uses it. Its Sets have the values of this
+     * type, so none of them may lose its place. A weight can still be added, and is empty in the old Sets.
+     */
+    fun canBecome(other: ExerciseType) = other == this || (this == Reps && other == WeightAndReps)
 }
 
 enum class WeightUnit(val symbol: String) {
@@ -44,5 +50,18 @@ enum class WeightUnit(val symbol: String) {
 fun newExercise(name: String, type: ExerciseType, unit: WeightUnit) = Exercise(
     id = UUID.randomUUID().toString(),
     name = name.trim(),
-    parts = listOf(Part(type, unit.takeIf { type.hasWeight }))
+    parts = listOf(partOf(type, unit))
+)
+
+/** Measures an Exercise with one Part by [type]. [unit] only matters for a [type] with a weight. */
+fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
+    require(parts.size == 1) { "Each Part has its own type" }
+    return copy(parts = listOf(partOf(type, unit)))
+}
+
+private fun partOf(type: ExerciseType, unit: WeightUnit) = Part(
+    type,
+    unit.takeIf {
+        type.hasWeight
+    }
 )

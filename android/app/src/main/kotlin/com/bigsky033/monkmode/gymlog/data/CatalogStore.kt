@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.data
 
 import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import javax.inject.Inject
@@ -33,11 +34,14 @@ class CatalogStore @Inject constructor(
     /**
      * Saves what [change] makes of the Exercise with this [id], unless one of its names is taken. [change] gets the
      * Exercise as it is saved. So of several quick edits, none takes back another.
+     *
+     * Once a Workout uses the Exercise, its Parts are fixed, except for what [ExerciseType.canBecome] allows.
      */
     suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
             val before = checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
             val after = change(before).also { require(it.id == id) }
+            if (dao.isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its types are fixed" }
             unlessNameTaken(after) {
                 // Not deleted and inserted again, because the Workouts refer to it
                 dao.update(after.toRow())
@@ -45,9 +49,13 @@ class CatalogStore @Inject constructor(
                 dao.deleteParts(id)
                 dao.deleteTags(id)
                 insertDetails(after)
+                database.workouts().addMissingUnits(exerciseId = id)
             }
         }
     }
+
+    private fun Exercise.canBecomeWhileUsed(after: Exercise) = parts.size == after.parts.size &&
+        parts.zip(after.parts).all { (old, new) -> old.type.canBecome(new.type) }
 
     private suspend fun unlessNameTaken(exercise: Exercise, write: suspend () -> Unit): SaveResult {
         val keys = exercise.names.map(::nameKey)

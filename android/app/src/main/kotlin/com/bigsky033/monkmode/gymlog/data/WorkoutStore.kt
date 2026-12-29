@@ -78,6 +78,8 @@ class WorkoutStore @Inject constructor(
                 }
             }
         )
+        // The Workout can be older than the weight of an Exercise, for example when an edit is taken back
+        dao.addMissingUnits(date = date)
     }
 }
 

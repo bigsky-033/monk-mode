@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.setPerformed
@@ -124,7 +125,7 @@ class EditExerciseTest {
     @Test
     fun `an edit of the Exercise leaves its Workouts as they are`() = runTest {
         catalog.save(squat)
-        val before = workoutWith(squat)
+        val before = workoutWith(squat, PartValues(6_250, WeightUnit.Kg, reps = 5))
 
         catalog.edit(squat.id) { it.copy(name = "스쿼트") }
         assertEquals(before, workout())
@@ -139,22 +140,81 @@ class EditExerciseTest {
     }
 
     @Test
+    fun `reps only can become weight and reps, and the old Sets then have no weight`() = runTest {
+        val pullUp = newExercise("풀업", ExerciseType.Reps, WeightUnit.Kg)
+        catalog.save(pullUp)
+        val before = workoutWith(pullUp, PartValues(reps = 12))
+
+        catalog.edit(pullUp.id) { it.changeType(ExerciseType.WeightAndReps, WeightUnit.Lb) }
+
+        val part = Part(ExerciseType.WeightAndReps, WeightUnit.Lb)
+        assertEquals(listOf(part), exercises().single().parts)
+        // Only the unit for a weight that comes later is new
+        val after = before.mapValues { it.copy(unit = WeightUnit.Lb) }
+        assertEquals(after, workout())
+        assertEquals(
+            listOf(PartValues(null, WeightUnit.Lb, 12), PartValues(null, WeightUnit.Lb, null)),
+            after.entries.map { it.sets.single().values.single() }
+        )
+
+        catalog.edit(pullUp.id) { it.changeType(ExerciseType.WeightAndReps, WeightUnit.Kg) }
+        assertEquals(after, workout())
+
+        // The Workout from before comes back, for example with an undo
+        workouts.edit(monday) { before }
+        assertEquals(before.mapValues { it.copy(unit = WeightUnit.Kg) }, workout())
+    }
+
+    @Test
+    fun `every other change of the type is refused once a Workout uses the Exercise`() = runTest {
+        ExerciseType.entries.forEach { old ->
+            val exercise = newExercise(old.name, old, WeightUnit.Kg)
+            catalog.save(exercise)
+            workouts.edit(monday) { (it ?: Workout(monday)).add(exercise) }
+
+            ExerciseType.entries.filterNot { old.canBecome(it) }.forEach { new ->
+                val result = catalog.edit(exercise.id) { it.changeType(new, WeightUnit.Kg) }
+                assertTrue(result.isFailure, "$old to $new")
+            }
+            val twoParts = catalog.edit(exercise.id) { it.copy(parts = it.parts + it.parts) }
+            assertTrue(twoParts.isFailure)
+            assertTrue(exercise in exercises())
+        }
+    }
+
+    @Test
+    fun `an unused Exercise can change to every type`() = runTest {
+        catalog.save(squat)
+
+        (ExerciseType.entries + ExerciseType.WeightAndReps).forEach { type ->
+            val changed = squat.changeType(type, WeightUnit.Lb)
+            assertEquals(saved, catalog.edit(squat.id) { it.changeType(type, WeightUnit.Lb) })
+            assertEquals(listOf(changed), exercises())
+        }
+    }
+
+    @Test
     fun `an Exercise that does not exist cannot be edited`() = runTest {
         assertTrue(catalog.edit("1") { squat }.isFailure)
         assertEquals(emptyList(), exercises())
     }
 
-    /** One Set of 62.5 kg that is done, and one that is not. */
-    private suspend fun workoutWith(exercise: Exercise): Workout {
+    /** One Set with [values] that is done, and one without any that is not. */
+    private suspend fun workoutWith(exercise: Exercise, values: PartValues): Workout {
         workouts.edit(monday) {
             val (first, second) = Workout(monday).add(exercise).add(exercise).entries
-            val values = PartValues(weight = 6_250, unit = WeightUnit.Kg, reps = 5)
             val set = first.sets.single().copy(values = listOf(values))
             Workout(monday, listOf(first.copy(sets = listOf(set)), second))
                 .setPerformed(set.id, true)
         }.getOrThrow()
         return checkNotNull(workout())
     }
+
+    private fun Workout.mapValues(change: (PartValues) -> PartValues) = copy(
+        entries = entries.map { entry ->
+            entry.copy(sets = entry.sets.map { it.copy(values = it.values.map(change)) })
+        }
+    )
 
     private suspend fun workout() = workouts.observe(monday).first()
 

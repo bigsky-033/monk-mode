@@ -52,12 +52,13 @@ class WorkoutStoreTest {
         val sets = (12 downTo 1).map {
             WorkoutSet("$it", listOf(PartValues(it * 250, WeightUnit.Lb, it)), performed = it > 6)
         }
+        val empty = listOf(PartValues(unit = WeightUnit.Kg))
         val workout = Workout(
             monday,
             listOf(
                 WorkoutEntry("b", legPress.id, sets),
-                WorkoutEntry("c", legCurl.id, listOf(WorkoutSet("0", listOf(PartValues())))),
-                WorkoutEntry("a", legPress.id, listOf(WorkoutSet("99", listOf(PartValues()))))
+                WorkoutEntry("c", legCurl.id, listOf(WorkoutSet("0", empty))),
+                WorkoutEntry("a", legPress.id, listOf(WorkoutSet("99", empty)))
             )
         )
 
