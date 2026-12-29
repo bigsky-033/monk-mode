@@ -1,0 +1,61 @@
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+# A new push to a branch replaces the run of the push before it. On main, every push has its own
+# group, because GitHub would otherwise drop a run that is still waiting.
+concurrency:
+  group: checks-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Gradle build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the Gradle wrapper is an official one
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Saved only after a successful build, so it is always complete. Robolectric keeps its Android
+      # files in ~/.m2. With new versions, the build starts from the cache of the old ones.
+      - name: Restore downloaded libraries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
+          restore-keys: gradle-
+
+      # The same as `./gradlew build` on a computer, with these differences:
+      # --continue shows every problem in one run, and not only the first one.
+      # --no-build-cache makes sure that all tests really run.
+      # The memory limit in gradle.properties is for a personal computer. It is sometimes too small
+      # for a build from scratch.
+      # max.tentatives: try a download 6 times instead of 3, because Maven Central sometimes refuses for a while.
+      # 2>&1 keeps the reason of a failure in one piece, instead of mixed with other messages.
+      - name: Build and check
+        working-directory: android
+        run: >-
+          ./gradlew build --continue --no-build-cache
+          -Dorg.gradle.jvmargs=-Xmx4g
+          -Dorg.gradle.internal.repository.max.tentatives=6
+          2>&1
