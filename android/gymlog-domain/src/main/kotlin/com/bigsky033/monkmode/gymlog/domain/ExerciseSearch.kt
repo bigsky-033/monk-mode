@@ -8,19 +8,23 @@ data class ExerciseSearch(
      * alphabetically.
      */
     val found: List<Exercise>,
-    /** The name to offer for a new Exercise. Null when nothing was typed or an Exercise already has this name. */
+    /**
+     * The name to offer for a new Exercise. Null when nothing was typed or an Exercise already has this name. A hidden
+     * one does not count here, because creating it is the way to show that one again.
+     */
     val newName: String?
 )
 
 /**
  * Finds the Exercises with [text] in their name. The last syllable of [text] can be half typed. Without a text, it
- * finds all. [recentIds] are the IDs of the recently used ones, with the latest first.
+ * finds all, but never a hidden one. [recentIds] are the IDs of the recently used ones, with the latest first.
  */
 fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): ExerciseSearch {
     val typed = nameKey(text)
     val typedSteps = typingSteps(typed)
     val places = recentIds.withIndex().associate { (place, id) -> id to place }
-    val found = map { nameKey(it.name) to it }
+    val found = filterNot { it.hidden }
+        .map { nameKey(it.name) to it }
         .filter { (key) -> key.containsTyped(typedSteps) }
         .sortedWith(
             compareBy(

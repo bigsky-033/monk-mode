@@ -45,6 +45,14 @@ class ExercisesViewModelTest {
     }
 
     @Test
+    fun `a catalog with only hidden Exercises looks empty`() = runTest {
+        val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+        catalog.save(plank.copy(hidden = true))
+
+        assertEquals(emptyList(), viewModel.state.first { it.isCatalogEmpty }.search.found)
+    }
+
+    @Test
     fun `shows only what the search finds`() = runTest {
         catalog.save(newExercise("Plank", ExerciseType.Time, WeightUnit.Kg))
         catalog.save(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))

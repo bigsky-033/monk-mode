@@ -134,6 +134,17 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `a renamed and hidden Exercise stays in the Workout on screen`() = logging {
+        viewModel.add(legPress)
+
+        catalog.edit(legPress.id) { it.copy(name = "레그 프레스", hidden = true) }
+
+        viewModel.state.first {
+            (it as CalendarState.Logging).entries.map { it.exercise.name } == listOf("레그 프레스")
+        }
+    }
+
+    @Test
     fun `an entry stays open when its last Set is ticked`() = logging {
         viewModel.add(legPress)
         viewModel.add(legCurl)

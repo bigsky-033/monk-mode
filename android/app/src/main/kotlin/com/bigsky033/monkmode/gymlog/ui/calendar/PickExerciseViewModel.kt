@@ -41,7 +41,7 @@ class PickExerciseViewModel @Inject constructor(
         ExercisesState(
             text,
             search.copy(found = search.found.filter { it.canBeLogged }),
-            isCatalogEmpty = exercises.none { it.canBeLogged }
+            isCatalogEmpty = exercises.none { it.canBeLogged && !it.hidden }
         )
     }.stateIn(
         viewModelScope,

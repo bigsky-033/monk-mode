@@ -64,6 +64,16 @@ class PickExerciseViewModelTest {
         assertNull(state.search.newName)
     }
 
+    @Test
+    fun `a hidden Exercise cannot be chosen`() = runTest {
+        val legPress = save("Leg Press", ExerciseType.WeightAndReps)
+        viewModel.state.first { it.names == listOf("Leg Press") }
+
+        catalog.edit(legPress.id) { it.copy(hidden = true) }
+
+        assertEquals(emptyList(), viewModel.state.first { it.isCatalogEmpty }.names)
+    }
+
     private suspend fun save(name: String, type: ExerciseType): Exercise =
         newExercise(name, type, WeightUnit.Kg).also { catalog.save(it).getOrThrow() }
 

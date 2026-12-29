@@ -27,7 +27,13 @@ class ExercisesViewModel @Inject constructor(saved: SavedStateHandle, catalog: C
 
     val state: StateFlow<ExercisesState> =
         combine(catalog.observeAll(), searchText) { exercises, text ->
-            ExercisesState(text, exercises.search(text), isCatalogEmpty = exercises.isEmpty())
+            ExercisesState(
+                text,
+                exercises.search(text),
+                isCatalogEmpty = exercises.all {
+                    it.hidden
+                }
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),

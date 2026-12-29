@@ -124,6 +124,16 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `a hidden Exercise is not found, but its name can be typed for a new one`() {
+        val (press, curl) = catalogOf("Leg Press", "Leg Curl")
+        val catalog = listOf(press.copy(hidden = true), curl)
+
+        assertEquals(listOf("Leg Curl"), catalog.search("").names)
+        assertEquals(listOf("Leg Curl"), catalog.search("leg").names)
+        assertEquals("Leg Press", catalog.search("Leg Press").newName)
+    }
+
+    @Test
     fun `offers the typed name when no Exercise has exactly this name`() {
         val catalog = catalogOf("Leg Press Machine")
 
