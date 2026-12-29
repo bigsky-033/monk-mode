@@ -170,11 +170,13 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 | | Backup | Table Export |
 |---|---|---|
 | Format | JSON | CSV |
-| Contains | All Exercises, Routines and Workouts, also one in progress | Performed Sets. A Superset has one row per Part |
+| Contains | All Exercises, Routines and Workouts, also one in progress | Performed Sets of the chosen period. A Superset has one row per Part |
 | For | Restoring, or moving to a new phone | AI agents, spreadsheets, sharing |
 | Can be imported | Yes | No |
 
 - Both can be saved to a chosen place or sent through Android's share menu.
+- **Period of a Table Export:** either everything, or from a first to a last date, both included. "Everything" is preselected each time. Choosing dates starts with the date of the first Workout and today. A period without Performed Sets exports nothing and says so.
+- A Backup always contains everything. Importing replaces all data, so a Backup of only one period would delete the rest.
 - **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
 - If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
 - **Import** replaces everything. It shows what the file contains and asks first. A file that is damaged, or made by a newer app version, is refused with a clear message, and nothing changes.
