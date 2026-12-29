@@ -75,6 +75,18 @@ class CatalogStoreTest {
     }
 
     @Test
+    fun `reads a hidden Exercise too, and its names stay taken`() = runTest {
+        val legPress = exercise("Leg Press").copy(aliases = listOf("레그 프레스"), hidden = true)
+
+        catalog.save(legPress)
+
+        assertEquals(listOf(legPress), catalog.observeAll().first())
+        val taken = Result.success(SaveResult.NameTaken(legPress))
+        assertEquals(taken, catalog.save(exercise("legpress")))
+        assertEquals(taken, catalog.save(exercise("레그프레스")))
+    }
+
+    @Test
     fun `a name and an Alias cannot be the same`() = runTest {
         val rdl = exercise("바벨 RDL").copy(aliases = listOf("루마니안 데드"))
         catalog.save(rdl)

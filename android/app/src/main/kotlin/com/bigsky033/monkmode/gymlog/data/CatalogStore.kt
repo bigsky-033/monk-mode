@@ -15,7 +15,7 @@ class CatalogStore @Inject constructor(
 ) {
     private val dao = database.exercises()
 
-    /** In no particular order. */
+    /** Also the hidden ones, in no particular order. */
     fun observeAll(): Flow<List<Exercise>> = dao.observeAll().map { all ->
         all.map { it.toExercise() }
     }
@@ -52,10 +52,11 @@ private fun ExerciseRows.toExercise() = Exercise(
     parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit) },
     aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name },
     tags = tags.map { it.tag }.toSet(),
-    fixedNote = exercise.fixedNote
+    fixedNote = exercise.fixedNote,
+    hidden = exercise.hidden
 )
 
-private fun Exercise.toRow() = ExerciseRow(id, fixedNote = fixedNote)
+private fun Exercise.toRow() = ExerciseRow(id, fixedNote = fixedNote, hidden = hidden)
 
 private fun Exercise.toNameRows() = names.mapIndexed { position, name ->
     ExerciseNameRow(nameKey(name), id, name, isMain = position == 0, position)

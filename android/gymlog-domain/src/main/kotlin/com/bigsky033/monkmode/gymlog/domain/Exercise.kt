@@ -10,7 +10,9 @@ data class Exercise(
     /** Other names that find it, in the order they were added. */
     val aliases: List<String> = emptyList(),
     val tags: Set<String> = emptySet(),
-    val fixedNote: String = ""
+    val fixedNote: String = "",
+    /** Whether it is missing in the lists and in the search. The Workouts that use it still show it. */
+    val hidden: Boolean = false
 ) {
     /** No other Exercise can have one of these. */
     val names: List<String> get() = listOf(name) + aliases
