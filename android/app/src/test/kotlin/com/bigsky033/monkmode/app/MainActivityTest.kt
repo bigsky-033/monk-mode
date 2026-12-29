@@ -23,6 +23,7 @@ import com.bigsky033.monkmode.app.theme.DarkColors
 import com.bigsky033.monkmode.app.theme.LightColors
 import com.bigsky033.monkmode.gymlog.data.Theme
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -92,6 +93,24 @@ class MainActivityTest {
         app.activityRule.scenario.recreate()
 
         assertOpen("Exercises")
+    }
+
+    @Test
+    fun `a tap right after the keyboard has closed does not open a tab`() {
+        app.setKeyboard(isOpen = true)
+        app.waitForIdle()
+        app.mainClock.autoAdvance = false
+        app.setKeyboard(isOpen = false)
+        // As fast as the second tap of a double tap on the Done key, which was above the bottom bar
+        app.mainClock.advanceTimeBy(200)
+
+        open("Settings")
+        app.mainClock.autoAdvance = true
+        assertOpen("Calendar")
+
+        app.mainClock.advanceTimeBy(200)
+        open("Settings")
+        assertOpen("Settings")
     }
 
     @Test

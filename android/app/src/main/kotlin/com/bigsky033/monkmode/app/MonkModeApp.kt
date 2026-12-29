@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
+import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicenseScreen
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
@@ -109,6 +110,7 @@ private fun NavBackStack<NavKey>.close(screen: NavKey) {
 
 @Composable
 private fun BottomBar(openTab: Tab, onSelect: (Tab) -> Unit) {
+    val isTapForKeyboard = hasKeyboardJustClosed()
     Column {
         HorizontalDivider()
         NavigationBar {
@@ -116,7 +118,7 @@ private fun BottomBar(openTab: Tab, onSelect: (Tab) -> Unit) {
                 val selected = tab == openTab
                 NavigationBarItem(
                     selected = selected,
-                    onClick = { onSelect(tab) },
+                    onClick = { if (!isTapForKeyboard) onSelect(tab) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                     label = { TabLabel(stringResource(tab.label), selected) },
                     // The accent color alone marks the open tab, without Material's pill
