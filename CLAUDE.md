@@ -46,7 +46,7 @@ There are no pull requests, except those from Dependabot.
 
 **Roles:** the main session orchestrates. It gives each issue to a fresh agent for steps 1 to 4, has another fresh agent review it, and does steps 5 and 6 itself. Agents answer with a short report: the commits, how each end state item was verified, decisions, and open problems. Logs and code stay out of the report.
 
-**Memory:** on the owner's computer, start every Gradle command with `.claude/bin/heavy build` and the emulator with `.claude/bin/heavy phone`, both from the main checkout. They run one build and one emulator at a time, inside a memory limit. Stop the emulator as soon as its check is done.
+**Memory:** on the owner's computer, start every Gradle command with `.claude/bin/heavy build` and the emulator with `.claude/bin/heavy phone`, both from the main checkout. They run one build and one emulator at a time, inside a memory limit. Stop the emulator as soon as its check is done. `/tmp` is held in memory there, so clones and builds for a check go into `.claude/worktrees/`.
 
 **In parallel:** up to two issues at once, each in its own worktree. Issues that change the database schema or the Backup format run one after the other. When CI on `main` is red, fixing it comes before everything else.
 
