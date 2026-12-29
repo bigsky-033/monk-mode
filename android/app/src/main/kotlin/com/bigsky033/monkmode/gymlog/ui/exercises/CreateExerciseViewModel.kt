@@ -11,6 +11,7 @@ import com.bigsky033.monkmode.gymlog.domain.isName
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,10 +40,14 @@ class CreateExerciseViewModel @Inject constructor(private val catalog: CatalogSt
 
     fun changeUnit(unit: WeightUnit) = mutableState.update { it.copy(unit = unit) }
 
+    private var saving: Job? = null
+
+    /** Does nothing on a second quick tap, so that it cannot save a second time. */
     fun create() {
-        if (!state.value.canCreate) return
+        if (!state.value.canCreate || state.value.isCreated) return
+        if (saving?.isActive == true) return
         val exercise = with(state.value) { newExercise(name, type, unit) }
-        viewModelScope.launch {
+        saving = viewModelScope.launch {
             catalog.save(exercise).onSuccess { result ->
                 mutableState.update {
                     when (result) {

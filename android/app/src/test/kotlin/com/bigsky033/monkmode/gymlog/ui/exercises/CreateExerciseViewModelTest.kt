@@ -8,13 +8,19 @@ import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
@@ -89,6 +95,27 @@ class CreateExerciseViewModelTest {
         writes.failure.first { it != null }
 
         assertEquals(entered, viewModel.state.value)
+    }
+
+    @Test
+    fun `a second quick tap does not save a second time`() = runTest {
+        val mayWrite = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayWrite.await() } }
+        val states = CopyOnWriteArrayList<CreateExerciseState>()
+        val watching = launch(Dispatchers.Unconfined) { viewModel.state.toList(states) }
+
+        viewModel.changeName("Leg Press")
+        viewModel.create()
+        viewModel.create()
+        mayWrite.complete(Unit)
+        viewModel.state.first { it.isCreated }
+        // A tap while the sheet closes
+        viewModel.create()
+        // Everything the taps have started is done after this
+        writes.run { }
+        watching.cancel()
+
+        assertTrue(states.none { it.nameTakenBy != null })
     }
 
     private suspend fun savedParts() = catalog.observeAll().first().single().parts
