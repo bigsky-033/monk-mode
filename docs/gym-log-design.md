@@ -4,27 +4,18 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 ## Shape
 
-The Gradle project is in `android/`. `server/` stays empty in version 1. Two Gradle modules:
+`server/` stays empty in version 1. Still missing from the two modules in `android/`:
 
-| Module | Kind | Contains |
+| Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
-| `:gymlog-domain` | Plain Kotlin (JVM) | Model, rules, Backup and Table Export text. No Android dependency, so the compiler keeps it pure and tests run in milliseconds |
-| `:app` | Android | Storage, screens, files, settings, wiring |
-
-Packages, under `com.bigsky033.monkmode`:
-
-| Package | Contains |
-|---|---|
-| `gymlog.domain` | Everything in `:gymlog-domain` |
-| `gymlog.data` | Room database, stores, Backup files, settings |
-| `gymlog.ui.<screen>` | One package per screen: its ViewModel, UI state and composables |
-| `app` | Activity, navigation, theme, dependency injection |
+| `:gymlog-domain` | `gymlog.domain` | Model, rules, Backup and Table Export text |
+| `:app` | `gymlog.data` | Room database, stores, Backup files, settings |
+| `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
+| `:app` | `app` | Dependency injection |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
-The application ID and namespace are `com.bigsky033.monkmode`, and can never change. The name under the icon is "Monk Mode". The icon is a plain white `M` on the accent blue until the owner wants another.
-
-Libraries: Jetpack Compose with Material 3, Navigation 3, Room 3, Hilt, coroutines and Flow, DataStore for settings, kotlinx.serialization for JSON, AppCompat for the language setting.
+Libraries to add: Room 3, Hilt, coroutines and Flow, DataStore for settings, kotlinx.serialization for JSON. AppCompat, which is already there, does the language setting.
 
 ## Domain model
 
@@ -53,7 +44,6 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`: sta
 
 | Function | Does |
 |---|---|
-| `nameKey(text)` | Unicode NFKC, lower case with `Locale.ROOT`, all whitespace removed. Two names are equal when their keys are equal |
 | `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry |
 | `convert(weight, from, to)` | Exact conversion, 1 lb = 0.45359237 kg. Rounding happens only when switching units |
 | `sortHistory(rows, column, order)` | Sorting rules of the history table |
@@ -101,14 +91,12 @@ DataStore holds the theme, the rest timer's start time, the backup folder, the l
 
 ## Screens
 
-- One Activity. It must extend `AppCompatActivity`, because the language setting needs it.
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable.
 - All writes go through one ordered queue in an application-wide coroutine scope. Leaving a screen does not cancel them, and an older value can never be saved after a newer one.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.
 - The rest timer shows the clock minus the stored start time. Nothing runs in the background.
-- Colors are the CSS variables at the top of [mockup/gym-log.html](mockup/gym-log.html), each with a light and a dark value. Dynamic color (taking colors from the wallpaper) is off.
-- All text is in string resources: `values/` is English, `values-ko/` is Korean. Numbers use the same width digits.
+- Numbers use the same width digits.
 
 ## Backup file
 
@@ -187,26 +175,22 @@ date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,
 
 ## Security and privacy
 
-- The manifest asks for no permissions. In particular there is no `INTERNET`, and CI checks the merged manifest for it, because a library could add it.
-- Only the main Activity is exported. Sharing uses a `FileProvider` limited to one cache folder.
+- CI checks that the merged manifest asks for no permissions, because a library could add one, such as `INTERNET`.
+- Sharing uses a `FileProvider` limited to one cache folder.
 - Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB.
 - The release key is created by the owner and stays outside the repository, with a copy in the owner's password manager. An app signed with a different key cannot update the installed one. It would have to be uninstalled first, which deletes the data.
 
 ## Build
 
-Android 10 (API 29) or newer, compiled for API 37, JDK 21. Versions live in `android/gradle/libs.versions.toml`. Use the newest stable release of everything, with these choices, checked on 2026-12-28:
+Use the newest stable release of everything, with these choices, checked on 2026-12-28:
 
 | Tool | Version | Why it is listed |
 |---|---|---|
 | Kotlin | 2.4.21 | **Not 2.5.0.** CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does |
-| Android Gradle Plugin | 9.5.3 | Needs Gradle 9.6.0 or newer |
 | Room | 3.0.3 | Room 3, not 2.8. It needs an explicit SQLite driver |
-| Navigation 3 | 1.2.2 | |
 | Hilt | 2.61 | |
 | Kover (coverage) | 0.9.11 | |
 | detekt | not used | 1.23 is built for Kotlin 2.0, and 2.0 is still alpha. Add it when 2.0 is stable |
-
-Code checks: Android Lint and Kotlin warnings both fail the build, and Spotless with ktlint checks formatting.
 
 ### Licenses
 
@@ -215,13 +199,12 @@ Code checks: Android Lint and Kotlin warnings both fail the build, and Spotless 
 
 ### Not proven yet
 
-Issues #2 to #5 must prove these. If one fails, use the fallback and record it here.
+Issues #3 to #5 must prove these. If one fails, use the fallback and record it here.
 
 | Assumption | Fallback |
 |---|---|
 | Room 3 tests run on the plain JVM with the bundled SQLite driver, including migration tests | Robolectric, then an emulator in CI |
 | Kover 0.9.11 works with Android Gradle Plugin 9.5 (its notes confirm 9.0) | JaCoCo |
-| The Android Gradle Plugin can be used with Kotlin 2.4.21 | The newest plugin version that can |
 | CodeQL can build the project with Kotlin 2.4.21 | Drop CodeQL for Kotlin, keep it for workflows |
 
 ## Tests

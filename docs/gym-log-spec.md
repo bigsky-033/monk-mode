@@ -21,7 +21,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 ## Navigation
 
-The bottom bar has four tabs: **Calendar, Routines, Exercises, Settings**. The app opens on Calendar with today selected, or with a Workout that is still running past midnight. A Workout in progress is therefore on screen at once.
+The app opens on Calendar with today selected, or with a Workout that is still running past midnight. A Workout in progress is therefore on screen at once.
 
 ## Calendar tab
 
