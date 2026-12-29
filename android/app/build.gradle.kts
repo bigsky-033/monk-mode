@@ -60,6 +60,8 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    maxHeapSize = "512m"
+    jvmArgs("-XX:MaxMetaspaceSize=512m")
     testLogging {
         events(TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)
     }
