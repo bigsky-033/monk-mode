@@ -76,6 +76,7 @@ class ExercisePageTest {
     @Test
     fun `hides a used Exercise with one tap, also with two quick ones, and shows it again`() {
         showUsed(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))
+        app.onNodeWithText(text(R.string.exercise_delete)).assertDoesNotExist()
         val hide = hasText(text(R.string.exercise_hide))
         val showAgain = hasText(text(R.string.exercise_show_again))
         app.waitUntilExactlyOneExists(hide, WAIT_LIMIT)

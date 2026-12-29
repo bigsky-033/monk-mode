@@ -23,6 +23,7 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
@@ -42,6 +43,7 @@ class ExerciseViewModelTest {
     private val catalog = CatalogStore(database, writes)
     private val workouts = WorkoutStore(database, writes, TestClock())
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val monday = LocalDate.of(2027, 1, 4)
     private val savedState = SavedStateHandle()
     private val viewModel by lazy { page() }
 
@@ -208,13 +210,41 @@ class ExerciseViewModelTest {
         shown { it.exercise == legPress }
     }
 
+    @Test
+    fun `deletes the Exercise only while no Workout uses it`() = runTest {
+        catalog.save(legPress)
+        use(legPress)
+        viewModel.delete()
+        writes.run { }
+        assertEquals(legPress, saved())
+
+        workouts.edit(monday) { null }
+        viewModel.delete()
+        viewModel.state.first { it == ExerciseState.Deleted }
+        assertEquals(emptyList(), catalog.observeAll().first())
+    }
+
+    @Test
+    fun `leaving the page of a deleted Exercise saves nothing, so nothing fails`() = runTest {
+        catalog.save(legPress)
+        val screen = launch(Dispatchers.Unconfined) { viewModel.state.collect { } }
+        viewModel.changeFixedNote("안장 4칸")
+        viewModel.delete()
+        viewModel.state.first { it == ExerciseState.Deleted }
+
+        viewModel.leave()
+
+        writes.run { }
+        assertNull(writes.failure.value)
+        screen.cancel()
+    }
+
     private suspend fun execute(sql: String) {
         writes.run { }
         database.useWriterConnection { it.executeSQL(sql) }
     }
 
     private suspend fun use(exercise: Exercise) {
-        val monday = LocalDate.of(2027, 1, 4)
         workouts.edit(monday) { Workout(monday).add(exercise) }
     }
 

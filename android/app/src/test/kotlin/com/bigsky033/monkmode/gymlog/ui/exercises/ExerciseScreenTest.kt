@@ -8,10 +8,12 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelectable
@@ -185,6 +187,26 @@ class ExerciseScreenTest {
         app.onNode(field(R.string.exercise_alias)).assertDoesNotExist()
         tap(add)
         waitFor(field(R.string.exercise_alias))
+    }
+
+    @Test
+    fun `asks before it deletes, and then closes the page`() {
+        openPageOf("Leg Press")
+        val delete = hasText(text(R.string.exercise_delete))
+        val question = hasText(text(R.string.exercise_delete_question, "Leg Press"))
+        app.onNode(hasText(text(R.string.exercise_hide))).assertDoesNotExist()
+
+        app.onNode(delete).performScrollTo().performClick()
+        tap(hasText(text(R.string.cancel)))
+        app.waitUntilDoesNotExist(question, WAIT_LIMIT)
+        app.onNode(titleOf("Leg Press")).assertExists()
+
+        app.onNode(delete).performClick()
+        waitFor(question)
+        tap(delete and hasAnyAncestor(isDialog()))
+
+        waitFor(hasText(text(R.string.exercises_empty)))
+        app.onNode(titleOf("Leg Press")).assertDoesNotExist()
     }
 
     @Test

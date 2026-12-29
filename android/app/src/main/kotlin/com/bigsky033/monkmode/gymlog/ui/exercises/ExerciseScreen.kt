@@ -139,6 +139,7 @@ private fun Page(
             label = stringResource(R.string.exercise_fixed_note),
             isLong = true
         )
+        if (!state.isUsed) Delete(exercise.name, viewModel::delete)
         if (exercise.hidden) {
             LastButton(
                 text = stringResource(R.string.exercise_show_again),
@@ -220,6 +221,17 @@ private fun Alias(alias: String, onRemove: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun Delete(name: String, onDelete: () -> Unit) {
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    LastButton(
+        text = stringResource(R.string.exercise_delete),
+        explanation = stringResource(R.string.exercise_delete_text),
+        onClick = { isAsking = true }
+    )
+    if (isAsking) DeleteExerciseDialog(name, onDelete, onClose = { isAsking = false })
 }
 
 /** For the end of the page, with a word on what it leads to. */

@@ -108,6 +108,11 @@ class ExerciseViewModel @AssistedInject constructor(
 
     fun setHidden(hidden: Boolean) = edit { it.copy(hidden = hidden) }
 
+    /** Does nothing when a Workout uses the Exercise. */
+    fun delete() {
+        viewModelScope.launch { catalog.delete(id) }
+    }
+
     private fun edit(change: (Exercise) -> Exercise) {
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { catalog.edit(id, change) }
