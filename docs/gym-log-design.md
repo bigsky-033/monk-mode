@@ -9,21 +9,20 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
 | `:gymlog-domain` | `gymlog.domain` | Model, rules, Backup and Table Export text |
-| `:app` | `gymlog.data` | Room database, stores, Backup files, settings |
+| `:app` | `gymlog.data` | More tables and stores, Backup files, settings |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
-| `:app` | `app` | Dependency injection |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
-Libraries to add: Room 3, Hilt, coroutines and Flow, DataStore for settings, kotlinx.serialization for JSON. AppCompat, which is already there, does the language setting.
+Libraries to add: DataStore for settings, kotlinx.serialization for JSON. AppCompat, which is already there, does the language setting.
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise` and `Part` exist, and only lack the fields shown here.
 
 ```
-Exercise       id, name, aliases, tags (unordered), parts (1 or more), sharedWeight, fixedNote, hidden
-Part           name (empty when the Exercise has one Part), type, defaultUnit?
+Exercise       aliases, tags (unordered), sharedWeight, fixedNote, hidden
+Part           name (empty when the Exercise has one Part)
 Routine        id, name, entries
 RoutineEntry   exerciseId, targetSets?, targetReps, note
 Workout        date, finished, note, entries
@@ -52,13 +51,12 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`: sta
 
 ## Storage
 
-One Room database, `gym-log.db`. Foreign keys are on. Schemas are exported and committed. The schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
+The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
+
+The tables `exercise`, `exercise_name` and `exercise_part` exist. They already have the columns for Aliases, Fixed Notes, hiding and Supersets, which nothing uses yet.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `exercise` | `id` PK, `shared_weight`, `fixed_note`, `hidden` | |
-| `exercise_name` | `name_key` PK, `exercise_id`, `name`, `is_main`, `position` | Main names and Aliases together, so the database enforces uniqueness |
-| `exercise_part` | PK (`exercise_id`, `position`), `name`, `type`, `default_unit` | |
 | `exercise_tag` | PK (`exercise_id`, `tag`) | |
 | `routine` | `id` PK, `name`, `position` | |
 | `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
@@ -76,13 +74,12 @@ Screens use these classes and never see Room types:
 | Store | Interface |
 |---|---|
 | `WorkoutStore` | `observe(date)`, `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)`, `edit(date) { workout -> workout }` |
-| `CatalogStore` | `observeAll()`, `observe(id)`, `save(exercise)`, `delete(id)`, `merge(from, into)` |
+| `CatalogStore` | Still missing: `observe(id)`, `save(exercise)` for one that exists, `delete(id)`, `merge(from, into)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 | `GymLogData` | `readAll()`, `replaceAll(data)` for Backup and import |
 
 - `edit` reads, changes and writes one Workout in a single transaction. Returning null deletes it. It returns the Workout as it was before, and undo is `edit(date) { previous }`.
 - `replaceAll` is one transaction, so a failed import changes nothing.
-- Saving a duplicate name returns an error value that says which Exercise has it.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
 ### Settings
@@ -93,7 +90,7 @@ DataStore holds the theme, the rest timer's start time, the backup folder, the l
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable.
-- All writes go through one ordered queue in an application-wide coroutine scope. Leaving a screen does not cancel them, and an older value can never be saved after a newer one.
+- Every store writes through the one `WriteQueue`.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.
 - The rest timer shows the clock minus the stored start time. Nothing runs in the background.
 - Numbers use the same width digits.
@@ -186,8 +183,6 @@ Use the newest stable release of everything, with these choices, checked on 2026
 | Tool | Version | Why it is listed |
 |---|---|---|
 | Kotlin | 2.4.21 | **Not 2.5.0.** CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does |
-| Room | 3.0.3 | Room 3, not 2.8. It needs an explicit SQLite driver |
-| Hilt | 2.61 | |
 | detekt | not used | 1.23 is built for Kotlin 2.0, and 2.0 is still alpha. Add it when 2.0 is stable |
 
 ### Licenses
@@ -195,20 +190,12 @@ Use the newest stable release of everything, with these choices, checked on 2026
 - Libraries that end up in the app must be under Apache 2.0, MIT, BSD, ISC, or in the public domain. CI checks this, also for the libraries they bring along. Anything else needs the owner's approval. Tools and test libraries stay out of the app, so any open source license is fine for them.
 - These licenses ask that their text is passed on with the app. The list in Settings does that, and is generated from the libraries that are really in the build.
 
-### Not proven yet
-
-Issue #5 must prove this. If it fails, use the fallback and record it here.
-
-| Assumption | Fallback |
-|---|---|
-| Room 3 tests run on the plain JVM with the bundled SQLite driver, including migration tests | Robolectric, then an emulator in CI |
-
 ## Tests
 
 | What | How |
 |---|---|
 | Rules, Backup and Table Export text | JUnit in `:gymlog-domain`. Every rule in the spec has a test named after it |
-| Stores | Real Room, in memory. Every migration has a test from the second schema version on |
+| Stores | Real Room, in memory. Every migration has a test from the second schema version on, with a file from `createDatabase` |
 | ViewModels | Real stores, fixed `Clock` |
 | Main flows | Compose UI tests on Robolectric: start, log, finish, undo, export, import. In Korean and in English |
 
