@@ -21,8 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.Language
 import com.bigsky033.monkmode.gymlog.data.Theme
 import com.bigsky033.monkmode.gymlog.ui.ChoiceOptions
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -30,6 +33,8 @@ import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.readLanguage() }
+
     Column {
         ScreenTitle(stringResource(R.string.tab_settings))
         Column(
@@ -37,6 +42,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
+            ChoiceRow(
+                label = stringResource(R.string.settings_language),
+                options = Language.entries,
+                selected = state.language,
+                text = { stringResource(it.label) },
+                onSelect = viewModel::changeLanguage
+            )
             ChoiceRow(
                 label = stringResource(R.string.settings_theme),
                 options = Theme.entries,

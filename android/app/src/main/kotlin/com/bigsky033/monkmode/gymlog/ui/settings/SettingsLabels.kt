@@ -2,7 +2,16 @@ package com.bigsky033.monkmode.gymlog.ui.settings
 
 import androidx.annotation.StringRes
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.Language
 import com.bigsky033.monkmode.gymlog.data.Theme
+
+@get:StringRes
+val Language.label: Int
+    get() = when (this) {
+        Language.SameAsPhone -> R.string.settings_same_as_phone
+        Language.Korean -> R.string.language_korean
+        Language.English -> R.string.language_english
+    }
 
 @get:StringRes
 val Theme.label: Int

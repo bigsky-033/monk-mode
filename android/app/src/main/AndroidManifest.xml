@@ -33,6 +33,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Never runs. It only tells AppCompat to keep the chosen language on Android 12 and older. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
         <!-- Only MainActivity is exported. This receiver is for benchmark tools. -->
         <receiver
             android:name="androidx.profileinstaller.ProfileInstallReceiver"

@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.settings
 
+import android.app.LocaleManager
+import android.os.LocaleList
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasParent
@@ -9,10 +11,12 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,6 +52,37 @@ class SettingsScreenTest {
             choose(label, theme)
             waitForSelected(label, theme)
         }
+    }
+
+    @Test
+    @Config(sdk = [29], qualifiers = "fr")
+    fun `changes the language on Android 10, and is English on a French phone`() {
+        waitForSelected("Language", "Same as phone")
+
+        choose("Language", "한국어")
+        waitForSelected("언어", "한국어")
+
+        choose("언어", "English")
+        waitForSelected("Language", "English")
+
+        choose("Language", "Same as phone")
+        waitForSelected("Language", "Same as phone")
+    }
+
+    @Test
+    fun `has the same language as the settings of the phone on Android 13 and newer`() {
+        val phone = app.activity.getSystemService(LocaleManager::class.java)
+        waitForSelected("Language", "Same as phone")
+
+        choose("Language", "English")
+        waitForSelected("Language", "English")
+        assertEquals(LocaleList.forLanguageTags("en"), phone.applicationLocales)
+
+        // Leaves the app, and comes back after changing it there
+        app.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        phone.applicationLocales = LocaleList.forLanguageTags("ko-KR")
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitForSelected("Language", "한국어")
     }
 
     private fun choose(label: String, option: String) {

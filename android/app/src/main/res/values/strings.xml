@@ -27,8 +27,12 @@
     <string name="exercise_type_cardio">Cardio</string>
     <string name="exercise_type_done">Just done</string>
 
+    <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_same_as_phone">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <!-- In their own language, so that both are easy to find in the wrong one -->
+    <string name="language_korean" translatable="false">한국어</string>
+    <string name="language_english" translatable="false">English</string>
 </resources>

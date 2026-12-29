@@ -31,6 +31,8 @@ android {
     // Libraries bring texts in about 80 languages. Without this, a French phone would mix French into the English app.
     androidResources {
         localeFilters += listOf("en", "ko")
+        // The languages that Android 13 and newer offer for the app in their own settings
+        generateLocaleConfig = true
     }
 
     buildFeatures {
