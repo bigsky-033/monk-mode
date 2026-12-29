@@ -6,10 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeValues
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
+import com.bigsky033.monkmode.gymlog.domain.parseHundredths
+import com.bigsky033.monkmode.gymlog.domain.setPerformed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -135,6 +140,30 @@ class CalendarViewModel @Inject constructor(
 
     fun open(entryId: String) {
         openEntryId.value = entryId
+    }
+
+    fun addSet(entryId: String) {
+        change { it.addSet(entryId) }
+    }
+
+    fun changeWeight(setId: String, text: String) =
+        changeValues(setId) { it.copy(weight = parseHundredths(text)) }
+
+    fun changeReps(setId: String, text: String) =
+        changeValues(setId) { it.copy(reps = text.toIntOrNull()) }
+
+    private fun changeValues(setId: String, change: (PartValues) -> PartValues) {
+        change { it.changeValues(setId, change) }
+    }
+
+    /** False when a required value is missing. The Set then stays without a tick. */
+    fun tick(setId: String): Boolean {
+        val workout = change { it.setPerformed(setId, true) } ?: return false
+        return workout.entries.any { entry -> entry.sets.any { it.id == setId && it.performed } }
+    }
+
+    fun untick(setId: String) {
+        change { it.setPerformed(setId, false) }
     }
 
     private fun change(change: (Workout) -> Workout): Workout? = shown.value?.change(change)

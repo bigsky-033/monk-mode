@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
@@ -17,7 +18,9 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -128,6 +131,50 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `an entry stays open when its last Set is ticked`() = logging {
+        viewModel.add(legPress)
+        viewModel.add(legCurl)
+        viewModel.open(entries().first().entry.id)
+        val set = entries().first().entry.sets.single()
+
+        viewModel.changeReps(set.id, "8")
+        assertTrue(viewModel.tick(set.id))
+
+        assertEquals(listOf("Leg Press"), openNames())
+    }
+
+    @Test
+    fun `typed values are saved, and a half-typed number means what is there so far`() = logging {
+        viewModel.add(legPress)
+        val id = entries().single().entry.sets.single().id
+
+        listOf("7", "7,", "7,5").forEach { viewModel.changeWeight(id, it) }
+        viewModel.changeReps(id, "12")
+        assertEquals(PartValues(750, WeightUnit.Kg, 12), savedValues())
+
+        viewModel.changeWeight(id, "7.")
+        assertEquals(PartValues(700, WeightUnit.Kg, 12), savedValues())
+
+        viewModel.changeWeight(id, "")
+        viewModel.changeReps(id, "")
+        assertEquals(PartValues(null, WeightUnit.Kg, null), savedValues())
+    }
+
+    @Test
+    fun `without reps, a Set is not ticked and the screen is told`() = logging {
+        viewModel.add(legPress)
+        val id = entries().single().entry.sets.single().id
+
+        assertFalse(viewModel.tick(id))
+        viewModel.changeReps(id, "8")
+        assertTrue(viewModel.tick(id))
+        assertTrue(entries().single().entry.sets.single().performed)
+
+        viewModel.untick(id)
+        assertFalse(entries().single().entry.sets.single().performed)
+    }
+
+    @Test
     fun `after a restart, the first entry with something left to do is open`() = logging {
         viewModel.add(legPress)
         viewModel.add(legCurl)
@@ -170,4 +217,9 @@ class CalendarViewModelTest {
     }
 
     private fun TestScope.openNames() = entries().filter { it.isOpen }.map { it.exercise.name }
+
+    private suspend fun savedValues(): PartValues? {
+        writes.run { }
+        return workouts.observe(monday).first()?.entries?.single()?.sets?.single()?.values?.single()
+    }
 }
