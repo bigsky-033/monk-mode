@@ -40,13 +40,12 @@ PartValues     seconds?, speed?, incline?
 
 ### Rules as functions
 
-Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine, swap, move and remove entries, remove and mark Sets, write Set Labels and notes, switch units, finish. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
+Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine, swap, move and remove entries, remove and mark Sets, write Set Labels and notes, finish. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
 
 | Function | Does |
 |---|---|
 | `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry |
-| `convert(weight, from, to)` | Exact conversion, 1 lb = 0.45359237 kg. Rounding happens only when switching units |
-| `sortHistory(rows, column, order)` | Sorting rules of the history table |
+| `sortHistory(rows, column, order)` | Sorting rules of the history table. `convert` makes weights in different units comparable |
 | `encodeBackup` / `decodeBackup` | JSON text to and from the full data. Decoding returns either the data or a specific error |
 | `encodeTable` | CSV text |
 
@@ -92,7 +91,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - The logging view changes a Workout only through `ShownWorkout`, which shows a change at once and saves it right behind. Undo there is a change back to the earlier Workout.
 - Deleting a Workout (#9, and #10 for a forgotten one) goes through `WorkoutStore.edit(date) { null }` instead, because `ShownWorkout` has nothing to change while there is no Workout. `edit` returns the Workout as it was before, and `edit(date) { before }` brings it back. `ShownWorkout` shows both by itself, as soon as its own changes are saved.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
-- A text field with the focus keeps the user's text, whatever is stored. So switching units first takes the focus away.
+- A text field with the focus keeps the user's text, whatever is stored. So a change to a number that comes from somewhere else first takes the focus away.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. Today is decided when the app comes to the front, never at midnight by itself. So is the check for forgotten Workouts.

@@ -71,12 +71,6 @@ What the selected date shows:
 ### Units
 
 - Each weight has its own unit, so a Superset can combine an lb machine with kg dumbbells. Tapping the unit above a weight column switches only that column.
-- The unit above a weight column is that of the first row not yet ticked, or of the last row if all are ticked. Tapping it switches the rows not yet ticked, for this Workout only. If all are ticked, it does nothing, and looks like the other column names.
-- Switched rows are converted and rounded to a whole number. A weight above 0 becomes at least 1, because 0 would mean no weight at all.
-- Switching back before changing them restores the original numbers, for each row on its own. A number is changed as soon as something is typed into its field, even if it is the same number again.
-- "Add set" copies the original number too. A tick, and removing it again, keeps it.
-- Ticked rows keep their value and unit.
-- A row shows its unit, below the number, when it differs from the one above the column. That can also be a row not yet ticked, for example when its tick was removed after switching. The next tap gives all rows not yet ticked the same unit.
 
 ### Supersets on screen
 
@@ -196,7 +190,7 @@ The mockup does not have:
 
 - an Exercise Type and unit for each Part when creating a Superset, or the layout with one line per Part
 - a way to rename an Exercise
-- filling in from a different unit, or restoring the numbers when a unit is switched back
+- filling in from a different unit
 - copying, deleting and reordering Routines
 - deleting an unfinished Workout
 - merging, hiding, backup, import and export, which only show a message
