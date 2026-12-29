@@ -1,6 +1,9 @@
 package com.bigsky033.monkmode.app
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.drawable.ColorDrawable
+import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
@@ -53,6 +56,15 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "fr")
     fun `uses English on a phone in any other language`() {
+        assertTabsOpen("Calendar", "Routines", "Exercises", "Settings")
+    }
+
+    @Test
+    fun `uses the first language that the app has on a phone with several languages`() {
+        usePhoneLanguages("fr,ko,en")
+        assertTabsOpen("캘린더", "루틴", "운동", "설정")
+
+        usePhoneLanguages("fr,en,ko")
         assertTabsOpen("Calendar", "Routines", "Exercises", "Settings")
     }
 
@@ -112,6 +124,19 @@ class MainActivityTest {
         }
 
         waitForColors(DarkColors)
+    }
+
+    /** The qualifiers of Robolectric know only one language. */
+    @Suppress("DEPRECATION")
+    private fun usePhoneLanguages(tags: String) {
+        app.runOnUiThread {
+            listOf(Resources.getSystem(), app.activity.application.resources).forEach {
+                val phone = Configuration(it.configuration)
+                phone.setLocales(LocaleList.forLanguageTags(tags))
+                it.updateConfiguration(phone, it.displayMetrics)
+            }
+        }
+        app.activityRule.scenario.recreate()
     }
 
     private fun choose(theme: Theme) = runBlocking { app.activity.settings.saveTheme(theme) }
