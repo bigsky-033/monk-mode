@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
+import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,10 +20,18 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.Part
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -127,6 +136,21 @@ class ExercisesScreenTest {
 
         app.onNode(hasSetTextAction() and hasText("Leg"))
             .assert(hasText(text(R.string.exercises_search)))
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `a Superset shows the Exercise Types of all its Parts`() {
+        val database = inMemoryDatabase()
+        val catalog = CatalogStore(database, WriteQueue())
+        val parts = listOf(Part(ExerciseType.Reps, null), Part(ExerciseType.Time, null))
+        runBlocking { catalog.save(Exercise("1", "Pull-up + Plank", parts)).getOrThrow() }
+
+        val viewModel = ExercisesViewModel(SavedStateHandle(), catalog)
+        app.runOnUiThread { app.activity.setContent { ExercisesScreen(viewModel) } }
+
+        waitFor("Pull-up + Plank")
+        app.onNodeWithText("Reps, Time").assertIsDisplayed()
     }
 
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)

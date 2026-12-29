@@ -97,7 +97,7 @@ private fun ExerciseRow(exercise: Exercise) {
     ) {
         Text(exercise.name, fontWeight = FontWeight.SemiBold)
         Text(
-            text = stringResource(exercise.parts.single().type.label),
+            text = exercise.parts.map { stringResource(it.type.label) }.joinToString(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
