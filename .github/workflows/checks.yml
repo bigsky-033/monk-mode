@@ -80,3 +80,80 @@ jobs:
 
       - name: Check the commits that are not on main yet
         run: .github/scripts/check-commit-size.sh "$BASE..HEAD"
+
+  codeql:
+    name: CodeQL (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # Shows the findings on the code scanning page
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Kotlin
+            language: java-kotlin
+            build-mode: manual
+          - name: workflows
+            language: actions
+            build-mode: none
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Only the Gradle build saves this cache, because it needs the most libraries
+      - name: Restore downloaded libraries
+        if: matrix.language == 'java-kotlin'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
+          restore-keys: gradle-
+
+      - name: Start CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # CodeQL reads Kotlin while it is compiled, so nothing may come from the build cache
+      - name: Compile the app
+        if: matrix.language == 'java-kotlin'
+        working-directory: android
+        run: >-
+          ./gradlew :app:compileDebugKotlin --no-build-cache
+          -Dorg.gradle.jvmargs=-Xmx4g
+          -Dorg.gradle.internal.repository.max.tentatives=6
+
+      # Runs for Dependabot may not write, so they cannot upload. The next step still sees the findings.
+      - name: Analyse
+        id: analyse
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          upload: ${{ github.actor == 'dependabot[bot]' && 'never' || 'always' }}
+
+      # This reads the results directly, so dismissing a finding on GitHub does not help. For a false
+      # alarm, change the code, or leave out the query in this workflow and say why.
+      - name: Fail when CodeQL found something
+        env:
+          RESULTS: ${{ steps.analyse.outputs.sarif-output }}
+        run: |
+          jq -r '.runs[].results[] | .locations[0].physicalLocation as $place |
+            "::error title=CodeQL \(.ruleId),file=\($place.artifactLocation.uri),line=\($place.region.startLine)::\(.message.text | gsub("\n"; " "))"
+            ' "$RESULTS"/*.sarif > findings.txt
+          cat findings.txt
+          test ! -s findings.txt
