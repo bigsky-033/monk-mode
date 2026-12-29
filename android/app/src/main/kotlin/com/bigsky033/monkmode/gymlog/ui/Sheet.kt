@@ -7,6 +7,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -34,10 +35,18 @@ import kotlinx.coroutines.launch
 /**
  * A sheet on top of a screen, with a [title] and a button to close it. A ViewModel that [content] asks for belongs to
  * the sheet, so the next sheet starts anew.
+ *
+ * With [hasTypedText], only the button and Back close it. A tap next to the sheet is often meant for the keyboard, and
+ * would throw away what was typed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Sheet(title: String, onClose: () -> Unit, content: @Composable SheetScope.() -> Unit) {
+fun Sheet(
+    title: String,
+    onClose: () -> Unit,
+    hasTypedText: Boolean = false,
+    content: @Composable SheetScope.() -> Unit
+) {
     val state = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         // Never half open
@@ -51,7 +60,14 @@ fun Sheet(title: String, onClose: () -> Unit, content: @Composable SheetScope.()
         CompositionLocalProvider(
             LocalViewModelStoreOwner provides rememberViewModelStoreOwner()
         ) {
-            ModalBottomSheet(onDismissRequest = onClose, sheetState = state, dragHandle = null) {
+            ModalBottomSheet(
+                onDismissRequest = onClose,
+                sheetState = state,
+                sheetGesturesEnabled = !hasTypedText,
+                dragHandle = null,
+                properties =
+                    ModalBottomSheetProperties(shouldDismissOnClickOutside = !hasTypedText)
+            ) {
                 Header(title, onClose = { scope.slideOut(onClose) })
                 scope.content()
             }
