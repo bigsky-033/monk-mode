@@ -21,6 +21,11 @@ android {
         versionName = "0.1"
     }
 
+    // Libraries bring texts in about 80 languages. Without this, a French phone would mix French into the English app.
+    androidResources {
+        localeFilters += listOf("en", "ko")
+    }
+
     buildFeatures {
         compose = true
     }
