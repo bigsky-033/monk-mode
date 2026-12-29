@@ -61,3 +61,14 @@ GitHub runs the same command on every pushed branch. It builds the app and fails
 ## License
 
 [Apache License 2.0](LICENSE)
+
+These files come from other projects:
+
+| Files | From | License |
+|---|---|---|
+| `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar` | [Gradle](https://github.com/gradle/gradle) | Apache 2.0. Each file contains its notice |
+| `android/app/licenses` | [Protocol Buffers](https://github.com/protocolbuffers/protobuf) and [ThreeTenBp](https://github.com/ThreeTen/threetenbp) | The license texts of these two projects |
+
+### Libraries
+
+The libraries are not in this repository. The build downloads them and packs them into the app, which lists them with their license texts under Settings > Open source licenses. SQLite comes with one of them, and is in the public domain.
