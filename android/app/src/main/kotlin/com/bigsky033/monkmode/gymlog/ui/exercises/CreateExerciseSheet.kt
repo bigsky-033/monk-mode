@@ -31,7 +31,7 @@ fun CreateExerciseSheet(
     onCreated: (Exercise) -> Unit,
     onClose: () -> Unit
 ) {
-    Sheet(stringResource(R.string.create_exercise), onClose) {
+    Sheet(stringResource(R.string.create_exercise), onClose, hasTypedText = true) {
         val viewModel =
             hiltViewModel<CreateExerciseViewModel, CreateExerciseViewModel.Factory> {
                 it.create(name)

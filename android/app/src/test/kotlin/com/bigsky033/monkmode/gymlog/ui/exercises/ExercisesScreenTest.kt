@@ -2,14 +2,19 @@ package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -129,6 +135,19 @@ class ExercisesScreenTest {
 
         waitUntilGone(text(R.string.create_exercise_create))
         app.onNode(hasSetTextAction()).assert(hasText("Leg Press").not())
+    }
+
+    @Test
+    fun `a tap next to the sheet does not throw away the new Exercise`() {
+        startCreating("Leg Press")
+        val close = hasContentDescription(text(R.string.close))
+        val sheet = app.onNode(isRoot() and hasAnyDescendant(close))
+
+        sheet.performTouchInput { click(Offset(width / 2f, 5f)) }
+        sheet.performTouchInput { swipeDown() }
+
+        finishCreating()
+        waitFor("Leg Press")
     }
 
     @Test
