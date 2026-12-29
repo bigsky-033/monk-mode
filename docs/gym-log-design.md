@@ -91,6 +91,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable. `rememberTextInput` starts with the stored value and reports only what the user changes. Still missing: a field that is not focused follows the store, for example when the unit is switched.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
+- The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.
 - The rest timer shows the clock minus the stored start time. Nothing runs in the background.
 - Numbers use the same width digits.
