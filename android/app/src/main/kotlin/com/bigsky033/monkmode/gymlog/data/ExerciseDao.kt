@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -13,17 +14,37 @@ interface ExerciseDao {
     fun observeAll(): Flow<List<ExerciseRows>>
 
     @Transaction
+    @Query("SELECT * FROM exercise WHERE id = :id")
+    suspend fun find(id: String): ExerciseRows?
+
+    /** An Exercise that has one of the names, but not the one with this [id]. */
+    @Transaction
     @Query(
-        "SELECT * FROM exercise " +
-            "WHERE id IN (SELECT exercise_id FROM exercise_name WHERE name_key IN (:nameKeys)) LIMIT 1"
+        "SELECT * FROM exercise WHERE id != :id AND " +
+            "id IN (SELECT exercise_id FROM exercise_name WHERE name_key IN (:nameKeys)) LIMIT 1"
     )
-    suspend fun findByNames(nameKeys: List<String>): ExerciseRows?
+    suspend fun findOther(id: String, nameKeys: List<String>): ExerciseRows?
 
     @Insert
-    suspend fun insert(
-        exercise: ExerciseRow,
+    suspend fun insert(exercise: ExerciseRow)
+
+    @Update
+    suspend fun update(exercise: ExerciseRow)
+
+    /** What belongs to an Exercise. */
+    @Insert
+    suspend fun insertDetails(
         names: List<ExerciseNameRow>,
         parts: List<ExercisePartRow>,
         tags: List<ExerciseTagRow>
     )
+
+    @Query("DELETE FROM exercise_name WHERE exercise_id = :id")
+    suspend fun deleteNames(id: String)
+
+    @Query("DELETE FROM exercise_part WHERE exercise_id = :id")
+    suspend fun deleteParts(id: String)
+
+    @Query("DELETE FROM exercise_tag WHERE exercise_id = :id")
+    suspend fun deleteTags(id: String)
 }

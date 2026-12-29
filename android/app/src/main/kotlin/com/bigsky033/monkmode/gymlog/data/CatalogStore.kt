@@ -23,20 +23,44 @@ class CatalogStore @Inject constructor(
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
-            val owner = dao.findByNames(exercise.names.map(::nameKey))
-            if (owner == null) {
-                dao.insert(
-                    exercise.toRow(),
-                    exercise.toNameRows(),
-                    exercise.toPartRows(),
-                    exercise.toTagRows()
-                )
-                SaveResult.Saved
-            } else {
-                SaveResult.NameTaken(owner.toExercise())
+            unlessNameTaken(exercise) {
+                dao.insert(exercise.toRow())
+                insertDetails(exercise)
             }
         }
     }
+
+    /**
+     * Saves what [change] makes of the Exercise with this [id], unless one of its names is taken. [change] gets the
+     * Exercise as it is saved. So of several quick edits, none takes back another.
+     */
+    suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> = writes.run {
+        database.withWriteTransaction {
+            val before = checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
+            val after = change(before).also { require(it.id == id) }
+            unlessNameTaken(after) {
+                // Not deleted and inserted again, because the Workouts refer to it
+                dao.update(after.toRow())
+                dao.deleteNames(id)
+                dao.deleteParts(id)
+                dao.deleteTags(id)
+                insertDetails(after)
+            }
+        }
+    }
+
+    private suspend fun unlessNameTaken(exercise: Exercise, write: suspend () -> Unit): SaveResult {
+        val keys = exercise.names.map(::nameKey)
+        val owner = dao.findOther(exercise.id, keys)?.toExercise()
+            // It can also have the same name twice
+            ?: exercise.takeIf { keys.distinct() != keys }
+        if (owner != null) return SaveResult.NameTaken(owner)
+        write()
+        return SaveResult.Saved
+    }
+
+    private suspend fun insertDetails(exercise: Exercise) =
+        dao.insertDetails(exercise.toNameRows(), exercise.toPartRows(), exercise.toTagRows())
 }
 
 sealed interface SaveResult {

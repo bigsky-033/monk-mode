@@ -1,0 +1,162 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.Part
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.nameKey
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.setPerformed
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+
+class EditExerciseTest {
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val catalog = CatalogStore(database, writes)
+    private val workouts = WorkoutStore(database, writes, TestClock())
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val saved = Result.success(SaveResult.Saved)
+
+    private val squat = newExercise("백 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        .copy(aliases = listOf("바벨 스쿼트"), tags = setOf("하체"), fixedNote = "벨트")
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `changes everything that belongs to an Exercise, and no other one`() = runTest {
+        val deadlift = newExercise("데드리프트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+            .copy(aliases = listOf("deadlift"), tags = setOf("하체"))
+        catalog.save(squat)
+        catalog.save(deadlift)
+        val changed = Exercise(
+            id = squat.id,
+            name = "스쿼트",
+            parts = listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)),
+            aliases = listOf("squat", "백 스쿼트"),
+            tags = setOf("하체", "바벨"),
+            fixedNote = "",
+            hidden = true
+        )
+
+        assertEquals(saved, catalog.edit(squat.id) { changed })
+
+        assertEquals(setOf(changed, deadlift), exercises().toSet())
+    }
+
+    @Test
+    fun `quick edits one after the other all count`() = runTest {
+        catalog.save(squat)
+
+        catalog.edit(squat.id) { it.copy(tags = it.tags + "바벨") }
+        catalog.edit(squat.id) { it.copy(tags = it.tags + "헬스장") }
+
+        assertEquals(setOf("하체", "바벨", "헬스장"), exercises().single().tags)
+    }
+
+    @Test
+    fun `refuses a name or an Alias of another Exercise, says which one, and changes nothing`() =
+        runTest {
+            val rdl = newExercise("바벨 RDL", ExerciseType.WeightAndReps, WeightUnit.Kg)
+                .copy(aliases = listOf("루마니안 데드"), hidden = true)
+            catalog.save(squat)
+            catalog.save(rdl)
+            val taken = Result.success(SaveResult.NameTaken(rdl))
+
+            // Two words, capitals, full-width letters, and Korean letters that are split up
+            listOf("바벨rdl", "바벨 ＲＤＬ", "루마니안데드", "\u1105\u116E마니안 데드").forEach { name ->
+                assertEquals(taken, catalog.edit(squat.id) { it.copy(name = name) }, name)
+                assertEquals(
+                    taken,
+                    catalog.edit(squat.id) { it.copy(aliases = it.aliases + name, tags = setOf()) },
+                    name
+                )
+            }
+
+            assertEquals(setOf(squat, rdl), exercises().toSet())
+        }
+
+    @Test
+    fun `refuses an Alias that the Exercise has already`() = runTest {
+        catalog.save(squat)
+
+        listOf("백스쿼트", "바벨스쿼트").forEach { name ->
+            val result = catalog.edit(squat.id) { it.copy(aliases = it.aliases + name) }
+            val taken = result.getOrThrow() as SaveResult.NameTaken
+            assertEquals(squat.id, taken.by.id)
+        }
+
+        assertEquals(listOf(squat), exercises())
+    }
+
+    @Test
+    fun `the database itself lets no two Exercises share a name`() = runTest {
+        val plank = newExercise("플랭크", ExerciseType.Time, WeightUnit.Kg)
+        catalog.save(squat)
+        catalog.save(plank)
+        val alias = "바벨스쿼트"
+        val row = ExerciseNameRow(nameKey(alias), plank.id, alias, isMain = false, position = 1)
+
+        assertFails { database.exercises().insertDetails(listOf(row), emptyList(), emptyList()) }
+    }
+
+    @Test
+    fun `a name that was given up is free for another Exercise`() = runTest {
+        catalog.save(squat)
+        catalog.edit(squat.id) { it.copy(name = "스쿼트", aliases = emptyList()) }
+
+        listOf("백 스쿼트", "바벨 스쿼트").forEach {
+            val other = newExercise(it, ExerciseType.Reps, WeightUnit.Kg)
+            assertEquals(saved, catalog.save(other))
+        }
+    }
+
+    @Test
+    fun `an edit of the Exercise leaves its Workouts as they are`() = runTest {
+        catalog.save(squat)
+        val before = workoutWith(squat)
+
+        catalog.edit(squat.id) { it.copy(name = "스쿼트") }
+        assertEquals(before, workout())
+
+        catalog.edit(squat.id) { it.copy(hidden = true) }
+        assertEquals(before, workout())
+
+        catalog.edit(squat.id) {
+            it.copy(parts = it.parts.map { it.copy(defaultUnit = WeightUnit.Lb) })
+        }
+        assertEquals(before, workout())
+    }
+
+    @Test
+    fun `an Exercise that does not exist cannot be edited`() = runTest {
+        assertTrue(catalog.edit("1") { squat }.isFailure)
+        assertEquals(emptyList(), exercises())
+    }
+
+    /** One Set of 62.5 kg that is done, and one that is not. */
+    private suspend fun workoutWith(exercise: Exercise): Workout {
+        workouts.edit(monday) {
+            val (first, second) = Workout(monday).add(exercise).add(exercise).entries
+            val values = PartValues(weight = 6_250, unit = WeightUnit.Kg, reps = 5)
+            val set = first.sets.single().copy(values = listOf(values))
+            Workout(monday, listOf(first.copy(sets = listOf(set)), second))
+                .setPerformed(set.id, true)
+        }.getOrThrow()
+        return checkNotNull(workout())
+    }
+
+    private suspend fun workout() = workouts.observe(monday).first()
+
+    private suspend fun exercises() = catalog.observeAll().first()
+}
