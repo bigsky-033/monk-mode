@@ -42,7 +42,9 @@ class GymLogDatabaseTest {
             version = 1,
             "INSERT INTO exercise VALUES ('1', 0, '', 0)",
             "INSERT INTO exercise_name VALUES ('legpress', '1', 'Leg Press', 1, 0)",
+            "INSERT INTO exercise_name VALUES ('레그프레스', '1', '레그 프레스', 0, 1)",
             "INSERT INTO exercise_part VALUES ('1', 0, '', 'WeightAndReps', 'Lb')",
+            "INSERT INTO exercise_tag VALUES ('1', '하체')",
             "INSERT INTO workout VALUES ('2027-01-04', 1799085600000)",
             "INSERT INTO workout_entry VALUES ('2', '2027-01-04', 0, '1')",
             "INSERT INTO workout_set VALUES ('3', '2', 0, 1)",
@@ -51,7 +53,13 @@ class GymLogDatabaseTest {
 
         assertEquals(
             listOf(
-                Exercise("1", "Leg Press", listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)))
+                Exercise(
+                    id = "1",
+                    name = "Leg Press",
+                    parts = listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)),
+                    aliases = listOf("레그 프레스"),
+                    tags = setOf("하체")
+                )
             ),
             exercisesIn(file)
         )

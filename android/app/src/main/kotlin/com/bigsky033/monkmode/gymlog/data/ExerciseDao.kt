@@ -23,6 +23,7 @@ interface ExerciseDao {
     suspend fun insert(
         exercise: ExerciseRow,
         names: List<ExerciseNameRow>,
-        parts: List<ExercisePartRow>
+        parts: List<ExercisePartRow>,
+        tags: List<ExerciseTagRow>
     )
 }

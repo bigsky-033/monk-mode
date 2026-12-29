@@ -25,7 +25,12 @@ class CatalogStore @Inject constructor(
         database.withWriteTransaction {
             val owner = dao.findByNames(exercise.names.map(::nameKey))
             if (owner == null) {
-                dao.insert(exercise.toRow(), exercise.toNameRows(), exercise.toPartRows())
+                dao.insert(
+                    exercise.toRow(),
+                    exercise.toNameRows(),
+                    exercise.toPartRows(),
+                    exercise.toTagRows()
+                )
                 SaveResult.Saved
             } else {
                 SaveResult.NameTaken(owner.toExercise())
@@ -45,7 +50,8 @@ private fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
     parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit) },
-    aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name }
+    aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name },
+    tags = tags.map { it.tag }.toSet()
 )
 
 private fun Exercise.toRow() = ExerciseRow(id)
@@ -57,3 +63,5 @@ private fun Exercise.toNameRows() = names.mapIndexed { position, name ->
 private fun Exercise.toPartRows() = parts.mapIndexed { position, part ->
     ExercisePartRow(id, position, type = part.type, defaultUnit = part.defaultUnit)
 }
+
+private fun Exercise.toTagRows() = tags.map { ExerciseTagRow(id, it) }

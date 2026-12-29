@@ -55,6 +55,17 @@ class CatalogStoreTest {
     }
 
     @Test
+    fun `reads the Tags, and different Exercises can have the same one`() = runTest {
+        val squat = exercise("백 스쿼트").copy(tags = setOf("하체", "바벨"))
+        val deadlift = exercise("데드리프트").copy(tags = setOf("등", "바벨"))
+
+        catalog.save(squat)
+        catalog.save(deadlift)
+
+        assertEquals(setOf(squat, deadlift), catalog.observeAll().first().toSet())
+    }
+
+    @Test
     fun `a name and an Alias cannot be the same`() = runTest {
         val rdl = exercise("바벨 RDL").copy(aliases = listOf("루마니안 데드"))
         catalog.save(rdl)

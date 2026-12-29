@@ -50,11 +50,22 @@ data class ExercisePartRow(
     @ColumnInfo("default_unit") val defaultUnit: WeightUnit?
 )
 
+@Entity(
+    tableName = "exercise_tag",
+    primaryKeys = ["exercise_id", "tag"],
+    foreignKeys = [
+        ForeignKey(ExerciseRow::class, ["id"], ["exercise_id"], onDelete = ForeignKey.CASCADE)
+    ]
+)
+data class ExerciseTagRow(@ColumnInfo("exercise_id") val exerciseId: String, val tag: String)
+
 /** An Exercise with everything that belongs to it. */
 data class ExerciseRows(
     @Embedded val exercise: ExerciseRow,
     @Relation(parentColumns = ["id"], entityColumns = ["exercise_id"])
     val names: List<ExerciseNameRow>,
     @Relation(parentColumns = ["id"], entityColumns = ["exercise_id"])
-    val parts: List<ExercisePartRow>
+    val parts: List<ExercisePartRow>,
+    @Relation(parentColumns = ["id"], entityColumns = ["exercise_id"])
+    val tags: List<ExerciseTagRow>
 )

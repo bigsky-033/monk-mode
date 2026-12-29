@@ -8,13 +8,15 @@ data class Exercise(
     val name: String,
     val parts: List<Part>,
     /** Other names that find it, in the order they were added. */
-    val aliases: List<String> = emptyList()
+    val aliases: List<String> = emptyList(),
+    val tags: Set<String> = emptySet()
 ) {
     /** No other Exercise can have one of these. */
     val names: List<String> get() = listOf(name) + aliases
 
     init {
         require(names.all(::isName)) { "An Exercise needs a name, and an Alias is one" }
+        require(tags.all(::isName)) { "A Tag needs a word" }
     }
 }
 

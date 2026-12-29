@@ -10,6 +10,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
         ExerciseRow::class,
         ExerciseNameRow::class,
         ExercisePartRow::class,
+        ExerciseTagRow::class,
         WorkoutRow::class,
         WorkoutEntryRow::class,
         WorkoutSetRow::class,
