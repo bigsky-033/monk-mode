@@ -197,12 +197,11 @@ Use the newest stable release of everything, with these choices, checked on 2026
 
 ### Not proven yet
 
-Issues #4 and #5 must prove these. If one fails, use the fallback and record it here.
+Issue #5 must prove this. If it fails, use the fallback and record it here.
 
 | Assumption | Fallback |
 |---|---|
 | Room 3 tests run on the plain JVM with the bundled SQLite driver, including migration tests | Robolectric, then an emulator in CI |
-| CodeQL can build the project with Kotlin 2.4.21 | Drop CodeQL for Kotlin, keep it for workflows |
 
 ## Tests
 
@@ -217,9 +216,4 @@ Test data is made up.
 
 ## GitHub
 
-- **Checks still missing on every pushed branch:** commit size (the limit in `CLAUDE.md`), CodeQL, and known vulnerabilities in new dependencies.
-- **Workflows:** `permissions: contents: read` by default, third-party actions pinned to a commit SHA.
-- **`main`** accepts a commit only after its checks passed on another branch. Force pushes and deletion are blocked. Pull requests are not required.
-- **Secret scanning** with push protection is on.
-- **Dependabot:** Gradle and GitHub Actions, weekly, grouped. Its pull requests for minor and patch updates merge by themselves when the checks pass, with "rebase and merge". Major updates wait for an agent. Kotlin 2.5 is ignored until CodeQL supports it.
 - **Releases:** one per finished step, with the signed APK attached. The owner signs it on their own computer, so CI never holds the key.
