@@ -18,28 +18,27 @@ Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So 
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise` and `Part` exist, and only lack the fields shown here.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise`, `Part`, `Workout`, `WorkoutEntry`, `WorkoutSet` and `PartValues` exist, and only lack the fields shown here.
 
 ```
 Exercise       aliases, tags (unordered), sharedWeight, fixedNote, hidden
 Part           name (empty when the Exercise has one Part)
 Routine        id, name, entries
 RoutineEntry   exerciseId, targetSets?, targetReps, note
-Workout        date, finished, note, entries
-WorkoutEntry   id, exerciseId, routineId?, targetSets?, targetReps, routineNote, note, sets
-WorkoutSet     id, performed, warmUp, label, note, values (one per Part)
-PartValues     weight?, unit?, reps?, seconds?, speed?, incline?
+Workout        finished, note
+WorkoutEntry   routineId?, targetSets?, targetReps, routineNote, note
+WorkoutSet     warmUp, label, note
+PartValues     seconds?, speed?, incline?
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in storage, history or export.
-- Weight, speed and incline are stored as whole hundredths (`7.5` is `750`). This keeps typed numbers exact.
+- Speed and incline are stored as whole hundredths, like weight.
 - Cardio minutes are stored as seconds. The time type uses the same field.
 - With `sharedWeight`, each Part stores the same weight and unit, and the screen shows one field.
-- The unit is stored next to each weight, also while the weight is empty. See [ADR 0003](adr/0003-sets-keep-their-recorded-unit.md).
 
 ### Rules as functions
 
-Changes to a Workout are functions on `Workout` that return a new `Workout`: start from a Routine, add, swap, move and remove entries, edit and tick Sets, switch units, finish. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
+Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine, swap, move and remove entries, remove and mark Sets, write Set Labels and notes, switch units, finish. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
 
 | Function | Does |
 |---|---|
@@ -53,19 +52,19 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`: sta
 
 The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
 
-The tables `exercise`, `exercise_name` and `exercise_part` exist. They already have the columns for Aliases, Fixed Notes, hiding and Supersets, which nothing uses yet.
+The tables `exercise`, `exercise_name` and `exercise_part` exist. They already have the columns for Aliases, Fixed Notes, hiding and Supersets, which nothing uses yet. The four tables of a Workout exist, and only lack the columns shown here.
 
 | Table | Columns | Notes |
 |---|---|---|
 | `exercise_tag` | PK (`exercise_id`, `tag`) | |
 | `routine` | `id` PK, `name`, `position` | |
 | `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
-| `workout` | `date` PK (ISO text), `finished`, `note`, `changed_at` | See [ADR 0002](adr/0002-one-workout-per-date.md). `changed_at` is set by the store on each edit, and only used to find forgotten Workouts |
-| `workout_entry` | `id` PK, `workout_date`, `position`, `exercise_id`, `routine_id`, `target_sets`, `target_reps`, `routine_note`, `note` | Deleted with its Workout. `routine_id` becomes null when the Routine is deleted |
-| `workout_set` | `id` PK, `entry_id`, `position`, `performed`, `warm_up`, `label`, `note` | Deleted with its entry |
-| `set_value` | PK (`set_id`, `part_position`), `weight`, `unit`, `reps`, `seconds`, `speed`, `incline` | Deleted with its Set |
+| `workout` | `finished`, `note` | The column `changed_at` is also there to find forgotten Workouts |
+| `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note`, `note` | `routine_id` becomes null when the Routine is deleted |
+| `workout_set` | `warm_up`, `label`, `note` | |
+| `set_value` | `seconds`, `speed`, `incline` | |
 
-An Exercise that is still used cannot be deleted (foreign key `RESTRICT`).
+An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`).
 
 ### Stores
 
@@ -73,12 +72,11 @@ Screens use these classes and never see Room types:
 
 | Store | Interface |
 |---|---|
-| `WorkoutStore` | `observe(date)`, `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)`, `edit(date) { workout -> workout }` |
+| `WorkoutStore` | Still missing: `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
 | `CatalogStore` | Still missing: `observe(id)`, `save(exercise)` for one that exists, `delete(id)`, `merge(from, into)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 | `GymLogData` | `readAll()`, `replaceAll(data)` for Backup and import |
 
-- `edit` reads, changes and writes one Workout in a single transaction. Returning null deletes it. It returns the Workout as it was before, and undo is `edit(date) { previous }`.
 - `replaceAll` is one transaction, so a failed import changes nothing.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
@@ -89,7 +87,6 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 ## Screens
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
-- **Text fields keep their own text while focused.** They write to the store on each change, but a store update never overwrites a focused field. Otherwise the cursor jumps and Korean input breaks in the middle of a syllable. `rememberTextInput` starts with the stored value and reports only what the user changes. Still missing: a field that is not focused follows the store, for example when the unit is switched.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
 - `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. One shared flow of "today" drives every screen. The check for forgotten Workouts runs when the app comes to the front, never at midnight by itself.

@@ -17,14 +17,8 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 - Every change is saved as it is made. If the app is closed during a Workout, nothing is lost.
 - What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
 - "Undo" is offered after starting a Workout from a Routine, finishing it, deleting it, or removing a Set or a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
-- Weight, speed and incline accept up to two decimals. `,` and `.` both work as the decimal point.
-- A number has up to four digits before the decimal point. Anything else cannot be typed.
-- Tapping a number selects all of it, so typing replaces it. A second tap places the cursor.
+- Speed and incline are typed like weight: up to two decimals, with `,` or `.`.
 - "Today" is the phone's local date.
-
-## Navigation
-
-The app opens on Calendar with today selected, or with a Workout that is still running past midnight. A Workout in progress is therefore on screen at once. "Still running" means that it was changed in the last 4 hours. This is decided each time the app comes to the front, so the date never changes under the user's hands.
 
 ## Calendar tab
 
@@ -54,32 +48,24 @@ What the selected date shows:
 ### Starting
 
 - Tapping a Routine creates the Workout and adds its Routine Entries in order, filled in as described below.
-- "Start empty" creates the Workout and opens the Exercise search.
 - Another Routine can be added at any time. Its Exercises go below the existing ones, even if one of them is already there.
 
 ### Entries and Sets
 
-- One Workout Entry is open at a time. The others are one line with progress, such as `3/5`.
-- An added Exercise opens at once. After a restart, the first entry with a Set that is not ticked is open, or the last one if there is none.
-- An open entry shows its Target, the Exercise's Fixed Note, the Routine Entry's note, and its Sets.
+- An open entry also shows its Target, the Exercise's Fixed Note, and the Routine Entry's note.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
-- A Set row shows its number, its values and a tick. Set Label, note and delete are behind a `⋯` menu, and appear in the row only when they exist. The menu offers Set Labels already used for that Exercise.
-- Values come filled in but count only when ticked. Ticked values can still be changed.
-- A row needs these values before it can be ticked. If one is missing, the tick moves the cursor there instead.
+- Set Label, note and delete of a Set are behind a `⋯` menu, and appear in the row only when they exist. The menu offers Set Labels already used for that Exercise.
+- Values come filled in but count only when ticked.
+- Tapping the Set number marks or unmarks a Warm-up Set. Warm-up Sets show `W`, and the others are numbered from 1.
+- "Add set" also copies the Set Label of the row above. The new row is not a Warm-up Set.
+- The other Exercise Types can be logged too, by the same rules as weight and reps. Their rows need these values before they can be ticked:
 
 | Exercise Type | Required | Optional |
 |---|---|---|
-| Weight and reps | Reps | Weight |
 | Reps only | Reps | |
 | Time | Seconds | |
 | Cardio | Minutes | Speed, incline |
 | Just done | | |
-
-- A ticked Set always has its required values. When one is emptied, the old number stays until a new one is typed, and it is back in the field when the user leaves it.
-- The Next key goes from one value to the next. The Done key on the last value ticks the Set and closes the keyboard.
-
-- Tapping the Set number marks or unmarks a Warm-up Set. Warm-up Sets show `W`, and the others are numbered from 1.
-- "Add set" copies the values, unit and Set Label of the row above. The new row is not ticked and not a Warm-up Set.
 
 ### Units
 
@@ -121,7 +107,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - A finished Workout has Edit, Save as new Routine, and Delete. Delete asks first. Edit opens the logging view again.
 - Adding an entry to a finished Workout opens it again.
 - **Forgotten Workouts:** when the app is opened, an unfinished Workout from an earlier date that has not changed for 4 hours is finished in the same way. One with nothing ticked is deleted. A message says so and offers Undo.
-- Training past midnight therefore continues normally. The whole Workout belongs to the date it started on.
+- Training past midnight therefore continues normally.
 - An unfinished Workout can be deleted from the menu next to its date.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
@@ -140,10 +126,10 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ## Exercises tab
 
-- When choosing an Exercise for a Workout or a Routine, recently used ones come first.
+- When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
 - Search also covers Aliases.
 - Tags are free text. Tapping one filters the list.
-- "Create exercise" is also offered while logging and while editing a Routine, if the search has no exact match.
+- "Create exercise" is also offered while editing a Routine, if the search has no exact match.
 - An Exercise can be renamed. The old name is not kept, unless the user adds it as an Alias.
 - A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit. If two or more Parts use weight, they can share one weight and unit.
 - Renaming an Exercise or adding an Alias cannot take a name or an Alias of another Exercise. If a name belongs to a hidden Exercise, the app offers to show that one again.
@@ -207,8 +193,6 @@ The mockup does not have:
 - an Exercise Type and unit for each Part when creating a Superset, or the layout with one line per Part
 - a way to rename an Exercise
 - filling in from a different unit, or restoring the numbers when a unit is switched back
-- recently used Exercises first when choosing one
-- the check for missing values when ticking
 - copying, deleting and reordering Routines
 - deleting an unfinished Workout
 - merging, hiding, backup, import and export, which only show a message
