@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.app
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -51,8 +52,12 @@ fun MonkModeApp() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator()
             ),
-            // Consumed, so that a screen does not add the space of the system bars a second time
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            // Consumed, so that a screen does not add the space of the system bars a second time.
+            // The keyboard covers the bottom bar, but not the screen.
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
             entryProvider = entryProvider {
                 entry<Tab> { tab ->
                     when (tab) {
