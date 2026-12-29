@@ -139,7 +139,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - "Create exercise" is also offered while logging and while editing a Routine, if the search has no exact match.
 - An Exercise can be renamed. The old name is not kept, unless the user adds it as an Alias.
 - A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit. If two or more Parts use weight, they can share one weight and unit.
-- An Alias cannot be a name or an Alias of another Exercise. If the name of a new Exercise belongs to a hidden Exercise, the app offers to show it again.
+- Renaming an Exercise or adding an Alias cannot take a name or an Alias of another Exercise. If a name belongs to a hidden Exercise, the app offers to show that one again.
 - Exercise Types, the Parts of a Superset and the shared weight are fixed once the Exercise is used in any Workout. The one exception is reps only, which can become weight and reps. Its old Sets then show no weight.
 - An Exercise used in any Workout or Routine can be hidden but not deleted. An unused one can be deleted. Hidden Exercises disappear from search and lists, but stay in Workouts and Routines that use them.
 - **Merge** moves all entries and Routine Entries of one Exercise into another, and then removes the first.
