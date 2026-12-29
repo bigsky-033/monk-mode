@@ -58,5 +58,11 @@ class LibraryListTest {
         assertContains(library("org.jetbrains.kotlin:kotlin-stdlib").texts.first(), "ThreeTenBp")
     }
 
+    /** The check of the licenses cannot find it, because its own metadata names only Apache 2.0. */
+    @Test
+    fun `does not have jsr305, which is partly under a license that is not allowed`() {
+        assertEquals(emptyList(), libraries.map { it.name }.filter { "jsr305" in it })
+    }
+
     private fun library(name: String) = libraries.single { it.name == name }
 }
