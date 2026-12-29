@@ -210,11 +210,7 @@ class ScreenContrastTest {
         app.waitUntilDoesNotExist(addExercise, WAIT_LIMIT)
 
         // A Set with its tick, and one without
-        listOf(R.string.logging_weight_of_set, R.string.logging_reps_of_set).forEach {
-            val field = hasSetTextAction() and hasText(text(it, 1))
-            waitFor(field)
-            app.onNode(field).performTextInput("12")
-        }
+        typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
         tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
         // With all Sets ticked, the unit is not a button
         assertEasyToRead()
@@ -224,6 +220,26 @@ class ScreenContrastTest {
         // So that the first Set shows its unit
         tap(hasContentDescription(text(R.string.logging_weight_unit)))
         assertEasyToRead()
+
+        tap(hasText(text(R.string.logging_add_exercise_button)))
+        waitFor(search)
+        app.onNode(search).performTextReplacement("Elliptical")
+        tap(hasText(text(R.string.exercises_create, "Elliptical")))
+        tap(isSelectable() and hasText(text(R.string.exercise_type_cardio)))
+        tap(hasText(text(R.string.create_exercise_create)))
+        app.waitUntilDoesNotExist(addExercise, WAIT_LIMIT)
+        typeInFirstSet(
+            R.string.logging_speed_of_set,
+            R.string.logging_minutes_of_set,
+            R.string.logging_incline_of_set
+        )
+        assertEasyToRead()
+    }
+
+    private fun typeInFirstSet(@StringRes vararg labels: Int) = labels.forEach {
+        val field = hasSetTextAction() and hasText(text(it, 1))
+        waitFor(field)
+        app.onNode(field).performTextInput("12")
     }
 
     private fun tap(matcher: SemanticsMatcher) {

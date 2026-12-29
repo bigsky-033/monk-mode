@@ -31,11 +31,13 @@ import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import com.bigsky033.monkmode.gymlog.ui.exercises.label
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database. */
 @OptIn(ExperimentalTestApi::class)
@@ -186,6 +188,35 @@ class LogEveryTypeTest {
             field(it).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         }
         tick.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the column names of cardio do not touch with the largest text, in English`() =
+        assertColumnNamesApart()
+
+    @Test
+    @Config(qualifiers = "+ko", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the column names of cardio do not touch with the largest text, in Korean`() =
+        assertColumnNamesApart()
+
+    private fun assertColumnNamesApart() {
+        startWith("Elliptical", ExerciseType.Cardio)
+
+        val names = listOf(
+            R.string.logging_set,
+            R.string.logging_speed,
+            R.string.logging_minutes,
+            R.string.logging_incline
+        )
+        // As wide as the text, also when that is wider than its column
+        val places = names.map { app.onNode(hasText(text(it))).fetchSemanticsNode() }
+            .map { it.positionInRoot.x to it.positionInRoot.x + it.size.width }
+        places.zipWithNext { (_, end), (nextStart, _) ->
+            assertTrue(end < nextStart, "$places")
+        }
     }
 
     @Test
