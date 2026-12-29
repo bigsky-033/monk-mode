@@ -24,12 +24,14 @@ class LibraryListTest {
     }
 
     @Test
-    fun `has a whole license text for every library`() {
-        val withoutText = libraries.filter { library ->
-            library.texts.none { "WITHOUT WARRANTIES" in it || "ANY EXPRESS OR IMPLIED" in it }
+    fun `has the whole text of each license of a library`() {
+        val incomplete = libraries.filterNot { library ->
+            val texts = library.texts.map { it.replace(Regex("\\s+"), " ") }
+            val ends = endOfText.filterKeys { it in library.license }.values
+            ends.isNotEmpty() && ends.all { end -> texts.any { end in it } }
         }
 
-        assertEquals(emptyList(), withoutText)
+        assertEquals(emptyList(), incomplete.map { it.name })
     }
 
     @Test
@@ -63,6 +65,16 @@ class LibraryListTest {
     fun `does not have jsr305, which is partly under a license that is not allowed`() {
         assertEquals(emptyList(), libraries.map { it.name }.filter { "jsr305" in it })
     }
+
+    /** Words from the end of the text, for each allowed license. */
+    private val endOfText = mapOf(
+        "Apache License" to "END OF TERMS AND CONDITIONS",
+        "BSD" to "EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE",
+        "ISC License" to "WITH THE USE OR PERFORMANCE OF THIS SOFTWARE",
+        "MIT License" to "THE USE OR OTHER DEALINGS IN THE SOFTWARE",
+        "Creative Commons Zero" to "with respect to this CC0 or use of the Work",
+        "Unlicense" to "For more information, please refer to"
+    )
 
     private fun library(name: String) = libraries.single { it.name == name }
 }
