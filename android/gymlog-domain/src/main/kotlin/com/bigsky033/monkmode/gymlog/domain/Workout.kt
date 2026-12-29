@@ -15,7 +15,10 @@ data class WorkoutSet(
     /** One for each [Part] of the Exercise, in the same order. */
     val values: List<PartValues>,
     val performed: Boolean = false
-)
+) {
+    /** Whether every required value is there. The weight is optional. */
+    val canBePerformed: Boolean get() = values.all { it.reps != null }
+}
 
 /** What was done of one [Part]. A value is null while its field is empty. */
 data class PartValues(
@@ -40,6 +43,27 @@ fun Workout.addSet(entryId: String): Workout = copy(
         } else {
             entry
         }
+    }
+)
+
+/** Ticks the Set or removes its tick. Without its required values it cannot be ticked, and nothing changes. */
+fun Workout.setPerformed(setId: String, performed: Boolean): Workout = changeSet(setId) {
+    if (performed && !it.canBePerformed) it else it.copy(performed = performed)
+}
+
+/**
+ * Changes the values of a Set, also of a performed one. That one always has its required values: a change that empties
+ * one is only half of a new number, so the old one stays.
+ */
+fun Workout.changeValues(setId: String, change: (PartValues) -> PartValues): Workout =
+    changeSet(setId) {
+        val changed = it.copy(values = it.values.map(change))
+        if (changed.performed && !changed.canBePerformed) it else changed
+    }
+
+private fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) = copy(
+    entries = entries.map { entry ->
+        entry.copy(sets = entry.sets.map { if (it.id == id) change(it) else it })
     }
 )
 

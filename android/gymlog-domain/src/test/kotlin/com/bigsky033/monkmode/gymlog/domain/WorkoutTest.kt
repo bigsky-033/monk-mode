@@ -4,6 +4,8 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WorkoutTest {
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
@@ -51,4 +53,72 @@ class WorkoutTest {
         assertEquals(workout.entries.first(), changed.entries.first())
         assertEquals(2, changed.entries.last().sets.size)
     }
+
+    @Test
+    fun `a Set without reps cannot be ticked`() {
+        val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, reps = null))
+
+        assertEquals(workout, workout.setPerformed("1", true))
+    }
+
+    @Test
+    fun `a Set without a weight can be ticked, and the tick can be removed`() {
+        val workout = workoutOf(PartValues(weight = null, unit = WeightUnit.Kg, reps = 8))
+
+        val ticked = workout.setPerformed("1", true)
+
+        assertTrue(ticked.firstSet.performed)
+        assertEquals(workout, ticked.setPerformed("1", false))
+    }
+
+    @Test
+    fun `ticking changes no other Set`() {
+        val workout = workoutOf(PartValues(reps = 8), PartValues(reps = 8))
+
+        val sets = workout.setPerformed("2", true).entries.single().sets
+
+        assertEquals(listOf(false, true), sets.map { it.performed })
+    }
+
+    @Test
+    fun `the values of a ticked Set can still be changed`() {
+        val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, 8)).setPerformed("1", true)
+
+        val changed = workout
+            .changeValues("1") { it.copy(weight = null) }
+            .changeValues("1") { it.copy(reps = 10) }
+
+        assertEquals(PartValues(null, WeightUnit.Kg, 10), changed.firstSet.values.single())
+        assertTrue(changed.firstSet.performed)
+    }
+
+    @Test
+    fun `a ticked Set keeps its reps until new ones are typed`() {
+        val workout = workoutOf(PartValues(reps = 8)).setPerformed("1", true)
+
+        val emptied = workout.changeValues("1") { it.copy(reps = null) }
+
+        assertEquals(workout, emptied)
+        assertEquals(
+            12,
+            emptied.changeValues("1") { it.copy(reps = 12) }.firstSet.values.single().reps
+        )
+    }
+
+    @Test
+    fun `the reps of a Set without a tick can be emptied`() {
+        val workout = workoutOf(PartValues(reps = 8))
+
+        val emptied = workout.changeValues("1") { it.copy(reps = null) }
+
+        assertNull(emptied.firstSet.values.single().reps)
+    }
+
+    /** One entry with a Set for each of [values]. Their IDs are 1, 2 and so on. */
+    private fun workoutOf(vararg values: PartValues): Workout {
+        val sets = values.mapIndexed { index, it -> WorkoutSet("${index + 1}", listOf(it)) }
+        return empty.copy(entries = listOf(WorkoutEntry("a", legPress.id, sets)))
+    }
+
+    private val Workout.firstSet get() = entries.first().sets.first()
 }
