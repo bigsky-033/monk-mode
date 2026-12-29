@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +59,9 @@ fun <T> ChoiceOptions(
     }
 }
 
+/** A pill while the text has one line. With more lines, the corners still leave room for the text. */
+val ChipShape = RoundedCornerShape(24.dp)
+
 /** Something that is on or off. A screen reader calls it a checkbox, unless the [modifier] gives it another role. */
 @Composable
 fun OptionChip(
@@ -71,7 +74,7 @@ fun OptionChip(
     onClick = onClick,
     label = { Text(text) },
     modifier = modifier,
-    shape = CircleShape,
+    shape = ChipShape,
     colors = FilterChipDefaults.filterChipColors(
         labelColor = MaterialTheme.colorScheme.onSurface,
         selectedContainerColor = MaterialTheme.colorScheme.primary,

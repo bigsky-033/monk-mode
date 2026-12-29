@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.hasTag
+import com.bigsky033.monkmode.gymlog.ui.ChipShape
 import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -207,7 +207,7 @@ private fun Alias(alias: String, onRemove: () -> Unit) {
             modifier = Modifier
                 // As high as a chip, inside the height of the button
                 .padding(vertical = 8.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, ChipShape)
                 .heightIn(min = FilterChipDefaults.Height)
                 .padding(start = 16.dp, top = 6.dp, end = 48.dp, bottom = 6.dp),
             style = MaterialTheme.typography.labelLarge
