@@ -15,6 +15,7 @@ import com.bigsky033.monkmode.gymlog.domain.changeWeight
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.parseHundredths
 import com.bigsky033.monkmode.gymlog.domain.setPerformed
+import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -161,6 +162,11 @@ class CalendarViewModel @Inject constructor(
 
     fun addSet(entryId: String) {
         change { it.addSet(entryId) }
+    }
+
+    /** Switches the Sets without a tick. No number may have the focus, because it would stay as it is on screen. */
+    fun switchUnit(entryId: String) {
+        change { it.switchUnit(entryId) }
     }
 
     fun changeWeight(setId: String, text: String) {

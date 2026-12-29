@@ -27,6 +27,10 @@
     <string name="logging_reps_of_set">Reps of set %1$d</string>
     <string name="logging_tick_of_set">Done: set %1$d</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
+    <string name="logging_weight_unit">Weight unit</string>
+    <!-- The end of “Double-tap to …” -->
+    <string name="logging_switch_to_kg">switch to kilograms</string>
+    <string name="logging_switch_to_lb">switch to pounds</string>
     <string name="unit_kg">kilograms</string>
     <string name="unit_lb">pounds</string>
 

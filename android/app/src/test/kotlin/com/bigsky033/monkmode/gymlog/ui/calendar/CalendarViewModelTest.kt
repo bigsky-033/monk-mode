@@ -163,6 +163,38 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `switching the unit changes the Workout, but not the Default Unit`() = logging {
+        viewModel.add(legPress)
+        val entry = entries().single().entry
+        viewModel.changeWeight(entry.sets.single().id, "47.5")
+
+        viewModel.switchUnit(entry.id)
+
+        assertEquals(
+            PartValues(10_500, WeightUnit.Lb, originalWeight = 4_750),
+            savedValues()
+        )
+        assertEquals(legPress, catalog.observeAll().first().find { it.id == legPress.id })
+    }
+
+    @Test
+    fun `switching back restores the original weight, also after the app was closed`() = logging {
+        viewModel.add(legPress)
+        val entry = entries().single().entry
+        viewModel.changeWeight(entry.sets.single().id, "47.5")
+        viewModel.switchUnit(entry.id)
+        writes.run { }
+
+        val restarted = newViewModel()
+        restarted.comeToFront()
+        restarted.state.first { it is CalendarState.Logging }
+        restarted.switchUnit(entry.id)
+
+        assertEquals(PartValues(4_750, WeightUnit.Kg), savedValues())
+        restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
+    }
+
+    @Test
     fun `without reps, a Set is not ticked and the screen is told`() = logging {
         viewModel.add(legPress)
         val id = entries().single().entry.sets.single().id
@@ -198,6 +230,7 @@ class CalendarViewModelTest {
         val nextSteps = listOf(
             { viewModel.changeReps(id, "8") },
             { viewModel.open(entry.id) },
+            { viewModel.switchUnit(entry.id) },
             { viewModel.startAdding() },
             { viewModel.leave() },
             { viewModel.comeToFront() }

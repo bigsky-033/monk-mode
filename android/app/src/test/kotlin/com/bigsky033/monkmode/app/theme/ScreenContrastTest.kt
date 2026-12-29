@@ -166,8 +166,13 @@ class ScreenContrastTest {
             app.onNode(field).performTextInput("12")
         }
         tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+        // With all Sets ticked, the unit is not a button
+        assertEasyToRead()
+
         tap(hasText(text(R.string.logging_add_set)))
         waitFor(hasContentDescription(text(R.string.logging_tick_of_set, 2)))
+        // So that the first Set shows its unit
+        tap(hasContentDescription(text(R.string.logging_weight_unit)))
         assertEasyToRead()
     }
 

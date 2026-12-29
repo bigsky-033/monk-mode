@@ -49,11 +49,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
 import com.bigsky033.monkmode.gymlog.domain.hundredthsText
@@ -61,6 +63,7 @@ import com.bigsky033.monkmode.gymlog.domain.isDecimalInput
 import com.bigsky033.monkmode.gymlog.domain.isWholeInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
+import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /** The Workout in progress. One entry is open, and the others are one line. */
 @Composable
@@ -179,7 +182,11 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                     Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
                 )
             }
-            ColumnNames(state)
+            ColumnNames(state.entry) {
+                // First, because a number with the focus stays as it is
+                focus.clearFocus()
+                viewModel.switchUnit(state.entry.id)
+            }
             state.entry.sets.forEachIndexed { index, set ->
                 key(set.id) { SetRow(index + 1, set, state.entry.columnUnit, viewModel) }
             }
@@ -197,12 +204,65 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ColumnNames(state: EntryState) {
+private fun ColumnNames(entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
     SetColumns {
         ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
-        ColumnName(state.entry.columnUnit?.symbol.orEmpty(), Modifier.weight(1f))
+        entry.columnUnit?.let { unit ->
+            UnitButton(
+                unit = unit,
+                enabled = entry.sets.any { !it.performed },
+                onClick = onSwitchUnit,
+                modifier = Modifier.weight(1f)
+            )
+        }
         ColumnName(stringResource(R.string.logging_reps), Modifier.weight(1f))
         Spacer(Modifier.width(TickSize))
+    }
+}
+
+/** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
+@Composable
+private fun UnitButton(
+    unit: WeightUnit,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    val color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant }
+    val label = stringResource(R.string.logging_weight_unit)
+    val unitName = stringResource(unit.spokenName)
+    val switch = when (unit) {
+        WeightUnit.Kg -> R.string.logging_switch_to_lb
+        WeightUnit.Lb -> R.string.logging_switch_to_kg
+    }
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled, onClickLabel = stringResource(switch), role = Role.Button) {
+                onClick()
+            }
+            // A screen reader says it again when it changes
+            .semantics { stateDescription = unitName },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = unit.symbol,
+            // Here, because on the button a screen reader would say it together with the text
+            modifier = Modifier.semantics { contentDescription = label },
+            color = color,
+            fontWeight = if (enabled) FontWeight.Bold else null,
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (enabled) {
+            Icon(
+                painter = painterResource(R.drawable.switch_unit),
+                contentDescription = null,
+                modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                tint = color
+            )
+        }
     }
 }
 
@@ -219,9 +279,9 @@ private fun ColumnName(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SetColumns(content: @Composable RowScope.() -> Unit) {
+private fun SetColumns(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = Modifier.padding(vertical = 3.dp),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content
@@ -252,7 +312,7 @@ private fun SetRow(
     // Closes the keyboard after it, so that the next number is not typed into a Set that is done
     fun tick() = if (viewModel.tick(set.id)) focus.clearFocus() else repsFocus.requestFocus()
 
-    SetColumns {
+    SetColumns(Modifier.padding(vertical = 3.dp)) {
         Text(
             text = "$number",
             modifier = Modifier.width(SetNumberWidth),

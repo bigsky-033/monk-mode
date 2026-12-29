@@ -5,20 +5,26 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,12 +39,15 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -147,6 +156,135 @@ class LoggingTest {
         app.onNodeWithText("0/2").performClick()
         weight(1).assert(hasText("102.55"))
         weight(2).assert(hasText("102.5"))
+    }
+
+    @Test
+    fun `a tap on the unit switches the Sets without a tick, and the next one switches back`() {
+        startWith("Leg Press", unit = "lb")
+        weight(1).performTextInput("102.5")
+        reps(1).performTextInput("8")
+        tick(1).performClick()
+        repeat(2) { app.onNodeWithText(text(R.string.logging_add_set)).performClick() }
+        weight(3).performTextReplacement("7.5")
+        assertWeights("lb", "102.5", "102.5", "7.5")
+
+        unit.performClick()
+        assertWeights("kg", "102.5 lb", "46", "3")
+
+        unit.performClick()
+        assertWeights("lb", "102.5", "102.5", "7.5")
+    }
+
+    @Test
+    fun `a number that is being typed counts, and is switched too`() {
+        startWith("Leg Press", unit = "lb")
+        weight(1).performClick()
+        weight(1).performTextInput("100")
+        weight(1).assertIsFocused()
+
+        unit.performClick()
+
+        weight(1).assertIsNotFocused()
+        assertWeights("kg", "45")
+    }
+
+    @Test
+    fun `with all Sets ticked, a tap on the unit does nothing`() {
+        startWith("Leg Press", unit = "lb")
+        weight(1).performTextInput("100")
+        reps(1).performTextInput("8")
+        unit.assertIsEnabled()
+        tick(1).performClick()
+
+        unit.assertIsNotEnabled().performClick()
+
+        assertWeights("lb", "100")
+    }
+
+    @Test
+    fun `with all Sets ticked, the unit looks like the other column names`() {
+        startWith("Leg Press", unit = "lb")
+        reps(1).performTextInput("8")
+        assertNotEquals(lookOf(text(R.string.logging_reps)), lookOf("lb"))
+        assertNotEquals(unit.centerX(), app.onNodeWithText("lb", useUnmergedTree = true).centerX())
+
+        tick(1).performClick()
+
+        assertEquals(lookOf(text(R.string.logging_reps)), lookOf("lb"))
+        // The arrows next to it are gone
+        assertEquals(unit.centerX(), app.onNodeWithText("lb", useUnmergedTree = true).centerX())
+    }
+
+    private fun lookOf(columnName: String): TextStyle {
+        val texts = mutableListOf<TextLayoutResult>()
+        app.onNodeWithText(columnName, useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(texts)
+        return texts.single().layoutInput.style
+    }
+
+    private fun SemanticsNodeInteraction.centerX() = fetchSemanticsNode().boundsInRoot.center.x
+
+    @Test
+    fun `a Set without a tick shows its unit too, when it differs from the one above`() {
+        startWith("Leg Press", unit = "lb")
+        weight(1).performTextInput("102.5")
+        reps(1).performTextInput("8")
+        tick(1).performClick()
+        app.onNodeWithText(text(R.string.logging_add_set)).performClick()
+        unit.performClick()
+        assertWeights("kg", "102.5 lb", "46")
+
+        tick(1).performClick()
+        assertWeights("lb", "102.5", "46 kg")
+
+        // Now both have the same one again
+        unit.performClick()
+        assertWeights("kg", "46", "46")
+    }
+
+    @Test
+    fun `the unit is large enough to tap`() {
+        startWith("Leg Press")
+
+        unit.assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `a screen reader says the unit, and to which one a tap switches`() {
+        startWith("Leg Press", unit = "lb")
+        assertSpokenUnit(R.string.unit_lb, R.string.logging_switch_to_kg)
+
+        unit.performClick()
+        assertSpokenUnit(R.string.unit_kg, R.string.logging_switch_to_lb)
+    }
+
+    private fun assertSpokenUnit(@StringRes unitName: Int, @StringRes tap: Int) {
+        val button = unit.fetchSemanticsNode()
+        val forAndroid = button.asAndroidGetsIt()
+        assertEquals(text(unitName), forAndroid.stateDescription)
+        assertEquals(
+            text(tap),
+            forAndroid.actionList.single { it.id == AccessibilityNodeInfo.ACTION_CLICK }.label
+        )
+        // The name comes from the text inside, instead of the letters that it shows
+        assertNull(forAndroid.contentDescription)
+        assertEquals(
+            listOf(text(R.string.logging_weight_unit)),
+            app.onAllNodes(hasParent(hasId(button.id)), useUnmergedTree = true)
+                .fetchSemanticsNodes().map { it.asAndroidGetsIt().contentDescription }
+        )
+    }
+
+    /** Compares the unit above the weights, and each weight with the unit that its Set shows. */
+    private fun assertWeights(unit: String, vararg weights: String) {
+        this.unit.assert(hasText(unit))
+        weights.forEachIndexed { index, expected ->
+            val field = weight(index + 1).fetchSemanticsNode()
+            val shown = field.config[SemanticsProperties.EditableText].text
+            val label = text(R.string.logging_weight_of_set, index + 1)
+            val shownUnit = field.config[SemanticsProperties.Text].map { it.text } - label
+            assertEquals(expected, (listOf(shown) + shownUnit).joinToString(" "))
+        }
     }
 
     @Test
@@ -280,9 +418,9 @@ class LoggingTest {
         app.onNodeWithText("Leg Curl").assertIsDisplayed()
     }
 
-    private fun startWith(exercise: String) {
+    private fun startWith(exercise: String, unit: String = "kg") {
         tapStart()
-        create(exercise)
+        create(exercise, unit)
     }
 
     private fun tapStart() {
@@ -292,6 +430,9 @@ class LoggingTest {
 
     private fun weight(set: Int) =
         app.onNode(hasSetTextAction() and hasText(text(R.string.logging_weight_of_set, set)))
+
+    /** The one above the weights. */
+    private val unit get() = app.onNodeWithContentDescription(text(R.string.logging_weight_unit))
 
     private fun reps(set: Int) =
         app.onNode(hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, set)))
@@ -321,8 +462,9 @@ class LoggingTest {
     }
 
     /** Creates an Exercise from the search that is open. */
-    private fun create(name: String) {
+    private fun create(name: String, unit: String = "kg") {
         openCreate(name)
+        app.onNode(hasText(unit) and isSelectable()).performClick()
         app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
         waitForSheetToClose()
         waitFor(name)
