@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -88,6 +89,43 @@ class TextInputTest {
 
         field.assertTextEquals("Weight", "40")
         assertEquals(listOf("42", "40"), changes)
+    }
+
+    @Test
+    fun `follows the saved value, but not while the user types`() {
+        var saved by mutableStateOf("100")
+        val changes = mutableListOf<String>()
+        lateinit var focus: FocusManager
+        show {
+            focus = LocalFocusManager.current
+            TextInput(rememberTextInput(saved, onChange = changes::add), "Weight")
+        }
+        saved = "45"
+        field.assertTextEquals("Weight", "45")
+
+        field.requestFocus()
+        saved = "50"
+        field.assertTextEquals("Weight", "45")
+        field.performTextReplacement("7.")
+        saved = "7"
+        field.assertTextEquals("Weight", "7.")
+
+        app.runOnIdle { focus.clearFocus() }
+        field.assertTextEquals("Weight", "7")
+        assertEquals(listOf("7."), changes)
+    }
+
+    @Test
+    fun `gives a text again that was typed over a newer saved value`() {
+        var saved by mutableStateOf("100")
+        val changes = mutableListOf<String>()
+        show { TextInput(rememberTextInput(saved, onChange = changes::add), "Weight") }
+        saved = "45"
+        app.waitForIdle()
+
+        field.performTextReplacement("100")
+
+        assertEquals(listOf("100"), changes)
     }
 
     @Test

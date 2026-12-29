@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -27,7 +28,7 @@ fun TextInput(
     OutlinedTextField(
         state = text.text,
         inputTransformation = text.inputTransformation,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().onFocusChanged { text.isFocused = it.isFocused },
         label = { Text(label) },
         supportingText = error?.let { { Text(it) } },
         isError = error != null,
