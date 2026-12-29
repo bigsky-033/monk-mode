@@ -3,6 +3,9 @@ package com.bigsky033.monkmode.gymlog.ui.licenses
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -45,6 +49,62 @@ class LicensesScreenTest {
         app.onNode(hasContentDescription(back)).performClick()
 
         waitFor(isHeading() and hasText(text(R.string.tab_settings)))
+    }
+
+    @Test
+    fun `opens the license of a library, and goes back to the same place in the list`() {
+        openLicenses()
+        openProtobuf()
+        waitFor(hasText("Copyright 2008 Google Inc.  All rights reserved."))
+        scrollTo(hasText("THIS SOFTWARE IS PROVIDED", substring = true))
+
+        pressBack()
+
+        waitFor(isHeading() and hasText(text(R.string.licenses)))
+        app.onNode(hasText(protobuf)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `opens a license only once when it is tapped twice`() {
+        openLicenses()
+        scrollTo(hasText(protobuf))
+        app.onNode(hasText(protobuf)).performTouchInput { repeat(2) { click() } }
+        waitFor(isHeading() and hasText(text(R.string.license)))
+
+        pressBack()
+
+        waitFor(isHeading() and hasText(text(R.string.licenses)))
+    }
+
+    @Test
+    fun `stays on the license when Android recreates the screen`() {
+        openLicenses()
+        openProtobuf()
+
+        app.activityRule.scenario.recreate()
+
+        waitFor(isHeading() and hasText(protobuf))
+        app.onNode(hasText(text(R.string.tab_settings)) and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun `the Settings tab leads out of a license`() {
+        openLicenses()
+        openProtobuf()
+
+        app.onNode(hasText(text(R.string.tab_settings)) and isSelectable()).performClick()
+
+        waitFor(isHeading() and hasText(text(R.string.tab_settings)))
+    }
+
+    private fun openProtobuf() {
+        scrollTo(hasText(protobuf))
+        app.onNode(hasText(protobuf)).performClick()
+        waitFor(isHeading() and hasText(protobuf))
+    }
+
+    private fun pressBack() = app.runOnUiThread {
+        app.activity.onBackPressedDispatcher.onBackPressed()
     }
 
     private fun openLicenses(title: String = text(R.string.licenses)) {

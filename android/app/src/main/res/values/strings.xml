@@ -38,4 +38,5 @@
     <string name="language_english" translatable="false">English</string>
 
     <string name="licenses">Open source licenses</string>
+    <string name="license">License</string>
 </resources>

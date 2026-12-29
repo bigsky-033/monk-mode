@@ -105,7 +105,12 @@ class ScreenContrastTest {
         show(darkTheme) { MonkModeApp() }
         open(Tab.Settings)
         app.onNodeWithText(text(R.string.licenses)).performClick()
-        waitFor(hasText("androidx.activity:activity".withLineBreaks()))
+        val library = hasText("androidx.activity:activity".withLineBreaks())
+        waitFor(library)
+        assertEasyToRead()
+
+        app.onNode(library).performClick()
+        waitFor(hasText("Apache License\n", substring = true))
         assertEasyToRead()
     }
 

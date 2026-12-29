@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
+import com.bigsky033.monkmode.gymlog.ui.licenses.LicenseScreen
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
 import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
@@ -74,7 +75,15 @@ fun MonkModeApp() {
                             })
                     }
                 }
-                entry<Licenses> { LicensesScreen(onBack = { backStack.close(it) }) }
+                entry<Licenses> { licenses ->
+                    LicensesScreen(
+                        onOpen = { backStack.open(License(it), from = licenses) },
+                        onBack = { backStack.close(licenses) }
+                    )
+                }
+                entry<License> { license ->
+                    LicenseScreen(license.library, onBack = { backStack.close(license) })
+                }
             }
         )
     }
