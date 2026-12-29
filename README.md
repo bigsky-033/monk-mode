@@ -39,7 +39,13 @@ The first build takes a few minutes, because it downloads Gradle, the libraries 
 ./gradlew build
 ```
 
-This builds the app, runs all tests, and checks the code with Android Lint and the formatting rules. Tests need no phone. `./gradlew spotlessApply` fixes the formatting.
+GitHub runs the same command on every pushed branch. It builds the app and fails when:
+
+- a test fails. Tests need no phone.
+- the tests cover too little of the code. `./gradlew :koverHtmlReport` shows which lines are missing.
+- Android Lint finds a problem.
+- the formatting is off. `./gradlew spotlessApply` fixes it.
+- the app asks for a permission. It needs none.
 
 ## Where things are
 
