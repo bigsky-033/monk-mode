@@ -1,5 +1,10 @@
+import app.cash.licensee.LicenseeTask
 import app.cash.licensee.UnusedAction
 import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.io.InputStream
+import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
@@ -51,12 +56,31 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+val listLicenses = tasks.register<ListLicenses>("listLicenses") {
+    additions = layout.projectDirectory.dir("licenses")
+    apacheLicense = layout.settingsDirectory.file("../LICENSE")
+}
+
 androidComponents {
     onVariants(selector().withBuildType("release")) { release ->
         val checkPermissions = tasks.register<CheckPermissions>("checkPermissions") {
             manifest = release.artifacts.get(SingleArtifact.MERGED_MANIFEST)
         }
         tasks.named("check") { dependsOn(checkPermissions) }
+
+        val folder = layout.projectDirectory
+        val artifacts = release.runtimeConfiguration.incoming
+            .artifactView { componentFilter { it is ModuleComponentIdentifier } }
+            .artifacts.resolvedArtifacts
+        listLicenses {
+            checked = tasks.named<LicenseeTask>("licenseeAndroidRelease").flatMap { it.jsonOutput }
+            libraries = artifacts.map { all -> all.map { it.id.componentIdentifier.toString() } }
+            files = artifacts.map { all -> all.map { folder.file(it.file.path) } }
+        }
+    }
+    // Every build shows the list of the release, so that the tests check that one
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(listLicenses, ListLicenses::assets)
     }
 }
 
@@ -164,4 +188,116 @@ abstract class CheckPermissions : DefaultTask() {
             )
         }
     }
+}
+
+/**
+ * Writes `licenses.json` for the app: every library in the release build, its license, and all texts that must be
+ * passed on with it. Many licenses name the copyright holder, so the texts come from the libraries themselves.
+ */
+@CacheableTask
+abstract class ListLicenses : DefaultTask() {
+    /** The report of Licensee, which exists only for allowed licenses. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val checked: RegularFileProperty
+
+    /** For each of the [files], its library as `group:name:version`. */
+    @get:Input
+    abstract val libraries: ListProperty<String>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val files: ListProperty<RegularFile>
+
+    /** What a library should contain but does not, as `group.name.txt`. It goes above the texts of the library. */
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val additions: DirectoryProperty
+
+    /** For the many libraries that only name this license. Its text is the same for all of them. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apacheLicense: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun list() {
+        val licenses = readLicenses()
+        val filesOf = libraries.get().zip(files.get()).groupBy({ it.first }, { it.second.asFile })
+        val sorted = filesOf.toSortedMap(compareBy { it.substringBeforeLast(':') })
+        val textsOf = sorted.mapValues { (library, files) ->
+            val license = licenses[library].orEmpty().ifEmpty {
+                throw GradleException("$library is in the release build, but has no known license.")
+            }
+            val own = files.flatMap { it.inputStream().use(::textsIn) }.distinct()
+            completeTexts(library.substringBeforeLast(':'), license, own)
+        }
+        val texts = textsOf.values.flatten().distinct()
+        val content = mapOf(
+            "libraries" to textsOf.map { (library, needed) ->
+                mapOf(
+                    "name" to library.substringBeforeLast(':'),
+                    "version" to library.substringAfterLast(':'),
+                    "license" to licenses[library],
+                    "texts" to needed.map(texts::indexOf)
+                )
+            },
+            // Each text only once, because most libraries have the same
+            "texts" to texts
+        )
+        assets.file("licenses.json").get().asFile.writeText(JsonOutput.toJson(content))
+    }
+
+    /** The name of the license for each `group:name:version`. */
+    private fun readLicenses(): Map<String, String> {
+        @Suppress("UNCHECKED_CAST")
+        val report = JsonSlurper().parse(checked.get().asFile) as List<Map<String, Any>>
+        return report.associate { library ->
+            @Suppress("UNCHECKED_CAST")
+            val licenses = library["spdxLicenses"] as List<Map<String, String>>?
+            "${library["groupId"]}:${library["artifactId"]}:${library["version"]}" to
+                licenses.orEmpty().joinToString { it.getValue("name") }
+        }
+    }
+
+    private fun completeTexts(name: String, license: String, own: List<String>): List<String> {
+        val addition = additions.file("${name.replace(':', '.')}.txt").get().asFile
+        val texts = listOf(addition).filter { it.exists() }.map { it.readText().clean() } + own
+        if (license.startsWith("Apache") && texts.none { "TERMS AND CONDITIONS FOR USE" in it }) {
+            return texts + apacheLicense.get().asFile.readText().clean()
+        }
+        val namesHolder = texts.any { Regex("(?i)copyright (\\(c\\)|\\d)") in it }
+        val needsHolder = listOf("BSD", "ISC", "MIT").any(license::startsWith)
+        if (texts.isEmpty() || (needsHolder && !namesHolder)) {
+            throw GradleException(
+                "$name is under the $license, but its files lack the text of it or the\n" +
+                    "copyright holder. Copy what is missing from the project of the library to\n" +
+                    "$addition"
+            )
+        }
+        return texts
+    }
+
+    /** The files for licenses and notices, also those in a jar inside the library. */
+    private fun textsIn(library: InputStream): List<String> = ZipInputStream(library).run {
+        generateSequence { nextEntry }.flatMap { entry ->
+            val name = entry.name.substringAfterLast('/')
+            when {
+                name.endsWith(".jar") -> textsIn(this)
+                fileName.matches(name) -> listOf(readBytes().decodeToString().clean())
+                else -> emptyList()
+            }
+        }.toList()
+    }
+
+    /** Such as `LICENSE`, `LICENSE-2.0.txt` or `NOTICE.md`, but not `LicenseView.class`. */
+    private val fileName
+        get() = Regex(
+            "(?i)[-\\w]*(licen[cs]e|notice|copying|copyright|third.?party)[-\\w]*" +
+                "(\\.\\d+)?(\\.(txt|md|html))?"
+        )
+
+    private fun String.clean() = replace("\r\n", "\n").trim('\n')
 }
