@@ -18,11 +18,13 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 - What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
 - "Undo" is offered after starting a Workout from a Routine, finishing it, deleting it, or removing a Set or a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
 - Weight, speed and incline accept up to two decimals. `,` and `.` both work as the decimal point.
+- A number has up to four digits before the decimal point. Anything else cannot be typed.
+- Tapping a number selects all of it, so typing replaces it. A second tap places the cursor.
 - "Today" is the phone's local date.
 
 ## Navigation
 
-The app opens on Calendar with today selected, or with a Workout that is still running past midnight. A Workout in progress is therefore on screen at once.
+The app opens on Calendar with today selected, or with a Workout that is still running past midnight. A Workout in progress is therefore on screen at once. "Still running" means that it was changed in the last 4 hours. This is decided each time the app comes to the front, so the date never changes under the user's hands.
 
 ## Calendar tab
 
@@ -58,6 +60,7 @@ What the selected date shows:
 ### Entries and Sets
 
 - One Workout Entry is open at a time. The others are one line with progress, such as `3/5`.
+- An added Exercise opens at once. After a restart, the first entry with a Set that is not ticked is open, or the last one if there is none.
 - An open entry shows its Target, the Exercise's Fixed Note, the Routine Entry's note, and its Sets.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
 - A Set row shows its number, its values and a tick. Set Label, note and delete are behind a `⋯` menu, and appear in the row only when they exist. The menu offers Set Labels already used for that Exercise.
@@ -71,6 +74,9 @@ What the selected date shows:
 | Time | Seconds | |
 | Cardio | Minutes | Speed, incline |
 | Just done | | |
+
+- A ticked Set always has its required values. When one is emptied, the old number stays until a new one is typed, and it is back in the field when the user leaves it.
+- The Next key goes from one value to the next. The Done key on the last value ticks the Set and closes the keyboard.
 
 - Tapping the Set number marks or unmarks a Warm-up Set. Warm-up Sets show `W`, and the others are numbered from 1.
 - "Add set" copies the values, unit and Set Label of the row above. The new row is not ticked and not a Warm-up Set.
