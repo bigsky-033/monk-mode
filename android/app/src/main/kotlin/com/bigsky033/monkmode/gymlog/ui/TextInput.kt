@@ -16,14 +16,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
 /**
- * A field for one line of text. A screen reader says its [label], also when there is a text. The Done key closes the
- * keyboard, or does [onDone].
+ * A field for a text. A screen reader says its [label], also when there is a text. The Done key closes the keyboard, or
+ * does [onDone]. Only a text that [isLong] gets several lines.
  */
 @Composable
 fun TextInput(
     text: TextInputState,
     label: String,
     modifier: Modifier = Modifier,
+    isLong: Boolean = false,
     error: String? = null,
     imeAction: ImeAction = ImeAction.Done,
     onDone: (() -> Unit)? = null
@@ -36,7 +37,8 @@ fun TextInput(
         label = { Text(label) },
         supportingText = error?.let { { Text(it) } },
         isError = error != null,
-        lineLimits = TextFieldLineLimits.SingleLine,
+        lineLimits =
+            if (isLong) TextFieldLineLimits.Default else TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         onKeyboardAction = { performDefaultAction ->
             when {
