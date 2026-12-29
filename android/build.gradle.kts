@@ -39,6 +39,7 @@ kover {
                     "TextInput",
                     "Choice",
                     "ExerciseList",
+                    "LoggingView",
                     "MonkModeApp",
                     "Theme"
                 ).forEach {

@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -34,9 +35,12 @@ class CalendarViewModelTest {
     private val clock = TestClock()
     private val writes = WriteQueue()
     private val workouts = WorkoutStore(database, writes, clock)
+    private val catalog = CatalogStore(database, writes)
 
     // Lazy, because the main thread is only there when the test runs
-    private val viewModel by lazy { CalendarViewModel(workouts, clock) }
+    private val viewModel by lazy {
+        CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+    }
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val tuesday = monday.plusDays(1)
@@ -52,7 +56,7 @@ class CalendarViewModelTest {
 
         viewModel.startEmpty()
 
-        viewModel.state.first { it == CalendarState.Logging(monday) }
+        viewModel.state.first { it is CalendarState.Logging && it.date == monday }
         assertEquals(Workout(monday), workouts.observe(monday).first())
     }
 
@@ -65,14 +69,14 @@ class CalendarViewModelTest {
         clock.time = tuesday.atTime(0, 1)
         viewModel.startEmpty()
 
-        viewModel.state.first { it == CalendarState.Logging(tuesday) }
+        viewModel.state.first { it is CalendarState.Logging && it.date == tuesday }
         assertNull(workouts.observe(monday).first())
     }
 
     @Test
     fun `starting never replaces a Workout that is there already`() = onMain {
         val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
-        CatalogStore(database, writes).save(plank)
+        catalog.save(plank)
         clock.time = monday.atTime(18, 0)
         viewModel.comeToFront()
         viewModel.state.first { it == CalendarState.NoWorkout(monday) }
@@ -82,7 +86,7 @@ class CalendarViewModelTest {
         // The screen does not know of it yet
         viewModel.startEmpty()
 
-        viewModel.state.first { it == CalendarState.Logging(monday) }
+        viewModel.state.first { it is CalendarState.Logging && it.date == monday }
         writes.run { }
         assertEquals(workout, workouts.observe(monday).first())
     }
@@ -94,11 +98,11 @@ class CalendarViewModelTest {
             viewModel.comeToFront()
             viewModel.state.first { it == CalendarState.NoWorkout(monday) }
             viewModel.startEmpty()
-            viewModel.state.first { it == CalendarState.Logging(monday) }
+            viewModel.state.first { it is CalendarState.Logging && it.date == monday }
 
             clock.time = tuesday.atTime(0, 30)
             viewModel.comeToFront().join()
-            assertEquals(CalendarState.Logging(monday), viewModel.state.value)
+            assertEquals(monday, (viewModel.state.value as CalendarState.Logging).date)
 
             clock.time = tuesday.atTime(8, 0)
             viewModel.comeToFront()

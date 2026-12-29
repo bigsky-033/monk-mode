@@ -18,6 +18,8 @@
 
     <string name="calendar_start_empty">Start empty</string>
     <string name="logging_add_exercise">Add exercise</string>
+    <string name="logging_add_exercise_button">+ Add exercise</string>
+    <string name="logging_progress">Sets done: %1$d of %2$d</string>
 
     <string name="exercises_search">Search by name</string>
     <string name="exercises_empty">No exercises yet. Type a name to create the first one.</string>

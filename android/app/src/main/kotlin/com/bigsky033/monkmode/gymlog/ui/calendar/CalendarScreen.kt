@@ -37,7 +37,10 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
                 )
             }
 
-            is CalendarState.Logging -> ScreenTitle(dateText(shown.date))
+            is CalendarState.Logging -> {
+                ScreenTitle(dateText(shown.date))
+                LoggingView(shown, viewModel)
+            }
         }
     }
 }

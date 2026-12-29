@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -53,8 +55,14 @@ class CalendarDateTest {
     }
 
     private fun assertShows(date: String) {
-        val workouts = WorkoutStore(inMemoryDatabase(), WriteQueue(), clock)
-        val viewModel = CalendarViewModel(workouts, clock)
+        val database = inMemoryDatabase()
+        val writes = WriteQueue()
+        val viewModel = CalendarViewModel(
+            SavedStateHandle(),
+            WorkoutStore(database, writes, clock),
+            CatalogStore(database, writes),
+            clock
+        )
         app.runOnUiThread { app.activity.setContent { CalendarScreen(viewModel) } }
         waitFor(date)
     }

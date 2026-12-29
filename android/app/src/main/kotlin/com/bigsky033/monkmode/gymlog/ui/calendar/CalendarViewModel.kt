@@ -1,9 +1,14 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.add
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -13,9 +18,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -25,24 +30,48 @@ sealed interface CalendarState {
 
     data class NoWorkout(val date: LocalDate) : CalendarState
 
-    data class Logging(val date: LocalDate) : CalendarState
+    data class Logging(
+        val date: LocalDate,
+        val entries: List<EntryState>,
+        /** Whether the user is choosing an Exercise to add. */
+        val isAdding: Boolean
+    ) : CalendarState
 }
+
+data class EntryState(val entry: WorkoutEntry, val exercise: Exercise)
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
+    saved: SavedStateHandle,
     private val workouts: WorkoutStore,
+    catalog: CatalogStore,
     private val clock: Clock
 ) : ViewModel() {
+    private val isAdding = saved.getMutableStateFlow("adding", false)
+
     private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CalendarState> = shown.filterNotNull()
-        .flatMapLatest { shown -> shown.workout.map { stateOf(shown.date, it) } }
+        .flatMapLatest { shown ->
+            combine(shown.workout, catalog.observeAll(), isAdding) { workout, exercises, isAdding ->
+                if (workout == null) {
+                    CalendarState.NoWorkout(shown.date)
+                } else {
+                    CalendarState.Logging(shown.date, entries(workout, exercises), isAdding)
+                }
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
 
-    private fun stateOf(date: LocalDate, workout: Workout?) =
-        if (workout == null) CalendarState.NoWorkout(date) else CalendarState.Logging(date)
+    private fun entries(workout: Workout, exercises: List<Exercise>): List<EntryState> {
+        val byId = exercises.associateBy { it.id }
+        // A new Exercise can be in the Workout a moment before the catalog has brought it
+        return workout.entries.mapNotNull { entry ->
+            byId[entry.exerciseId]?.let { EntryState(entry, it) }
+        }
+    }
 
     /** Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. */
     fun comeToFront() = viewModelScope.launch { show(workouts.currentDate()) }
@@ -60,12 +89,30 @@ class CalendarViewModel @Inject constructor(
 
     private var starting: Job? = null
 
-    /** Starts a Workout today, also when midnight has passed since the date was chosen. */
+    /**
+     * Starts a Workout today, also when midnight has passed since the date was chosen, and then lets the user choose
+     * the first Exercise.
+     */
     fun startEmpty() {
         if (starting?.isActive == true) return
         starting = viewModelScope.launch {
             val today = LocalDate.now(clock)
-            workouts.edit(today) { it ?: Workout(today) }.onSuccess { show(today) }
+            workouts.edit(today) { it ?: Workout(today) }.onSuccess {
+                show(today)
+                startAdding()
+            }
         }
+    }
+
+    fun startAdding() {
+        isAdding.value = true
+    }
+
+    fun stopAdding() {
+        isAdding.value = false
+    }
+
+    fun add(exercise: Exercise) {
+        shown.value?.change { it.add(exercise) }
     }
 }
