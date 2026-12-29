@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
@@ -8,12 +9,15 @@ import com.bigsky033.monkmode.gymlog.domain.newExercise
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 class CatalogStoreTest {
     private val database = inMemoryDatabase()
-    private val catalog = CatalogStore(database, WriteQueue())
+    private val writes = WriteQueue()
+    private val catalog = CatalogStore(database, writes)
 
     @AfterTest
     fun close() = database.close()
@@ -52,4 +56,15 @@ class CatalogStoreTest {
             assertEquals(SaveResult.NameTaken(legPress), result)
             assertEquals(listOf(legPress), catalog.observeAll().first())
         }
+
+    @Test
+    fun `cannot save inside the transaction of another write`() = runTest(timeout = 5.seconds) {
+        val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+
+        assertFailsWith<IllegalStateException> {
+            writes.run { database.withWriteTransaction { catalog.save(plank) } }
+        }
+
+        assertEquals(emptyList(), catalog.observeAll().first())
+    }
 }

@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -55,4 +56,14 @@ class WriteQueueTest {
 
         assertEquals("saved", writes.run { "saved" })
     }
+
+    @Test
+    fun `a write inside another write fails instead of waiting forever`() =
+        runTest(timeout = 5.seconds) {
+            val failure = assertFailsWith<IllegalStateException> {
+                writes.run { writes.run { "never saved" } }
+            }
+
+            assertEquals("A write cannot start another write", failure.message)
+        }
 }
