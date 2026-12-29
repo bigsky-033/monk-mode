@@ -1,9 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui
 
 import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import androidx.activity.compose.setContent
 import androidx.compose.ui.focus.FocusManager
@@ -125,19 +122,9 @@ class KeyboardConnectionTest {
         app.waitForIdle()
         heard.clear()
         field.requestFocus()
-        app.runOnIdle { keyboardConnection().type() }
+        app.runOnIdle { app.activity.connectKeyboard().type() }
         app.waitForIdle()
         return heard.toList()
-    }
-
-    private fun keyboardConnection(): InputConnection =
-        app.activity.window.decorView.andItsChildren()
-            .firstNotNullOf { it.onCreateInputConnection(EditorInfo()) }
-
-    private fun View.andItsChildren(): Sequence<View> = sequence {
-        yield(this@andItsChildren)
-        val group = this@andItsChildren as? ViewGroup ?: return@sequence
-        for (i in 0 until group.childCount) yieldAll(group.getChildAt(i).andItsChildren())
     }
 
     private fun InputConnection.press(key: Int) {

@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
@@ -27,10 +30,12 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.connectKeyboard
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import com.bigsky033.monkmode.gymlog.ui.exercises.label
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -126,6 +131,29 @@ class LogEveryTypeTest {
         tick.assertIsOn()
         field(incline).assertIsNotFocused()
         assertFields(speed to "6.5", minutes to "12.5", incline to "0")
+    }
+
+    @Test
+    fun `the keyboard has a decimal point only for a value with decimals`() {
+        startWith("Bench press", ExerciseType.WeightAndReps)
+        assertTrue(hasDecimalPoint(R.string.logging_weight_of_set))
+        assertFalse(hasDecimalPoint(R.string.logging_reps_of_set))
+
+        add("Elliptical", ExerciseType.Cardio)
+        listOf(speed, minutes, incline).forEach { assertTrue(hasDecimalPoint(it), text(it, 1)) }
+
+        add("Wall sit", ExerciseType.Time)
+        assertFalse(hasDecimalPoint(R.string.logging_seconds_of_set))
+    }
+
+    private fun hasDecimalPoint(@StringRes label: Int): Boolean {
+        // Android does this when the sheet before it closes. Without it, a field asks for no keyboard.
+        app.runOnIdle { activity.windowFocusChanged(true) }
+        field(label).requestFocus()
+        val info = EditorInfo()
+        app.runOnIdle { activity.get().connectKeyboard(info) }
+        assertEquals(InputType.TYPE_CLASS_NUMBER, info.inputType and InputType.TYPE_MASK_CLASS)
+        return info.inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
     }
 
     @Test
