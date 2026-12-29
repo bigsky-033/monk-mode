@@ -1,5 +1,8 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteException
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -15,6 +18,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
@@ -154,6 +158,22 @@ class WorkoutStoreTest {
 
         clock.time = tuesday.atTime(5, 1)
         assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `an Exercise in a Workout cannot be deleted`() = runTest {
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+        val saved = workouts.observe(monday).first()
+
+        assertFailsWith<SQLiteException> { deleteExercise(legPress.id) }
+        deleteExercise(legCurl.id)
+
+        assertEquals(saved, workouts.observe(monday).first())
+        assertEquals(1, saved?.entries?.size)
+    }
+
+    private suspend fun deleteExercise(id: String) = database.useWriterConnection {
+        it.executeSQL("DELETE FROM exercise WHERE id = '$id'")
     }
 
     @Test
