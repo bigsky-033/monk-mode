@@ -2,15 +2,15 @@ package com.bigsky033.monkmode.gymlog.domain
 
 /** What a search in the catalog leads to. */
 data class ExerciseSearch(
-    /** In alphabetical order, after the recently used ones. */
+    /** The one with exactly the typed name, then the recently used ones, then the others in alphabetical order. */
     val found: List<Exercise>,
     /** The name to offer for a new Exercise. Null when nothing was typed or an Exercise already has this name. */
     val newName: String?
 )
 
 /**
- * Finds the Exercises with [text] in their name. Without a text, it finds all. The ones with an ID in [recentIds] come
- * first, in that order.
+ * Finds the Exercises with [text] in their name. Without a text, it finds all. [recentIds] are the IDs of the recently
+ * used ones, with the latest first.
  */
 fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): ExerciseSearch {
     val typed = nameKey(text)
@@ -19,6 +19,7 @@ fun List<Exercise>.search(text: String, recentIds: List<String> = emptyList()): 
         .filter { (key) -> typed in key }
         .sortedWith(
             compareBy(
+                { (key) -> key != typed },
                 { (_, exercise) -> places[exercise.id] ?: places.size },
                 { (key) -> key }
             )

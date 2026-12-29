@@ -54,6 +54,18 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `an Exercise with exactly the typed name comes first, also before recently used ones`() {
+        val catalog = catalogOf("Hack Squat", "Squat", "Air Squat")
+        val recentIds = listOf(catalog.first().id)
+
+        assertEquals(listOf("Squat", "Air Squat", "Hack Squat"), catalog.search("squat").names)
+        assertEquals(
+            listOf("Squat", "Hack Squat", "Air Squat"),
+            catalog.search("squat", recentIds).names
+        )
+    }
+
+    @Test
     fun `offers the typed name when no Exercise has exactly this name`() {
         val catalog = catalogOf("Leg Press Machine")
 
