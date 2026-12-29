@@ -12,11 +12,19 @@ import com.bigsky033.monkmode.app.theme.MonkModeTheme
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dark icons in the system bars, also on a phone in dark mode, because the theme is light
-        val lightBars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
+        show(darkTheme = false)
+    }
+
+    /** The icons in the system bars follow the theme of the app, and not the one of the phone. */
+    private fun show(darkTheme: Boolean) {
+        val bars = if (darkTheme) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
-            MonkModeTheme {
+            MonkModeTheme(darkTheme) {
                 MonkModeApp()
             }
         }
