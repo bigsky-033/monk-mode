@@ -21,7 +21,7 @@ object SettingsModule {
     @Singleton
     fun settingsFile(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create(
-            // The app must still open when the file is damaged. Then the settings start again.
+            // When the file is damaged, the settings start again
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             produceFile = { context.preferencesDataStoreFile("settings") }
         )

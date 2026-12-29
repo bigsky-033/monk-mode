@@ -5,11 +5,19 @@ import androidx.core.os.LocaleListCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /** The name is stored as text, so renaming one in the code loses the user's choice. */
 enum class Theme { Light, Dark, SameAsPhone }
@@ -18,16 +26,30 @@ enum class Theme { Light, Dark, SameAsPhone }
 enum class Language(val tag: String) { SameAsPhone(""), Korean("ko"), English("en") }
 
 /** What the user chose on the Settings tab. None of it is part of a Backup. */
+@Singleton
 class SettingsStore @Inject constructor(
     private val file: DataStore<Preferences>,
     private val writes: WriteQueue
 ) {
-    val theme: Flow<Theme> = file.data
+    private val saves = MutableStateFlow(0)
+
+    /**
+     * Empty when the file cannot be read, because the app must open all the same. That ends the flow of
+     * the file, so each save starts a new one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val content: Flow<Preferences> = saves.flatMapLatest {
+        file.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+    }
+
+    val theme: Flow<Theme> = content
         .map { saved -> Theme.entries.find { it.name == saved[themeKey] } ?: Theme.Light }
         .distinctUntilChanged()
 
-    suspend fun saveTheme(theme: Theme): Result<Unit> =
-        writes.run<Unit> { file.edit { it[themeKey] = theme.name } }
+    suspend fun saveTheme(theme: Theme): Result<Unit> = writes.run {
+        file.edit { it[themeKey] = theme.name }
+        saves.update { it + 1 }
+    }
 
     /**
      * Not in the file. Android 13 and newer keep it together with the one in the phone's own settings,
