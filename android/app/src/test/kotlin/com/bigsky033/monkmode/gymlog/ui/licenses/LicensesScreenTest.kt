@@ -15,13 +15,17 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.data.LibraryList
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,8 +48,14 @@ class LicensesScreenTest {
 
     private fun assertList(title: String, back: String) {
         openLicenses(title)
-        scrollTo(hasText(protobuf))
-        app.onNode(hasText(protobuf)).assertExists()
+        val libraries = runBlocking { LibraryList(app.activity).read() }
+        assertTrue(libraries.size > 1)
+        libraries.forEachIndexed { index, library ->
+            app.onNode(hasScrollToNodeAction()).performScrollToIndex(index)
+            val name = hasText(library.name.withLineBreaks())
+            app.onNode(name and hasText("${library.version} · ${library.license}"))
+                .assertIsDisplayed()
+        }
 
         app.onNode(hasContentDescription(back)).performClick()
 
