@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
@@ -19,15 +20,19 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.sqlite.execSQL
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
 import org.junit.Rule
@@ -136,6 +141,34 @@ class ExerciseScreenTest {
     }
 
     @Test
+    fun `a Fixed Note that could not be saved is saved when the user leaves the app`() {
+        openPageOf("Leg Press")
+        changeDatabase(
+            "CREATE TRIGGER refuse BEFORE UPDATE ON exercise " +
+                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+        )
+        app.onNode(field(R.string.exercise_fixed_note)).performScrollTo()
+        type(R.string.exercise_fixed_note, "seat 4")
+        tap(hasText(text(R.string.ok)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.not_saved)), WAIT_LIMIT)
+        app.onNode(field(R.string.exercise_fixed_note)).assert(hasText("seat 4"))
+
+        changeDatabase("DROP TRIGGER refuse")
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+
+        app.waitUntil(WAIT_LIMIT) {
+            app.activity.openDatabaseOfApp().use { database ->
+                database.prepare("SELECT fixed_note FROM exercise").use {
+                    it.step() && it.getText(0) == "seat 4"
+                }
+            }
+        }
+    }
+
+    private fun changeDatabase(sql: String) =
+        app.activity.openDatabaseOfApp().use { it.execSQL(sql) }
+
+    @Test
     fun `a tap right after the keyboard has closed changes nothing`() {
         openPageOf("Leg Press")
         val add = hasText("+ " + text(R.string.exercise_add_alias))
@@ -180,9 +213,9 @@ class ExerciseScreenTest {
 
     private val renameButton get() = hasContentDescription(text(R.string.exercise_rename))
 
-    private val isDialogRoot =
-        SemanticsMatcher("is the root of the sheet") { it.isRoot } and
-            hasAnyDescendant(hasSetTextAction())
+    private val isDialogRoot
+        get() = SemanticsMatcher("is the root of the sheet") { it.isRoot } and
+            hasAnyDescendant(hasContentDescription(text(R.string.close)))
 
     private fun field(@StringRes label: Int) = hasSetTextAction() and hasText(text(label))
 

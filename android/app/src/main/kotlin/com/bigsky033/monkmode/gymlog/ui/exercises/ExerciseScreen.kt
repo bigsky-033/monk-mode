@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -41,9 +42,11 @@ import com.bigsky033.monkmode.gymlog.domain.hasTag
 import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
+import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /** The page of one Exercise. It closes when there is no such Exercise any more. */
 @Composable
@@ -57,6 +60,7 @@ fun ExerciseScreen(
     val shown = state as? ExerciseState.Shown
     var typing by rememberSaveable { mutableStateOf<ExerciseText?>(null) }
 
+    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.leave() } }
     if (state == ExerciseState.Deleted) LaunchedEffect(Unit) { onBack() }
     Column {
         ScreenTitle(shown?.exercise?.name.orEmpty(), onBack) {
@@ -128,6 +132,11 @@ private fun Page(
                 onSelect = viewModel::changeUnit
             )
         }
+        TextInput(
+            text = rememberTextInput(state.fixedNote, onChange = viewModel::changeFixedNote),
+            label = stringResource(R.string.exercise_fixed_note),
+            isLong = true
+        )
     }
 }
 

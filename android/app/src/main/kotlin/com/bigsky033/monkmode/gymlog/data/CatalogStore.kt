@@ -53,6 +53,7 @@ class CatalogStore @Inject constructor(
         database.withWriteTransaction {
             val before = checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
             val after = change(before).also { require(it.id == id) }
+            if (after == before) return@withWriteTransaction SaveResult.Saved
             if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its types are fixed" }
             unlessNameTaken(after) {
                 // Not deleted and inserted again, because the Workouts refer to it

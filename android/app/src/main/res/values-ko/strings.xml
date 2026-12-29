@@ -58,6 +58,7 @@
     <string name="exercise_record_weight">무게도 기록할까요?</string>
     <string name="exercise_record_weight_text">지금까지 기록한 세트는 무게 없이 그대로 남습니다. 바꾼 뒤에는 횟수만 기록하는 방식으로 되돌릴 수 없습니다.</string>
     <string name="exercise_change">바꾸기</string>
+    <string name="exercise_fixed_note">고정 메모</string>
 
     <string name="settings_language">언어</string>
     <string name="settings_theme">테마</string>

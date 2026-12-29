@@ -16,6 +16,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,6 +31,8 @@ sealed interface ExerciseState {
         val exercise: Exercise,
         /** The Tags to choose from. */
         val tags: List<String>,
+        /** What the user has typed, also when it could not be saved. */
+        val fixedNote: String,
         val isUsed: Boolean
     ) : ExerciseState {
         /** The Exercise Types to choose from. Empty when the type is fixed. */
@@ -52,15 +55,22 @@ class ExerciseViewModel @AssistedInject constructor(
     private val saved: SavedStateHandle,
     private val catalog: CatalogStore
 ) : ViewModel() {
+    /** Null until the user changes it. After that, it is the newest one, because nothing else changes it meanwhile. */
+    private val typedNote = saved.getMutableStateFlow<String?>("fixedNote", null)
+
     /** A Tag stays here when no Exercise has it any more. So one that was taken away by mistake can be tapped again. */
     private var tags = emptyList<String>()
 
     val state: StateFlow<ExerciseState> =
-        combine(catalog.observeAll(), catalog.observeIsUsed(id)) { exercises, isUsed ->
+        combine(
+            catalog.observeAll(),
+            catalog.observeIsUsed(id),
+            typedNote
+        ) { exercises, isUsed, note ->
             tags = (tags + exercises.flatMap { it.tags }).sortedTags()
-            exercises.find { it.id == id }
-                ?.let { ExerciseState.Shown(it, tags, isUsed) }
-                ?: ExerciseState.Deleted
+            exercises.find { it.id == id }?.let {
+                ExerciseState.Shown(it, tags, note ?: it.fixedNote, isUsed)
+            } ?: ExerciseState.Deleted
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseState.Loading)
 
     fun removeAlias(alias: String) = edit { it.copy(aliases = it.aliases - alias) }
@@ -84,8 +94,21 @@ class ExerciseViewModel @AssistedInject constructor(
         edit { it.changeDefaultUnit(unit) }
     }
 
+    /** Saves every change of the text at once. */
+    fun changeFixedNote(text: String) {
+        typedNote.value = text
+        edit { it.copy(fixedNote = text) }
+    }
+
+    /** The last chance to save a text that could not be saved before. */
+    fun leave() {
+        val text = typedNote.value
+        if (text != null && state.value is ExerciseState.Shown) edit { it.copy(fixedNote = text) }
+    }
+
     private fun edit(change: (Exercise) -> Exercise) {
-        viewModelScope.launch { catalog.edit(id, change) }
+        // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { catalog.edit(id, change) }
     }
 
     @AssistedFactory

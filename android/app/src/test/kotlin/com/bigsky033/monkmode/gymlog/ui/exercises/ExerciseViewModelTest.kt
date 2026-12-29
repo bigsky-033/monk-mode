@@ -1,6 +1,9 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -21,9 +24,12 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
@@ -39,10 +45,17 @@ class ExerciseViewModelTest {
     private val savedState = SavedStateHandle()
     private val viewModel by lazy { page() }
 
-    private fun page() = ExerciseViewModel(legPress.id, savedState, catalog)
+    private val pages = mutableListOf<ExerciseViewModel>()
 
+    private fun page() = ExerciseViewModel(legPress.id, savedState, catalog).also { pages += it }
+
+    /** Ends everything that still uses the database first. Otherwise it fails later, in another test. */
     @AfterTest
-    fun close() = database.close()
+    fun close() = runBlocking {
+        pages.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        writes.run { }
+        database.close()
+    }
 
     @Test
     fun `shows the Exercise, and notices when it is gone`() = runTest {
@@ -144,6 +157,49 @@ class ExerciseViewModelTest {
 
         val part = Part(ExerciseType.WeightAndReps, WeightUnit.Lb)
         assertEquals(emptyList(), shown { it.exercise.parts == listOf(part) }.types)
+    }
+
+    @Test
+    fun `saves each change of the Fixed Note at once`() = runTest {
+        catalog.save(legPress)
+
+        listOf("안", "안장", "안장 4", "안장 4칸").forEach { text ->
+            viewModel.changeFixedNote(text)
+            writes.run { }
+            assertEquals(text, saved().fixedNote)
+        }
+        viewModel.changeFixedNote("")
+        writes.run { }
+        assertEquals("", saved().fixedNote)
+    }
+
+    @Test
+    fun `keeps a Fixed Note that could not be saved, and saves it when the user leaves`() =
+        runTest {
+            catalog.save(legPress.copy(fixedNote = "안장 3칸"))
+            shown { it.fixedNote == "안장 3칸" }
+            execute(
+                "CREATE TRIGGER refuse BEFORE UPDATE ON exercise " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+
+            viewModel.changeFixedNote("안장 4칸")
+            writes.failure.first { it != null }
+            assertEquals("안장 3칸", saved().fixedNote)
+            shown { it.fixedNote == "안장 4칸" }
+            // Also after Android has ended the app
+            val restored = page().state.filterIsInstance<ExerciseState.Shown>().first()
+            assertEquals("안장 4칸", restored.fixedNote)
+
+            execute("DROP TRIGGER refuse")
+            viewModel.leave()
+            writes.run { }
+            assertEquals("안장 4칸", saved().fixedNote)
+        }
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
     }
 
     private suspend fun use(exercise: Exercise) {

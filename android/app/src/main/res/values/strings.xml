@@ -63,6 +63,7 @@
     <string name="exercise_record_weight">Record the weight too?</string>
     <string name="exercise_record_weight_text">The sets so far stay as they are, without a weight. You cannot change back to reps only.</string>
     <string name="exercise_change">Change</string>
+    <string name="exercise_fixed_note">Fixed note</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>
