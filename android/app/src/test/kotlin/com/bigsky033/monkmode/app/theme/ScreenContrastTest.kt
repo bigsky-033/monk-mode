@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -17,12 +18,15 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
@@ -81,6 +85,14 @@ class ScreenContrastTest {
     @Test
     fun `creating an Exercise is easy to read in the dark theme`() =
         assertCreating(darkTheme = true)
+
+    @Test
+    fun `the page of an Exercise is easy to read in the light theme`() =
+        assertExercise(darkTheme = false)
+
+    @Test
+    fun `the page of an Exercise is easy to read in the dark theme`() =
+        assertExercise(darkTheme = true)
 
     @Test
     fun `logging a Workout is easy to read in the light theme`() = assertLogging(darkTheme = false)
@@ -145,6 +157,44 @@ class ScreenContrastTest {
         assertEasyToRead()
     }
 
+    private fun assertExercise(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        open(Tab.Exercises)
+        app.onNode(hasSetTextAction()).performTextReplacement("Plank")
+        tap(hasText(text(R.string.exercises_create, "Plank")))
+        tap(hasText(text(R.string.create_exercise_create)))
+        tap(hasText("Plank") and hasText(text(R.string.exercise_type_weight_and_reps)))
+        openSheet(R.string.exercise_add_alias)
+        assertEasyToRead()
+        addText(R.string.exercise_alias, "플랭크")
+        openSheet(R.string.exercise_new_tag)
+        addText(R.string.exercise_tag, "맨몸")
+        // A Tag that is on, and one that is off
+        waitFor(hasText("맨몸") and isSelected())
+        assertEasyToRead()
+        app.onNodeWithText("맨몸").performScrollTo().performClick()
+        waitFor(hasText("맨몸") and isNotSelected())
+        assertEasyToRead()
+
+        app.onNodeWithText(text(R.string.exercise_delete)).performScrollTo().performClick()
+        waitFor(hasText(text(R.string.exercise_delete_question, "Plank")))
+        assertEasyToRead()
+    }
+
+    private fun openSheet(@StringRes button: Int) {
+        waitFor(hasText("+ " + text(button)))
+        // Not with a touch. Its ripple never ends here, and it would be measured as the background.
+        app.onNodeWithText("+ " + text(button)).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasText(text(R.string.exercise_add)))
+    }
+
+    private fun addText(@StringRes label: Int, text: String) {
+        val field = hasSetTextAction() and hasText(text(label))
+        app.onNode(field).performTextReplacement(text)
+        tap(hasText(text(R.string.exercise_add)))
+        app.waitUntilDoesNotExist(field, WAIT_LIMIT)
+    }
+
     private fun assertLogging(darkTheme: Boolean) {
         val addExercise = hasText(text(R.string.logging_add_exercise))
         val create = hasText(text(R.string.exercises_create, "Plank"))
@@ -203,7 +253,11 @@ class ScreenContrastTest {
         val sameNode = SemanticsMatcher("is “${node.shownText()}”") { it.id == node.id }
         val text = app.onNode(sameNode, useUnmergedTree = true)
         val now = text.fetchSemanticsNode()
-        if (now.boundsInRoot.size != now.size.toSize()) text.performScrollTo()
+        if (now.boundsInRoot.size != now.size.toSize()) {
+            text.performScrollTo()
+            // A field with several lines has scrolled only its own text, and not the screen
+            if (text.fetchSemanticsNode().boundsInRoot.isEmpty) text.onParent().performScrollTo()
+        }
         return text
     }
 
