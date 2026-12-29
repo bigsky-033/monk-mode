@@ -38,6 +38,22 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun `recently used Exercises come first, and the others follow alphabetically`() {
+        val catalog = catalogOf("Bench Press", "Plank", "Leg Press", "Leg Curl", "Shoulder Press")
+        val recentIds = listOf("Shoulder Press", "Plank", "Leg Press")
+            .map { name -> catalog.single { it.name == name }.id }
+
+        assertEquals(
+            listOf("Shoulder Press", "Plank", "Leg Press", "Bench Press", "Leg Curl"),
+            catalog.search("", recentIds).names
+        )
+        assertEquals(
+            listOf("Shoulder Press", "Leg Press", "Bench Press"),
+            catalog.search("press", recentIds).names
+        )
+    }
+
+    @Test
     fun `offers the typed name when no Exercise has exactly this name`() {
         val catalog = catalogOf("Leg Press Machine")
 
