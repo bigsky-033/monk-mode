@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import com.bigsky033.monkmode.gymlog.domain.Workout
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
@@ -28,6 +29,12 @@ class WriteQueue @Inject constructor() {
 
     /** Why the last write failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
+
+    /**
+     * The Workout on screen, as long as it is not saved. After a failed write, that can take a while. [WorkoutStore]
+     * keeps it here for [CatalogStore]: its Exercises are used, but the database does not know that.
+     */
+    internal val unsavedWorkout = MutableStateFlow<Workout?>(null)
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: Throwable) {

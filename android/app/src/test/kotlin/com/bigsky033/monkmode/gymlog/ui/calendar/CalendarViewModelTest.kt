@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
@@ -265,6 +266,19 @@ class CalendarViewModelTest {
         saveAgain()
         viewModel.comeToFront().join()
         assertEquals(8, savedValues()?.reps)
+    }
+
+    @Test
+    fun `an Exercise is used as long as the entry on screen waits to be saved`() = logging {
+        refuseToSave()
+        viewModel.add(legPress)
+        writes.failure.first { it != null }
+        assertTrue(catalog.observeIsUsed(legPress.id).first())
+        assertFalse(catalog.observeIsUsed(legCurl.id).first())
+
+        // Nobody can save it any more when the screen has ended
+        ViewModelStore().apply { put("calendar", viewModel) }.clear()
+        assertFalse(catalog.observeIsUsed(legPress.id).first())
     }
 
     private suspend fun refuseToSave() = execute(

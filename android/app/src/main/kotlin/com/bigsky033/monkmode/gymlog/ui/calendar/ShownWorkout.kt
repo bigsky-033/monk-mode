@@ -40,6 +40,7 @@ class ShownWorkout(
         if (after != before) {
             mutableWorkout.value = after
             lastChange++
+            tellIfUnsaved()
         }
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         scope.launch(start = CoroutineStart.UNDISPATCHED) { save() }
@@ -52,9 +53,13 @@ class ShownWorkout(
             val number = lastChange
             val shown = workout.value
             workouts.edit(date) { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
+            tellIfUnsaved()
         }
         return lastSaved == lastChange
     }
+
+    private fun tellIfUnsaved() =
+        workouts.setUnsaved(workout.value.takeIf { lastSaved < lastChange })
 
     /** Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. */
     suspend fun load() {

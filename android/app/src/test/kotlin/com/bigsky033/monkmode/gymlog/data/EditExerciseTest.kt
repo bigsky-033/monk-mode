@@ -16,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -220,6 +221,22 @@ class EditExerciseTest {
         assertEquals(before, workout())
 
         workouts.edit(monday) { null }
+        assertEquals(Result.success(true), catalog.delete(squat.id))
+    }
+
+    @Test
+    fun `a Workout that is not saved yet counts too, for deleting and for the type`() = runTest {
+        catalog.save(squat)
+        workouts.setUnsaved(Workout(monday).add(squat))
+
+        assertEquals(Result.success(false), catalog.delete(squat.id))
+        val asTime = catalog.edit(squat.id) { it.changeType(ExerciseType.Time, WeightUnit.Kg) }
+        assertTrue(asTime.isFailure)
+        assertEquals(listOf(squat), exercises())
+        assertTrue(catalog.observeIsUsed(squat.id).first())
+
+        workouts.setUnsaved(null)
+        assertFalse(catalog.observeIsUsed(squat.id).first())
         assertEquals(Result.success(true), catalog.delete(squat.id))
     }
 

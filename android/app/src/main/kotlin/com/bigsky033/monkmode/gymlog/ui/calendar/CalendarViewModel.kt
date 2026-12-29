@@ -103,6 +103,9 @@ class CalendarViewModel @Inject constructor(
     /** The last chance to save what could not be saved before. */
     fun leave() = saveAgain()
 
+    /** What is still not saved is lost now. So it must not hold on to its Exercises any more. */
+    override fun onCleared() = workouts.setUnsaved(null)
+
     /** Does something only after a failed write. Every change does the same by itself. */
     private fun saveAgain() {
         // Undispatched, so that it is in the queue before the app does anything else
