@@ -32,9 +32,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.app.MainActivity
 import kotlin.test.Test
@@ -209,7 +206,7 @@ class TextInputTest {
         show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
 
         field.performClick()
-        setKeyboard(isOpen = true)
+        app.setKeyboard(isOpen = true)
         tapAtTheEnd()
         field.performTextInput("5")
 
@@ -221,10 +218,10 @@ class TextInputTest {
         val changes = mutableListOf<String>()
         show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
         field.performClick()
-        setKeyboard(isOpen = true)
+        app.setKeyboard(isOpen = true)
         field.performTextInput("9")
 
-        setKeyboard(isOpen = false)
+        app.setKeyboard(isOpen = false)
         tapAtTheEnd()
         field.performTextInput("10")
 
@@ -244,17 +241,6 @@ class TextInputTest {
         field.performTextInput("10")
 
         assertEquals(listOf("9", "10"), changes)
-    }
-
-    private fun setKeyboard(isOpen: Boolean) {
-        val height = if (isOpen) 300 else 0
-        val insets = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, height))
-            .setVisible(WindowInsetsCompat.Type.ime(), isOpen)
-            .build()
-        app.runOnIdle {
-            ViewCompat.dispatchApplyWindowInsets(app.activity.window.decorView, insets)
-        }
     }
 
     private fun tapAtTheEnd() {

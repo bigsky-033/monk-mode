@@ -3,12 +3,7 @@ package com.bigsky033.monkmode.gymlog.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imeAnimationSource
-import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -156,14 +151,4 @@ private fun LoseFocusWithKeyboard() {
         wasOpen = isOpen
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { focus.clearFocus() }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun isKeyboardOpen(): Boolean {
-    val density = LocalDensity.current
-    // While it moves out, it is still visible, but the user can tap the number again already
-    val isClosing = WindowInsets.imeAnimationSource.getBottom(density) > 0 &&
-        WindowInsets.imeAnimationTarget.getBottom(density) == 0
-    return WindowInsets.isImeVisible && !isClosing
 }

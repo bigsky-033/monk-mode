@@ -38,6 +38,7 @@ kover {
                     "Dialog",
                     "TextInput",
                     "NumberInput",
+                    "Keyboard",
                     "Choice",
                     "ExerciseList",
                     "LoggingView",
