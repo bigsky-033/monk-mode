@@ -13,5 +13,5 @@ fun List<Exercise>.search(text: String): ExerciseSearch {
     val key = nameKey(text)
     val found = filter { key in nameKey(it.name) }.sortedBy { nameKey(it.name) }
     val isTaken = found.any { nameKey(it.name) == key }
-    return ExerciseSearch(found, newName = text.trim().takeUnless { key.isEmpty() || isTaken })
+    return ExerciseSearch(found, newName = text.trim().takeIf { isName(it) && !isTaken })
 }

@@ -8,3 +8,6 @@ fun nameKey(text: String): String = Normalizer
     .normalize(text, Normalizer.Form.NFKC)
     .lowercase(Locale.ROOT)
     .filterNot(Char::isWhitespace)
+
+/** Whether [text] can be a name. Spaces alone are none. */
+fun isName(text: String): Boolean = nameKey(text).isNotEmpty()

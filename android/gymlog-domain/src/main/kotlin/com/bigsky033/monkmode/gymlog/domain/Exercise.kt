@@ -3,7 +3,11 @@ package com.bigsky033.monkmode.gymlog.domain
 import java.util.UUID
 
 /** One item in the catalog. */
-data class Exercise(val id: String, val name: String, val parts: List<Part>)
+data class Exercise(val id: String, val name: String, val parts: List<Part>) {
+    init {
+        require(isName(name)) { "An Exercise needs a name" }
+    }
+}
 
 /** One movement inside an [Exercise]. [defaultUnit] is null when its type has no weight. */
 data class Part(val type: ExerciseType, val defaultUnit: WeightUnit?)

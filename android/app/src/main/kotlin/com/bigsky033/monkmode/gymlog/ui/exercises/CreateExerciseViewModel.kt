@@ -7,7 +7,7 @@ import com.bigsky033.monkmode.gymlog.data.SaveResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
-import com.bigsky033.monkmode.gymlog.domain.nameKey
+import com.bigsky033.monkmode.gymlog.domain.isName
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -25,7 +25,7 @@ data class CreateExerciseState(
     val nameTakenBy: Exercise? = null,
     val isCreated: Boolean = false
 ) {
-    val canCreate get() = nameKey(name).isNotEmpty()
+    val canCreate get() = isName(name)
 }
 
 @HiltViewModel
@@ -40,6 +40,7 @@ class CreateExerciseViewModel @Inject constructor(private val catalog: CatalogSt
     fun changeUnit(unit: WeightUnit) = mutableState.update { it.copy(unit = unit) }
 
     fun create() {
+        if (!state.value.canCreate) return
         val exercise = with(state.value) { newExercise(name, type, unit) }
         viewModelScope.launch {
             catalog.save(exercise).onSuccess { result ->

@@ -57,6 +57,7 @@ class CreateExerciseViewModelTest {
 
         viewModel.changeName(" ")
         assertFalse(viewModel.state.value.canCreate)
+        viewModel.create()
 
         viewModel.changeName("Leg Press")
         assertTrue(viewModel.state.value.canCreate)

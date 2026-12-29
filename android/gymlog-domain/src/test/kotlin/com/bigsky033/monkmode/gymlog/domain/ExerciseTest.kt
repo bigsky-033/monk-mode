@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
 class ExerciseTest {
@@ -18,6 +19,15 @@ class ExerciseTest {
 
         withoutWeight.forEach { type ->
             assertEquals(listOf(Part(type, null)), newExercise("Plank", type, WeightUnit.Kg).parts)
+        }
+    }
+
+    @Test
+    fun `an Exercise needs a name, and spaces are none`() {
+        listOf("", " ", "\u3000\n").forEach { name ->
+            assertFailsWith<IllegalArgumentException> {
+                newExercise(name, ExerciseType.Reps, WeightUnit.Kg)
+            }
         }
     }
 
