@@ -42,7 +42,7 @@ When the spec leaves a behaviour open, choose the simplest option that fits it, 
 5. **Land it:** rebase onto the latest `origin/main`, push the branch, and wait for green CI. Then push the same commits to `main` as a fast-forward. If `main` has moved in the meantime, repeat this step.
 6. **Close it:** comment how each end state item was verified, close the issue, and remove the worktree and the branch.
 
-There are no pull requests, except those from Dependabot.
+There are no pull requests, except those from Dependabot. Its minor and patch updates merge by themselves when the checks are green. Before you start a new issue, look at `gh pr list`: a red update or a major one is work for an agent, and lands like an issue.
 
 **Roles:** the main session orchestrates. It gives each issue to a fresh agent for steps 1 to 4, has another fresh agent review it, and does steps 5 and 6 itself. Agents answer with a short report: the commits, how each end state item was verified, decisions, and open problems. Logs and code stay out of the report.
 
