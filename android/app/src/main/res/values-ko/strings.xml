@@ -24,4 +24,9 @@
     <string name="exercise_type_time">시간</string>
     <string name="exercise_type_cardio">유산소</string>
     <string name="exercise_type_done">완료만</string>
+
+    <string name="settings_theme">테마</string>
+    <string name="settings_same_as_phone">휴대폰 설정</string>
+    <string name="theme_light">밝게</string>
+    <string name="theme_dark">어둡게</string>
 </resources>

@@ -26,4 +26,9 @@
     <string name="exercise_type_time">Time</string>
     <string name="exercise_type_cardio">Cardio</string>
     <string name="exercise_type_done">Just done</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_same_as_phone">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

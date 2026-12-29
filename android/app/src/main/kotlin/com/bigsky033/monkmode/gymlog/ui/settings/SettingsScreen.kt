@@ -1,11 +1,74 @@
 package com.bigsky033.monkmode.gymlog.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.Theme
+import com.bigsky033.monkmode.gymlog.ui.ChoiceOptions
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 
 @Composable
-fun SettingsScreen() {
-    ScreenTitle(stringResource(R.string.tab_settings))
+fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Column {
+        ScreenTitle(stringResource(R.string.tab_settings))
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+        ) {
+            ChoiceRow(
+                label = stringResource(R.string.settings_theme),
+                options = Theme.entries,
+                selected = state.theme,
+                text = { stringResource(it.label) },
+                onSelect = viewModel::changeTheme
+            )
+        }
+    }
+}
+
+/** The options are next to the label if they all fit there, and below it if not. */
+@Composable
+private fun <T> ChoiceRow(
+    label: String,
+    options: List<T>,
+    selected: T?,
+    text: @Composable (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .padding(vertical = 6.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.padding(end = 16.dp), fontWeight = FontWeight.SemiBold)
+        // As wide as all options in one line, so that they never wrap next to the label
+        ChoiceOptions(options, selected, text, onSelect, Modifier.width(IntrinsicSize.Max))
+    }
+    HorizontalDivider()
 }
