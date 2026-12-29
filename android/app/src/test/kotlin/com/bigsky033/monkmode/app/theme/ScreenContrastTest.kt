@@ -21,6 +21,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.toSize
@@ -35,6 +36,7 @@ import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -143,15 +145,20 @@ class ScreenContrastTest {
     }
 
     private fun assertEasyToRead() {
-        val texts = app.onAllNodes(hasAnyText, useUnmergedTree = true)
-        val tooWeak = texts.fetchSemanticsNodes()
-            .withIndex()
-            // A list also has rows below the edge of the screen
-            .filter { (_, node) -> node.boundsInRoot.size == node.size.toSize() }
-            .map { (index, node) -> node.shownText() to texts[index].contrast() }
-            .filter { (_, contrast) -> contrast < 4.5f }
+        val texts = app.onAllNodes(hasAnyText, useUnmergedTree = true).fetchSemanticsNodes()
+        val contrasts = texts.map { it.shownText() to scrollTo(it).contrast() }
 
-        assertEquals(emptyList(), tooWeak)
+        assertTrue(contrasts.isNotEmpty(), "Found no text")
+        assertEquals(emptyList(), contrasts.filter { (_, contrast) -> contrast < 4.5f })
+    }
+
+    /** A list also has rows at the edge of the screen and below it, with little or nothing to measure. */
+    private fun scrollTo(node: SemanticsNode): SemanticsNodeInteraction {
+        val sameNode = SemanticsMatcher("is “${node.shownText()}”") { it.id == node.id }
+        val text = app.onNode(sameNode, useUnmergedTree = true)
+        val now = text.fetchSemanticsNode()
+        if (now.boundsInRoot.size != now.size.toSize()) text.performScrollTo()
+        return text
     }
 
     /** Most of the picture is background. The color that differs most from it is the one of the text. */
