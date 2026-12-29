@@ -26,7 +26,12 @@ data class PartValues(
     val weight: Int? = null,
     /** Also known while the [weight] is empty. Null when the Part has no weight. */
     val unit: WeightUnit? = null,
-    val reps: Int? = null
+    val reps: Int? = null,
+    /**
+     * What the [weight] was before its unit was switched, in hundredths of the other unit. Null when the user has
+     * typed the [weight].
+     */
+    val originalWeight: Int? = null
 )
 
 /** The entry to open when the app starts: the first one with a Set that is not performed, or else the last one. */
@@ -57,7 +62,7 @@ fun Workout.setPerformed(setId: String, performed: Boolean): Workout = changeSet
 
 /** Enters the weight of a Set, in hundredths. Null empties it. */
 fun Workout.changeWeight(setId: String, weight: Int?): Workout =
-    changeValues(setId) { it.copy(weight = weight) }
+    changeValues(setId) { it.copy(weight = weight, originalWeight = null) }
 
 /** Enters the reps of a Set. Null empties them. */
 fun Workout.changeReps(setId: String, reps: Int?): Workout =
