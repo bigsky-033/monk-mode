@@ -42,21 +42,19 @@ fun rememberTextInput(firstText: String, onChange: (String) -> Unit): TextFieldS
     return text
 }
 
-/** A field for one line of text. */
+/** A field for one line of text. A screen reader says its [label], also when there is a text. */
 @Composable
 fun TextInput(
     text: TextFieldState,
+    label: String,
     modifier: Modifier = Modifier,
-    label: String? = null,
-    placeholder: String? = null,
     error: String? = null,
     imeAction: ImeAction = ImeAction.Done
 ) {
     OutlinedTextField(
         state = text,
         modifier = modifier.fillMaxWidth(),
-        label = label?.let { { Text(it) } },
-        placeholder = placeholder?.let { { Text(it) } },
+        label = { Text(label) },
         supportingText = error?.let { { Text(it) } },
         isError = error != null,
         lineLimits = TextFieldLineLimits.SingleLine,

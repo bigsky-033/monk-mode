@@ -68,7 +68,7 @@ private fun Exercises(
             TextInput(
                 text = searchText,
                 modifier = Modifier.padding(bottom = 8.dp),
-                placeholder = stringResource(R.string.exercises_search),
+                label = stringResource(R.string.exercises_search),
                 imeAction = ImeAction.Search
             )
         }

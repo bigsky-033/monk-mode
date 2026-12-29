@@ -36,7 +36,7 @@ class TextInputTest {
     @Test
     fun `gives every change, but not the text it starts with`() {
         val changes = mutableListOf<String>()
-        show { TextInput(rememberTextInput("40", onChange = changes::add)) }
+        show { TextInput(rememberTextInput("40", onChange = changes::add), "Weight") }
         app.waitForIdle()
         assertEquals(emptyList(), changes)
 
@@ -57,7 +57,7 @@ class TextInputTest {
         show {
             focus = LocalFocusManager.current
             LazyColumn(Modifier.height(200.dp), list) {
-                item { TextInput(rememberTextInput(saved, onChange = changes::add)) }
+                item { TextInput(rememberTextInput(saved, onChange = changes::add), "Weight") }
                 items(50) { Text("Row $it") }
             }
         }
@@ -69,7 +69,7 @@ class TextInputTest {
         saved = "45"
         app.runOnIdle { runBlocking { list.scrollToItem(0) } }
 
-        field.assertTextEquals("45")
+        field.assertTextEquals("Weight", "45")
         assertEquals(listOf("42"), changes)
     }
 

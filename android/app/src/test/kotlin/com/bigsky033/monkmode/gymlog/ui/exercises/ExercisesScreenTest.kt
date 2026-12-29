@@ -121,6 +121,14 @@ class ExercisesScreenTest {
         app.onNode(hasSetTextAction()).assert(hasText("Leg Press").not())
     }
 
+    @Test
+    fun `the search field keeps its name while it has a text`() {
+        search("Leg")
+
+        app.onNode(hasSetTextAction() and hasText("Leg"))
+            .assert(hasText(text(R.string.exercises_search)))
+    }
+
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
     private fun create(name: String) {
