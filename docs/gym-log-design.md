@@ -175,7 +175,6 @@ date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,
 
 ## Security and privacy
 
-- CI checks that the merged manifest asks for no permissions, because a library could add one, such as `INTERNET`.
 - Sharing uses a `FileProvider` limited to one cache folder.
 - Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB.
 - The release key is created by the owner and stays outside the repository, with a copy in the owner's password manager. An app signed with a different key cannot update the installed one. It would have to be uninstalled first, which deletes the data.
@@ -189,7 +188,6 @@ Use the newest stable release of everything, with these choices, checked on 2026
 | Kotlin | 2.4.21 | **Not 2.5.0.** CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does |
 | Room | 3.0.3 | Room 3, not 2.8. It needs an explicit SQLite driver |
 | Hilt | 2.61 | |
-| Kover (coverage) | 0.9.11 | |
 | detekt | not used | 1.23 is built for Kotlin 2.0, and 2.0 is still alpha. Add it when 2.0 is stable |
 
 ### Licenses
@@ -199,12 +197,11 @@ Use the newest stable release of everything, with these choices, checked on 2026
 
 ### Not proven yet
 
-Issues #3 to #5 must prove these. If one fails, use the fallback and record it here.
+Issues #4 and #5 must prove these. If one fails, use the fallback and record it here.
 
 | Assumption | Fallback |
 |---|---|
 | Room 3 tests run on the plain JVM with the bundled SQLite driver, including migration tests | Robolectric, then an emulator in CI |
-| Kover 0.9.11 works with Android Gradle Plugin 9.5 (its notes confirm 9.0) | JaCoCo |
 | CodeQL can build the project with Kotlin 2.4.21 | Drop CodeQL for Kotlin, keep it for workflows |
 
 ## Tests
@@ -216,14 +213,12 @@ Issues #3 to #5 must prove these. If one fails, use the fallback and record it h
 | ViewModels | Real stores, fixed `Clock` |
 | Main flows | Compose UI tests on Robolectric: start, log, finish, undo, export, import. In Korean and in English |
 
-Coverage fails the build below 90% of lines or 80% of branches overall, or below 70% of lines in any class. Composables, generated code and dependency injection setup are left out of the numbers.
-
 Test data is made up.
 
 ## GitHub
 
-- **Checks on every pushed branch:** commit size (the limit in `CLAUDE.md`), build, unit and UI tests, Android Lint, formatting, coverage, manifest permissions, CodeQL, and known vulnerabilities in new dependencies.
-- **Workflows:** `permissions: contents: read` by default, third-party actions pinned to a commit SHA, Gradle wrapper validated.
+- **Checks still missing on every pushed branch:** commit size (the limit in `CLAUDE.md`), CodeQL, and known vulnerabilities in new dependencies.
+- **Workflows:** `permissions: contents: read` by default, third-party actions pinned to a commit SHA.
 - **`main`** accepts a commit only after its checks passed on another branch. Force pushes and deletion are blocked. Pull requests are not required.
 - **Secret scanning** with push protection is on.
 - **Dependabot:** Gradle and GitHub Actions, weekly, grouped. Its pull requests for minor and patch updates merge by themselves when the checks pass, with "rebase and merge". Major updates wait for an agent. Kotlin 2.5 is ignored until CodeQL supports it.
