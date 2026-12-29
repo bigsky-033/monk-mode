@@ -29,10 +29,10 @@ class ExerciseSearchTest {
 
     @Test
     fun `sorts alphabetically, without looking at spaces and case, and English before Korean`() {
-        val catalog = catalogOf("풀업", "plank", "Leg Press", "레그 컬", "leg curl", "Pull-up", "딥스")
+        val catalog = catalogOf("풀업", "plank", "Leg Press", "레그 프레스", "legcurl", "Pull-up", "레그컬")
 
         assertEquals(
-            listOf("leg curl", "Leg Press", "plank", "Pull-up", "딥스", "레그 컬", "풀업"),
+            listOf("legcurl", "Leg Press", "plank", "Pull-up", "레그컬", "레그 프레스", "풀업"),
             catalog.search("").names
         )
     }
