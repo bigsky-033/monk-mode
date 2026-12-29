@@ -20,10 +20,10 @@ class CatalogStore @Inject constructor(
         all.map { it.toExercise() }
     }
 
-    /** Adds a new [exercise], unless its name is taken. */
+    /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
-            val owner = dao.findByName(nameKey(exercise.name))
+            val owner = dao.findByNames(exercise.names.map(::nameKey))
             if (owner == null) {
                 dao.insert(exercise.toRow(), exercise.toNameRows(), exercise.toPartRows())
                 SaveResult.Saved
@@ -37,20 +37,22 @@ class CatalogStore @Inject constructor(
 sealed interface SaveResult {
     data object Saved : SaveResult
 
-    /** Nothing was saved, because [by] already has the name. */
+    /** Nothing was saved, because [by] already has one of the names, as its own name or as an Alias. */
     data class NameTaken(val by: Exercise) : SaveResult
 }
 
 private fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
-    parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit) }
+    parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit) },
+    aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name }
 )
 
 private fun Exercise.toRow() = ExerciseRow(id)
 
-private fun Exercise.toNameRows() =
-    listOf(ExerciseNameRow(nameKey(name), id, name, isMain = true, position = 0))
+private fun Exercise.toNameRows() = names.mapIndexed { position, name ->
+    ExerciseNameRow(nameKey(name), id, name, isMain = position == 0, position)
+}
 
 private fun Exercise.toPartRows() = parts.mapIndexed { position, part ->
     ExercisePartRow(id, position, type = part.type, defaultUnit = part.defaultUnit)

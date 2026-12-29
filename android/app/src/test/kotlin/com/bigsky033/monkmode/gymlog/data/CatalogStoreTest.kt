@@ -46,6 +46,28 @@ class CatalogStoreTest {
     }
 
     @Test
+    fun `reads the Aliases in their order`() = runTest {
+        val rdl = exercise("바벨 RDL").copy(aliases = listOf("루마니안 데드", "Barbell RDL", "RDL"))
+
+        catalog.save(rdl)
+
+        assertEquals(listOf(rdl), catalog.observeAll().first())
+    }
+
+    @Test
+    fun `a name and an Alias cannot be the same`() = runTest {
+        val rdl = exercise("바벨 RDL").copy(aliases = listOf("루마니안 데드"))
+        catalog.save(rdl)
+        val taken = Result.success(SaveResult.NameTaken(rdl))
+
+        assertEquals(taken, catalog.save(exercise("루마니안데드")))
+        val other = exercise("데드리프트")
+        assertEquals(taken, catalog.save(other.copy(aliases = listOf("deadlift", "바벨 rdl"))))
+        assertEquals(taken, catalog.save(other.copy(aliases = listOf("루마니안 데드"))))
+        assertEquals(listOf(rdl), catalog.observeAll().first())
+    }
+
+    @Test
     fun `refuses a name that is taken, also in another spelling, and says which Exercise has it`() =
         runTest {
             val legPress = newExercise("레그프레스", ExerciseType.WeightAndReps, WeightUnit.Kg)
@@ -66,4 +88,7 @@ class CatalogStoreTest {
         assertTrue(result.isFailure)
         assertEquals(emptyList(), catalog.observeAll().first())
     }
+
+    private fun exercise(name: String) =
+        newExercise(name, ExerciseType.WeightAndReps, WeightUnit.Kg)
 }

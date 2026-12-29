@@ -14,9 +14,10 @@ interface ExerciseDao {
 
     @Transaction
     @Query(
-        "SELECT exercise.* FROM exercise JOIN exercise_name ON exercise_id = id WHERE name_key = :nameKey"
+        "SELECT * FROM exercise " +
+            "WHERE id IN (SELECT exercise_id FROM exercise_name WHERE name_key IN (:nameKeys)) LIMIT 1"
     )
-    suspend fun findByName(nameKey: String): ExerciseRows?
+    suspend fun findByNames(nameKeys: List<String>): ExerciseRows?
 
     @Insert
     suspend fun insert(

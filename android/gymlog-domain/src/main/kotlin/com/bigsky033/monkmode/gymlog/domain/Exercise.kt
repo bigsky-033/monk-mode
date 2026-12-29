@@ -3,9 +3,18 @@ package com.bigsky033.monkmode.gymlog.domain
 import java.util.UUID
 
 /** One item in the catalog. */
-data class Exercise(val id: String, val name: String, val parts: List<Part>) {
+data class Exercise(
+    val id: String,
+    val name: String,
+    val parts: List<Part>,
+    /** Other names that find it, in the order they were added. */
+    val aliases: List<String> = emptyList()
+) {
+    /** No other Exercise can have one of these. */
+    val names: List<String> get() = listOf(name) + aliases
+
     init {
-        require(isName(name)) { "An Exercise needs a name" }
+        require(names.all(::isName)) { "An Exercise needs a name, and an Alias is one" }
     }
 }
 
