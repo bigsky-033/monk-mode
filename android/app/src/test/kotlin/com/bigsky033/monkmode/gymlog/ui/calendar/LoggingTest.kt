@@ -1,8 +1,12 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,6 +35,8 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -139,6 +146,28 @@ class LoggingTest {
     }
 
     @Test
+    fun `a screen reader finds the fields of a Set, and says the name and the number`() {
+        startWith("Leg Press")
+        weight(1).performTextInput("7.5")
+
+        listOf(
+            weight(1) to listOf("7.5", text(R.string.logging_weight_of_set, 1)),
+            reps(1) to listOf("", text(R.string.logging_reps_of_set, 1))
+        ).forEach { (field, expected) ->
+            val node = field.fetchSemanticsNode()
+            val forAndroid = node.asAndroidGetsIt()
+            // It reads the texts inside of the field too, as long as they are not found on their own
+            val texts = app.onAllNodes(hasParent(hasId(node.id)), useUnmergedTree = true)
+                .fetchSemanticsNodes().map { it.asAndroidGetsIt() }
+                .filter { it.text != null && !it.isScreenReaderFocusable && !it.isFocusable }
+
+            assertEquals(expected, (listOf(forAndroid) + texts).map { "${it.text}" })
+            assertEquals("android.widget.EditText", forAndroid.className)
+            assertTrue(forAndroid.isScreenReaderFocusable)
+        }
+    }
+
+    @Test
     fun `a double tap adds an Exercise only once`() {
         startWith("Leg Press")
         tapAdd()
@@ -185,6 +214,14 @@ class LoggingTest {
 
     private fun tick(set: Int) =
         app.onNodeWithContentDescription(text(R.string.logging_tick_of_set, set))
+
+    private fun hasId(id: Int) = SemanticsMatcher("has the id $id") { it.id == id }
+
+    /** The tree of Compose, which the other tests see, is not the one that Android gets. */
+    private fun SemanticsNode.asAndroidGetsIt(): AccessibilityNodeInfo {
+        val provider = (root as ViewRootForTest).view.accessibilityNodeProvider
+        return checkNotNull(provider.createAccessibilityNodeInfo(id))
+    }
 
     private fun tapAdd() {
         app.onNodeWithText(text(R.string.logging_add_exercise_button))

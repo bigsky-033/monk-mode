@@ -73,8 +73,7 @@ fun NumberInput(
                 // At once, because the next key press can come before an effect runs
                 if (it.isFocused && !text.isFocused) text.startToReplace()
                 text.isFocused = it.isFocused
-            }
-            .semantics { this.text = AnnotatedString(label) },
+            },
         inputTransformation = text.inputTransformation,
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = if (isDone || text.isFocused) colors.onSurface else colors.onSurfaceVariant,
@@ -95,6 +94,8 @@ fun NumberInput(
             val hasBox = !isDone || text.isFocused
             Box(
                 modifier = Modifier
+                    // Inside of the field, like a visible label. On the field itself, Android would drop it.
+                    .semantics { this.text = AnnotatedString(label) }
                     .heightIn(min = 48.dp)
                     .background(
                         if (hasBox) colors.surfaceContainerLowest else Color.Transparent,
