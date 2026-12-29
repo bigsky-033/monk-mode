@@ -31,6 +31,8 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -41,6 +43,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database and clock. */
 @OptIn(ExperimentalTestApi::class)
@@ -143,6 +146,24 @@ class LoggingTest {
         app.onNodeWithText("0/2").performClick()
         weight(1).assert(hasText("102.55"))
         weight(2).assert(hasText("102.5"))
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the longest number fits into its field at the largest text size`() {
+        startWith("Leg Press")
+        listOf("102.55", "1002.5", "1002.55").forEach {
+            weight(1).performTextReplacement(it)
+            weight(1).assert(hasText(it))
+
+            val field = weight(1).fetchSemanticsNode()
+            val texts = mutableListOf<TextLayoutResult>()
+            field.config[SemanticsActions.GetTextLayoutResult].action?.invoke(texts)
+            val space = field.size.width - with(app.density) { 8.dp.toPx() }
+            val needed = texts.single().size.width
+            assertTrue(needed <= space, "$it needs $needed of $space")
+        }
     }
 
     @Test

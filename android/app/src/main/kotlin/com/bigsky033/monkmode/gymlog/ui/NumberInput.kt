@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,16 +27,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -66,6 +72,17 @@ fun NumberInput(
         LoseFocusWithKeyboard()
     }
     val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge.copy(
+        color = if (isDone || text.isFocused) colors.onSurface else colors.onSurfaceVariant,
+        fontSize = 20.sp,
+        fontWeight = if (isDone) FontWeight.Bold else null,
+        // A part of the font size, so that it shrinks with it
+        letterSpacing = 0.025.em,
+        // All digits have the same width
+        fontFeatureSettings = "tnum",
+        textAlign = TextAlign.Center
+    )
+    var space by remember { mutableIntStateOf(0) }
     BasicTextField(
         state = text.text,
         modifier = modifier
@@ -75,14 +92,7 @@ fun NumberInput(
                 text.isFocused = it.isFocused
             },
         inputTransformation = text.inputTransformation,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(
-            color = if (isDone || text.isFocused) colors.onSurface else colors.onSurfaceVariant,
-            fontSize = 20.sp,
-            fontWeight = if (isDone) FontWeight.Bold else null,
-            // All digits have the same width
-            fontFeatureSettings = "tnum",
-            textAlign = TextAlign.Center
-        ),
+        textStyle = style.copy(fontSize = fittingSize(text.text.text, style, space)),
         keyboardOptions = KeyboardOptions(
             keyboardType = if (hasDecimals) KeyboardType.Decimal else KeyboardType.Number,
             imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done
@@ -110,13 +120,26 @@ fun NumberInput(
                         },
                         shape = Shape
                     )
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 4.dp)
+                    .onSizeChanged { space = it.width },
                 contentAlignment = Alignment.Center
             ) {
                 field()
             }
         }
     )
+}
+
+/**
+ * The size of [style], or a smaller one when the number needs more than the [space] of the field. With a large text
+ * size, it would lose its first digit, and `102.25` would look like `02.25`.
+ */
+@Composable
+private fun fittingSize(number: CharSequence, style: TextStyle, space: Int): TextUnit {
+    val needed = rememberTextMeasurer().measure("$number", style).size.width
+    if (space == 0 || needed <= space) return style.fontSize
+    // In pixels, because Android enlarges a small text more than a big one
+    return with(LocalDensity.current) { (style.fontSize.toPx() * space / needed).toSp() }
 }
 
 /**
