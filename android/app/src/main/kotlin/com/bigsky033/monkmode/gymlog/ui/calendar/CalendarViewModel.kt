@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -38,7 +39,7 @@ sealed interface CalendarState {
     ) : CalendarState
 }
 
-data class EntryState(val entry: WorkoutEntry, val exercise: Exercise)
+data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
@@ -48,6 +49,7 @@ class CalendarViewModel @Inject constructor(
     private val clock: Clock
 ) : ViewModel() {
     private val isAdding = saved.getMutableStateFlow("adding", false)
+    private val openEntryId = saved.getMutableStateFlow<String?>("openEntry", null)
 
     private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
@@ -55,21 +57,31 @@ class CalendarViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CalendarState> = shown.filterNotNull()
         .flatMapLatest { shown ->
-            combine(shown.workout, catalog.observeAll(), isAdding) { workout, exercises, isAdding ->
+            combine(
+                shown.workout,
+                catalog.observeAll(),
+                openEntryId,
+                isAdding
+            ) { workout, exercises, openEntryId, isAdding ->
                 if (workout == null) {
                     CalendarState.NoWorkout(shown.date)
                 } else {
-                    CalendarState.Logging(shown.date, entries(workout, exercises), isAdding)
+                    val entries = entries(workout, exercises, openEntryId)
+                    CalendarState.Logging(shown.date, entries, isAdding)
                 }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
 
-    private fun entries(workout: Workout, exercises: List<Exercise>): List<EntryState> {
+    private fun entries(
+        workout: Workout,
+        exercises: List<Exercise>,
+        openEntryId: String?
+    ): List<EntryState> {
         val byId = exercises.associateBy { it.id }
         // A new Exercise can be in the Workout a moment before the catalog has brought it
         return workout.entries.mapNotNull { entry ->
-            byId[entry.exerciseId]?.let { EntryState(entry, it) }
+            byId[entry.exerciseId]?.let { EntryState(entry, it, isOpen = entry.id == openEntryId) }
         }
     }
 
@@ -82,6 +94,10 @@ class CalendarViewModel @Inject constructor(
         following = viewModelScope.launch {
             val workout = ShownWorkout(date, workouts, viewModelScope)
             workout.load()
+            val entries = workout.workout.value?.entries.orEmpty()
+            if (entries.none { it.id == openEntryId.value }) {
+                openEntryId.value = workout.workout.value?.entryToContinue()?.id
+            }
             shown.value = workout
             workout.follow()
         }
@@ -112,7 +128,14 @@ class CalendarViewModel @Inject constructor(
         isAdding.value = false
     }
 
+    /** Adds an entry, and opens it. */
     fun add(exercise: Exercise) {
-        shown.value?.change { it.add(exercise) }
+        openEntryId.value = change { it.add(exercise) }?.entries?.last()?.id
     }
+
+    fun open(entryId: String) {
+        openEntryId.value = entryId
+    }
+
+    private fun change(change: (Workout) -> Workout): Workout? = shown.value?.change(change)
 }

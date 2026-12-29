@@ -18,14 +18,18 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModelTest {
     // Only one thread, like the main thread of the app
     @get:Rule
@@ -38,12 +42,14 @@ class CalendarViewModelTest {
     private val catalog = CatalogStore(database, writes)
 
     // Lazy, because the main thread is only there when the test runs
-    private val viewModel by lazy {
-        CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
-    }
+    private val viewModel by lazy { newViewModel() }
+
+    private fun newViewModel() = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val tuesday = monday.plusDays(1)
+    private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
 
     @AfterTest
     fun close() = database.close()
@@ -109,6 +115,32 @@ class CalendarViewModelTest {
             viewModel.state.first { it == CalendarState.NoWorkout(tuesday) }
         }
 
+    @Test
+    fun `an added Exercise opens, and closes the entry before it`() = logging {
+        viewModel.add(legPress)
+        assertEquals(listOf("Leg Press"), openNames())
+
+        viewModel.add(legCurl)
+        assertEquals(listOf("Leg Curl"), openNames())
+
+        viewModel.open(entries().first().entry.id)
+        assertEquals(listOf("Leg Press"), openNames())
+    }
+
+    @Test
+    fun `after a restart, the first entry with something left to do is open`() = logging {
+        viewModel.add(legPress)
+        viewModel.add(legCurl)
+        writes.run { }
+
+        val restarted = newViewModel()
+        restarted.comeToFront()
+
+        val state = restarted.state.first { it is CalendarState.Logging } as CalendarState.Logging
+        assertEquals(listOf(true, false), state.entries.map { it.isOpen })
+        restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
+    }
+
     /** Ends everything that still uses the database, because closing it meanwhile stops the whole test run. */
     private fun onMain(test: suspend TestScope.() -> Unit) = runTest {
         try {
@@ -118,4 +150,24 @@ class CalendarViewModelTest {
             writes.run { }
         }
     }
+
+    /** Runs [test] with an empty Workout on screen. */
+    private fun logging(test: suspend TestScope.() -> Unit) = onMain {
+        listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
+        // The screen keeps the state alive
+        val screen = launch { viewModel.state.collect { } }
+        viewModel.comeToFront()
+        viewModel.state.first { it is CalendarState.NoWorkout }
+        viewModel.startEmpty()
+        viewModel.state.first { it is CalendarState.Logging }
+        test()
+        screen.cancel()
+    }
+
+    private fun TestScope.entries(): List<EntryState> {
+        runCurrent()
+        return (viewModel.state.value as CalendarState.Logging).entries
+    }
+
+    private fun TestScope.openNames() = entries().filter { it.isOpen }.map { it.exercise.name }
 }

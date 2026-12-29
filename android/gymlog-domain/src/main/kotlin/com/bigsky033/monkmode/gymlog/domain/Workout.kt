@@ -29,6 +29,10 @@ data class PartValues(
     val reps: Int? = null
 )
 
+/** The entry to open when the app starts: the first one with a Set that is not performed, or else the last one. */
+fun Workout.entryToContinue(): WorkoutEntry? =
+    entries.find { entry -> entry.sets.any { !it.performed } } ?: entries.lastOrNull()
+
 /** Adds [exercise] at the end, with one empty Set in the Default Unit. */
 fun Workout.add(exercise: Exercise): Workout {
     val empty = WorkoutSet(newId(), exercise.parts.map { PartValues(unit = it.defaultUnit) })

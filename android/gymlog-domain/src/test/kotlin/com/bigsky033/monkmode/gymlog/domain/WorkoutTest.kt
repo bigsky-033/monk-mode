@@ -114,6 +114,19 @@ class WorkoutTest {
         assertNull(emptied.firstSet.values.single().reps)
     }
 
+    @Test
+    fun `continues with the first entry that has a Set without a tick, or with the last one`() {
+        fun entry(id: String, vararg performed: Boolean) =
+            WorkoutEntry(id, legPress.id, performed.map { WorkoutSet(id, listOf(), it) })
+
+        fun continued(vararg entries: WorkoutEntry) =
+            empty.copy(entries = entries.toList()).entryToContinue()?.id
+
+        assertNull(continued())
+        assertEquals("b", continued(entry("a", true), entry("b", true, false), entry("c", false)))
+        assertEquals("b", continued(entry("a", true), entry("b", true, true)))
+    }
+
     /** One entry with a Set for each of [values]. Their IDs are 1, 2 and so on. */
     private fun workoutOf(vararg values: PartValues): Workout {
         val sets = values.mapIndexed { index, it -> WorkoutSet("${index + 1}", listOf(it)) }

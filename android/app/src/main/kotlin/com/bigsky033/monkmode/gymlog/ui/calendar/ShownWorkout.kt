@@ -32,16 +32,18 @@ class ShownWorkout(
     private var lastChange = 0
     private var lastSaved = 0
 
-    fun change(change: (Workout) -> Workout) {
-        val before = workout.value ?: return
+    /** Returns the Workout as it is on screen now. Null when there is none, and so nothing to change. */
+    fun change(change: (Workout) -> Workout): Workout? {
+        val before = workout.value ?: return null
         val after = change(before)
-        if (after == before) return
+        if (after == before) return after
         val number = ++lastChange
         mutableWorkout.value = after
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             workouts.edit(date) { after }.onSuccess { lastSaved = number }
         }
+        return after
     }
 
     /** Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. */
