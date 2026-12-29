@@ -9,7 +9,7 @@ import com.bigsky033.monkmode.gymlog.domain.newExercise
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -27,8 +27,8 @@ class CatalogStoreTest {
         val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
         val plank = newExercise("플랭크", ExerciseType.Time, WeightUnit.Kg)
 
-        assertEquals(SaveResult.Saved, catalog.save(legPress))
-        assertEquals(SaveResult.Saved, catalog.save(plank))
+        assertEquals(Result.success(SaveResult.Saved), catalog.save(legPress))
+        assertEquals(Result.success(SaveResult.Saved), catalog.save(plank))
 
         assertEquals(setOf(legPress, plank), catalog.observeAll().first().toSet())
     }
@@ -53,7 +53,7 @@ class CatalogStoreTest {
 
             val result = catalog.save(newExercise("레그 프레스", ExerciseType.Reps, WeightUnit.Kg))
 
-            assertEquals(SaveResult.NameTaken(legPress), result)
+            assertEquals(Result.success(SaveResult.NameTaken(legPress)), result)
             assertEquals(listOf(legPress), catalog.observeAll().first())
         }
 
@@ -61,10 +61,9 @@ class CatalogStoreTest {
     fun `cannot save inside the transaction of another write`() = runTest(timeout = 5.seconds) {
         val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
 
-        assertFailsWith<IllegalStateException> {
-            writes.run { database.withWriteTransaction { catalog.save(plank) } }
-        }
+        val result = writes.run { database.withWriteTransaction { catalog.save(plank) } }
 
+        assertTrue(result.isFailure)
         assertEquals(emptyList(), catalog.observeAll().first())
     }
 }

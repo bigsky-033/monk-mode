@@ -2,11 +2,15 @@ package com.bigsky033.monkmode.gymlog.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
@@ -52,18 +56,58 @@ class WriteQueueTest {
 
     @Test
     fun `a failed write does not stop the next one`() = runTest {
-        assertFailsWith<IllegalStateException> { writes.run { error("The disk is full") } }
+        assertTrue(writes.run { error("The disk is full") }.isFailure)
 
-        assertEquals("saved", writes.run { "saved" })
+        assertEquals(Result.success("saved"), writes.run { "saved" })
+    }
+
+    @Test
+    fun `the app learns of a failed write, also when its screen was left`() = runTest {
+        val mayWrite = CompletableDeferred<Unit>()
+        val screen = launch(start = CoroutineStart.UNDISPATCHED) {
+            writes.run {
+                mayWrite.await()
+                error("The disk is full")
+            }
+        }
+
+        screen.cancelAndJoin()
+        mayWrite.complete(Unit)
+
+        assertEquals("The disk is full", writes.failure.first { it != null }?.message)
+    }
+
+    @Test
+    fun `the app also learns of a write that ends itself like a cancelled one`() = runTest {
+        writes.run { throw CancellationException("Too slow") }
+
+        assertEquals("Too slow", writes.failure.value?.message)
+    }
+
+    @Test
+    fun `a failure stays until the user knows of it`() = runTest {
+        writes.run { error("The disk is full") }
+        val first = assertNotNull(writes.failure.value)
+        writes.run { }
+        assertEquals(first, writes.failure.value)
+
+        writes.run { error("The disk is still full") }
+        writes.clear(first)
+        val second = assertNotNull(writes.failure.value)
+        assertEquals("The disk is still full", second.message)
+
+        writes.clear(second)
+        assertNull(writes.failure.value)
     }
 
     @Test
     fun `a write inside another write fails instead of waiting forever`() =
         runTest(timeout = 5.seconds) {
-            val failure = assertFailsWith<IllegalStateException> {
-                writes.run { writes.run { "never saved" } }
-            }
+            val result = writes.run { writes.run { "never saved" } }
 
-            assertEquals("A write cannot start another write", failure.message)
+            assertEquals(
+                "A write cannot start another write",
+                result.exceptionOrNull()?.message
+            )
         }
 }

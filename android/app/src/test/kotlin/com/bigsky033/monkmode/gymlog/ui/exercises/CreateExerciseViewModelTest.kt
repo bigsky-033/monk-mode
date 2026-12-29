@@ -23,7 +23,8 @@ class CreateExerciseViewModelTest {
     val main = MainDispatcherRule()
 
     private val database = inMemoryDatabase()
-    private val catalog = CatalogStore(database, WriteQueue())
+    private val writes = WriteQueue()
+    private val catalog = CatalogStore(database, writes)
     private val viewModel = CreateExerciseViewModel(catalog)
 
     @AfterTest
@@ -75,6 +76,18 @@ class CreateExerciseViewModelTest {
 
         viewModel.changeName("legpress 2")
         assertNull(viewModel.state.value.nameTakenBy)
+    }
+
+    @Test
+    fun `keeps what was entered when it could not be saved`() = runTest {
+        viewModel.changeName("Leg Press")
+        val entered = viewModel.state.value
+        database.close()
+
+        viewModel.create()
+        writes.failure.first { it != null }
+
+        assertEquals(entered, viewModel.state.value)
     }
 
     private suspend fun savedParts() = catalog.observeAll().first().single().parts

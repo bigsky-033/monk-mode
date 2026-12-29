@@ -9,6 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,15 +24,32 @@ class WriteQueue @Inject constructor() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val turn = Mutex()
 
-    /** Waits for the writes before it, and returns what [write] returns. Fails inside another [write]. */
-    suspend fun <T> run(write: suspend () -> T): T {
+    private val mutableFailure = MutableStateFlow<Throwable?>(null)
+
+    /** Why the last write failed, until the user knows of it. The app shows it, whichever screen is open. */
+    val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
+
+    /** The user knows of [failure]. A newer one stays. */
+    fun clear(failure: Throwable) {
+        mutableFailure.compareAndSet(failure, null)
+    }
+
+    /**
+     * Waits for the writes before it, and returns what [write] returns, or why it failed. Never throws because of a
+     * failed write. The user learns of it through [failure], also when nobody waits for the result.
+     *
+     * Called inside another [write], it throws, and so that one fails.
+     */
+    suspend fun <T> run(write: suspend () -> T): Result<T> {
         // It would wait for the outer write, which waits for it
         check(currentCoroutineContext()[InsideWrite] == null) {
             "A write cannot start another write"
         }
         return scope
             // Undispatched, so that it takes its place in the queue before the caller goes on
-            .async(InsideWrite, CoroutineStart.UNDISPATCHED) { turn.withLock { write() } }
+            .async(InsideWrite, CoroutineStart.UNDISPATCHED) {
+                turn.withLock { runCatching { write() } }.onFailure { mutableFailure.value = it }
+            }
             .await()
     }
 }

@@ -21,7 +21,7 @@ class CatalogStore @Inject constructor(
     }
 
     /** Adds a new [exercise], unless its name is taken. */
-    suspend fun save(exercise: Exercise): SaveResult = writes.run {
+    suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
             val owner = dao.findByName(nameKey(exercise.name))
             if (owner == null) {

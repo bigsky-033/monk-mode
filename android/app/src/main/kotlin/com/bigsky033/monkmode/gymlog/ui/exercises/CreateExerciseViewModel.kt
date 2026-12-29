@@ -42,11 +42,12 @@ class CreateExerciseViewModel @Inject constructor(private val catalog: CatalogSt
     fun create() {
         val exercise = with(state.value) { newExercise(name, type, unit) }
         viewModelScope.launch {
-            val result = catalog.save(exercise)
-            mutableState.update {
-                when (result) {
-                    SaveResult.Saved -> it.copy(isCreated = true)
-                    is SaveResult.NameTaken -> it.copy(nameTakenBy = result.by)
+            catalog.save(exercise).onSuccess { result ->
+                mutableState.update {
+                    when (result) {
+                        SaveResult.Saved -> it.copy(isCreated = true)
+                        is SaveResult.NameTaken -> it.copy(nameTakenBy = result.by)
+                    }
                 }
             }
         }
