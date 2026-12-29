@@ -76,6 +76,47 @@ class ExerciseTextViewModelTest {
     }
 
     @Test
+    fun `adds an Alias behind the ones that are there`() = runTest {
+        listOf("레그 프레스", " 다리 밀기 ").forEach { alias ->
+            val viewModel = typing(ExerciseText.Alias)
+            assertEquals("", viewModel.state.value.text)
+            viewModel.change(alias)
+            viewModel.save()
+            viewModel.state.first { it.isSaved }
+        }
+
+        assertEquals(legPress.copy(aliases = listOf("레그 프레스", "다리 밀기")), saved())
+    }
+
+    @Test
+    fun `a second quick tap on the button does nothing`() = runTest {
+        val viewModel = typing(ExerciseText.Alias)
+        viewModel.change("레그 프레스")
+
+        repeat(2) { viewModel.save() }
+        viewModel.state.first { it.isSaved }
+        viewModel.save()
+
+        writes.run { }
+        // Otherwise it would find its own new Alias, and say that the name is taken
+        assertNull(viewModel.state.value.nameTakenBy)
+        assertEquals(legPress.copy(aliases = listOf("레그 프레스")), saved())
+    }
+
+    @Test
+    fun `an Alias cannot be a name that an Exercise has already, also not its own`() = runTest {
+        val viewModel = typing(ExerciseText.Alias)
+
+        listOf("leg curl" to legCurl.id, "legpress" to legPress.id).forEach { (alias, owner) ->
+            viewModel.change(alias)
+            viewModel.save()
+            assertEquals(owner, viewModel.state.first { it.nameTakenBy != null }.nameTakenBy?.id)
+        }
+
+        assertEquals(legPress, saved())
+    }
+
+    @Test
     fun `keeps the text when Android ends the app`() = runTest {
         val savedState = SavedStateHandle()
         typing(ExerciseText.Name, savedState).change("Leg P")

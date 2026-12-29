@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
@@ -19,9 +22,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -79,6 +84,83 @@ class ExerciseScreenTest {
         app.waitUntilDoesNotExist(field(R.string.create_exercise_name), WAIT_LIMIT)
         app.onNode(titleOf("Leg Press")).assertExists()
     }
+
+    @Test
+    fun `adds Aliases, and removes only the one that was tapped`() {
+        openPageOf("Leg Press")
+        listOf("aaa", "bbb", "ccc").forEach {
+            tap(hasText("+ " + text(R.string.exercise_add_alias)))
+            type(R.string.exercise_alias, it)
+            tap(hasText(text(R.string.exercise_add)))
+            app.waitUntilDoesNotExist(field(R.string.exercise_alias), WAIT_LIMIT)
+            waitFor(hasText(it))
+            // Longer than a double tap
+            app.mainClock.advanceTimeBy(1_000)
+        }
+        // Not by mistake: only the button removes it, and it is large enough
+        app.onNode(hasText("aaa")).performTouchInput { click(centerRight) }
+        app.waitForIdle()
+        app.onNode(removeButtonOf("aaa")).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        val place = app.onNode(removeButtonOf("aaa")).fetchSemanticsNode().boundsInRoot.center
+
+        app.mainClock.autoAdvance = false
+        app.onNode(removeButtonOf("aaa")).performClick()
+        // Saving takes real time. The clock of the screen is much slower here, so this is still a quick tap.
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+            app.onAllNodes(hasText("aaa")).fetchSemanticsNodes().isEmpty()
+        }
+        app.onRoot().performTouchInput { click(place) }
+        app.mainClock.autoAdvance = true
+        app.mainClock.advanceTimeBy(1_000)
+        // Saved after everything that the second tap has started
+        app.onNode(removeButtonOf("ccc")).performClick()
+        app.waitUntilDoesNotExist(hasText("ccc"), WAIT_LIMIT)
+        app.onNode(hasText("bbb")).assertExists()
+    }
+
+    @Test
+    fun `a tap right after the keyboard has closed changes nothing`() {
+        openPageOf("Leg Press")
+        val add = hasText("+ " + text(R.string.exercise_add_alias))
+        app.setKeyboard(isOpen = true)
+        app.waitForIdle()
+        app.mainClock.autoAdvance = false
+        app.setKeyboard(isOpen = false)
+        // As fast as the second tap of a double tap on the Done key
+        app.mainClock.advanceTimeBy(200)
+        app.onNode(add).performClick()
+        app.mainClock.autoAdvance = true
+
+        app.mainClock.advanceTimeBy(1_000)
+        app.onNode(field(R.string.exercise_alias)).assertDoesNotExist()
+        tap(add)
+        waitFor(field(R.string.exercise_alias))
+    }
+
+    @Test
+    fun `changes nothing when it is opened with two quick taps`() {
+        openPageOf("Leg Press")
+        val add = hasText("+ " + text(R.string.exercise_add_alias))
+        val place = app.onNode(add).fetchSemanticsNode().boundsInRoot.center
+        tap(hasContentDescription(text(R.string.back)))
+        waitFor(rowOf("Leg Press"))
+
+        app.mainClock.autoAdvance = false
+        app.onNode(rowOf("Leg Press")).performClick()
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+            app.onAllNodes(add).fetchSemanticsNodes().isNotEmpty()
+        }
+        app.onRoot().performTouchInput { click(place) }
+        app.mainClock.autoAdvance = true
+
+        app.waitForIdle()
+        app.onNode(field(R.string.exercise_alias)).assertDoesNotExist()
+    }
+
+    private fun removeButtonOf(alias: String) =
+        hasContentDescription(text(R.string.exercise_remove_alias, alias))
 
     private val renameButton get() = hasContentDescription(text(R.string.exercise_rename))
 

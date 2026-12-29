@@ -46,6 +46,11 @@
     <string name="exercise_type_done">완료만</string>
     <string name="exercise_rename">이름 변경</string>
     <string name="exercise_save">저장</string>
+    <string name="exercise_add">추가</string>
+    <string name="exercise_aliases">별칭</string>
+    <string name="exercise_alias">별칭</string>
+    <string name="exercise_add_alias">별칭 추가</string>
+    <string name="exercise_remove_alias">별칭 “%1$s” 삭제</string>
 
     <string name="settings_language">언어</string>
     <string name="settings_theme">테마</string>

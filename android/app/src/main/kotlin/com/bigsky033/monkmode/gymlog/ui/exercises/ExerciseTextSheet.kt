@@ -28,6 +28,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 fun ExerciseTextSheet(exercise: Exercise, kind: ExerciseText, onClose: () -> Unit) {
     val title = when (kind) {
         ExerciseText.Name -> R.string.exercise_rename
+        ExerciseText.Alias -> R.string.exercise_add_alias
     }
     Sheet(stringResource(title), onClose, hasTypedText = true) {
         val viewModel = hiltViewModel<ExerciseTextViewModel, ExerciseTextViewModel.Factory> {
@@ -56,6 +57,7 @@ private fun Form(state: ExerciseTextState, kind: ExerciseText, viewModel: Exerci
             text = rememberTextInput(state.text, onChange = viewModel::change),
             label = when (kind) {
                 ExerciseText.Name -> stringResource(R.string.create_exercise_name)
+                ExerciseText.Alias -> stringResource(R.string.exercise_alias)
             },
             modifier = Modifier.focusRequester(field),
             error = state.nameTakenBy?.let {
@@ -66,6 +68,7 @@ private fun Form(state: ExerciseTextState, kind: ExerciseText, viewModel: Exerci
         MainButton(
             text = when (kind) {
                 ExerciseText.Name -> stringResource(R.string.exercise_save)
+                ExerciseText.Alias -> stringResource(R.string.exercise_add)
             },
             onClick = viewModel::save,
             enabled = state.canSave

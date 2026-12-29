@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.SaveResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.addAlias
 import com.bigsky033.monkmode.gymlog.domain.isName
 import com.bigsky033.monkmode.gymlog.domain.rename
 import dagger.assisted.Assisted
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the user can type for an Exercise and then save with a button. */
-enum class ExerciseText { Name }
+enum class ExerciseText { Name, Alias }
 
 data class ExerciseTextState(
     val text: String,
@@ -43,6 +44,7 @@ class ExerciseTextViewModel @AssistedInject constructor(
         ExerciseTextState(
             saved["text"] ?: when (kind) {
                 ExerciseText.Name -> exercise.name
+                ExerciseText.Alias -> ""
             }
         )
     )
@@ -63,6 +65,7 @@ class ExerciseTextViewModel @AssistedInject constructor(
             catalog.edit(exercise.id) {
                 when (kind) {
                     ExerciseText.Name -> it.rename(text)
+                    ExerciseText.Alias -> it.addAlias(text)
                 }
             }.onSuccess { result ->
                 mutableState.update {

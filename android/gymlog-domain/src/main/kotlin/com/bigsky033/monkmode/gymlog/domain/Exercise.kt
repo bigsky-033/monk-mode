@@ -59,6 +59,9 @@ fun Exercise.rename(name: String): Exercise = copy(
     aliases = aliases.filterNot { nameKey(it) == nameKey(name) }
 )
 
+/** The Exercise must not have the name already. The catalog refuses it then, also when another one has it. */
+fun Exercise.addAlias(alias: String): Exercise = copy(aliases = aliases + alias.trim())
+
 /** Measures an Exercise with one Part by [type]. [unit] only matters for a [type] with a weight. */
 fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
     require(parts.size == 1) { "Each Part has its own type" }

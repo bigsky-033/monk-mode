@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -35,4 +36,16 @@ class ExerciseViewModelTest {
 
         viewModel.state.first { it == ExerciseState.Deleted }
     }
+
+    @Test
+    fun `removes one Alias, also with two quick taps`() = runTest {
+        catalog.save(legPress.copy(aliases = listOf("레그 프레스", "다리 밀기")))
+
+        repeat(2) { viewModel.removeAlias("레그 프레스") }
+
+        writes.run { }
+        assertEquals(listOf("다리 밀기"), saved().aliases)
+    }
+
+    private suspend fun saved() = catalog.observeAll().first().single()
 }

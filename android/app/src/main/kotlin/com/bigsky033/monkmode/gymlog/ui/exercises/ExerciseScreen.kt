@@ -1,30 +1,45 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
+import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 
 /** The page of one Exercise. It closes when there is no such Exercise any more. */
 @Composable
@@ -43,7 +58,7 @@ fun ExerciseScreen(
         ScreenTitle(shown?.exercise?.name.orEmpty(), onBack) {
             if (shown != null) RenameButton(onClick = { typing = ExerciseText.Name })
         }
-        if (shown != null) Page(shown.exercise)
+        if (shown != null) Page(shown.exercise, viewModel, onType = { typing = it })
     }
     typing?.let { kind ->
         if (shown != null) {
@@ -60,15 +75,28 @@ private fun RenameButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Page(exercise: Exercise) {
+private fun Page(exercise: Exercise, viewModel: ExerciseViewModel, onType: (ExerciseText) -> Unit) {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // The page fades in above the list, and would take the second of two quick taps there
+    val isFading = lifecycle != Lifecycle.State.RESUMED
     Column(
         modifier = Modifier
+            .ignoreTaps(isFading || hasKeyboardJustClosed() || hasJustChanged(exercise.aliases))
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Section(stringResource(R.string.create_exercise_type)) { Text(exercise.typeText()) }
+        Section(stringResource(R.string.exercise_aliases)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                exercise.aliases.forEach { Alias(it, onRemove = { viewModel.removeAlias(it) }) }
+                AddButton(
+                    text = stringResource(R.string.exercise_add_alias),
+                    onClick = { onType(ExerciseText.Alias) }
+                )
+            }
+        }
     }
 }
 
@@ -82,4 +110,34 @@ private fun Section(label: String, content: @Composable () -> Unit) {
         )
         content()
     }
+}
+
+/** Only the button removes it. A tap on the name does nothing, because nothing asks before the Alias is gone. */
+@Composable
+private fun Alias(alias: String, onRemove: () -> Unit) {
+    Box(contentAlignment = Alignment.CenterEnd) {
+        Text(
+            text = alias,
+            modifier = Modifier
+                // As high as a chip, inside the height of the button
+                .padding(vertical = 8.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .heightIn(min = FilterChipDefaults.Height)
+                .padding(start = 16.dp, top = 6.dp, end = 48.dp, bottom = 6.dp),
+            style = MaterialTheme.typography.labelLarge
+        )
+        IconButton(onRemove, Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.close),
+                contentDescription = stringResource(R.string.exercise_remove_alias, alias),
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick) { Text("+ $text") }
 }

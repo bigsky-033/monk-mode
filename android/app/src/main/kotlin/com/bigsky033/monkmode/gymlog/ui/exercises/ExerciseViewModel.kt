@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 sealed interface ExerciseState {
     /** While the catalog is read. */
@@ -26,13 +27,19 @@ sealed interface ExerciseState {
 @HiltViewModel(assistedFactory = ExerciseViewModel.Factory::class)
 class ExerciseViewModel @AssistedInject constructor(
     @Assisted private val id: String,
-    catalog: CatalogStore
+    private val catalog: CatalogStore
 ) : ViewModel() {
     val state: StateFlow<ExerciseState> = catalog.observeAll()
         .map { exercises ->
             exercises.find { it.id == id }?.let { ExerciseState.Shown(it) } ?: ExerciseState.Deleted
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseState.Loading)
+
+    fun removeAlias(alias: String) = edit { it.copy(aliases = it.aliases - alias) }
+
+    private fun edit(change: (Exercise) -> Exercise) {
+        viewModelScope.launch { catalog.edit(id, change) }
+    }
 
     @AssistedFactory
     interface Factory {
