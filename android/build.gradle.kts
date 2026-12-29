@@ -30,7 +30,14 @@ kover {
                 // Composables. Kover would still count the lambdas inside them, so the files that hold them are left
                 // out as a whole. Add a new file here only when it holds nothing but composables.
                 annotatedBy("androidx.compose.runtime.Composable")
-                listOf("Screen", "ScreenTitle", "TextInput", "MonkModeApp", "Theme").forEach {
+                listOf(
+                    "Screen",
+                    "ScreenTitle",
+                    "TextInput",
+                    "Choice",
+                    "MonkModeApp",
+                    "Theme"
+                ).forEach {
                     classes("com.bigsky033.monkmode.*${it}Kt", "com.bigsky033.monkmode.*${it}Kt\$*")
                 }
             }
