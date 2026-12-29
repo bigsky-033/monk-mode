@@ -1,7 +1,10 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
@@ -12,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
@@ -96,6 +101,27 @@ class ExercisesScreenTest {
         app.onNodeWithText(text(R.string.exercises_create, "Leg Press")).performClick()
         app.onNodeWithText("kg").assertIsSelected()
     }
+
+    @Test
+    fun `a new Exercise ends the search, also when its closing sheet is dragged`() {
+        startCreating("Leg Press")
+        val title = app.onNode(hasText(text(R.string.create_exercise)) and isHeading)
+        val openAt = title.fetchSemanticsNode().positionInRoot.y
+        app.mainClock.autoAdvance = false
+        app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
+        app.waitUntil {
+            app.mainClock.advanceTimeByFrame()
+            title.fetchSemanticsNode().positionInRoot.y > openAt
+        }
+
+        title.performTouchInput { swipeUp() }
+        app.mainClock.autoAdvance = true
+
+        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)))
+        app.onNode(hasSetTextAction()).assert(hasText("Leg Press").not())
+    }
+
+    private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
     private fun create(name: String) {
         startCreating(name)

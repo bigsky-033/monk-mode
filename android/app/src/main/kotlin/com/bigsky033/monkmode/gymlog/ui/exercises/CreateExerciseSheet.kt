@@ -66,8 +66,12 @@ private fun Sheet(viewModel: CreateExerciseViewModel, onCreated: () -> Unit, onC
 
     LaunchedEffect(state.isCreated) {
         if (state.isCreated) {
-            sheet.hide()
-            onCreated()
+            try {
+                sheet.hide()
+            } finally {
+                // Also when the user touches the sheet meanwhile, which cancels hide()
+                onCreated()
+            }
         }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, dragHandle = null) {
