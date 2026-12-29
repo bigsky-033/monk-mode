@@ -16,7 +16,8 @@ import com.bigsky033.monkmode.R
 /** Says that something was not saved. It covers every screen and sheet, so none of them needs its own message. */
 @Composable
 fun NotSavedDialog(viewModel: NotSavedViewModel = hiltViewModel()) {
-    val shown by viewModel.failure.collectAsStateWithLifecycle()
+    // Starts with nothing, so that the dialog opens after a sheet that comes back with the screen, and not below it
+    val shown by viewModel.failure.collectAsStateWithLifecycle(initialValue = null)
     val failure = shown ?: return
 
     LaunchedEffect(failure) { Log.e("MonkMode", "Not saved", failure) }
