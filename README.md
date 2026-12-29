@@ -46,6 +46,7 @@ GitHub runs the same command on every pushed branch. It builds the app and fails
 - Android Lint finds a problem.
 - the formatting is off. `./gradlew spotlessApply` fixes it.
 - the app asks for a permission. It needs none.
+- a library in the app, or one that it brings along, has a license that is not on the list in `android/app/build.gradle.kts`.
 
 ## Where things are
 

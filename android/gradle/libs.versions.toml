@@ -13,6 +13,7 @@ kotlinx-serialization = "1.13.0"
 kover = "0.9.11"
 ksp = "2.3.16"
 ktlint = "1.8.0"
+licensee = "1.14.1"
 lifecycle = "2.11.1"
 navigation3 = "1.2.2"
 robolectric = "4.18.1"
@@ -57,5 +58,6 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+licensee = { id = "app.cash.licensee", version.ref = "licensee" }
 room = { id = "androidx.room3", version.ref = "room" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

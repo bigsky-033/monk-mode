@@ -1,3 +1,4 @@
+import app.cash.licensee.UnusedAction
 import com.android.build.api.artifact.SingleArtifact
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -9,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.licensee)
     alias(libs.plugins.room)
     alias(libs.plugins.kover)
 }
@@ -63,6 +65,20 @@ kotlin {
     compilerOptions {
         allWarningsAsErrors = true
     }
+}
+
+// Fails when a library in the app, or one that it brings along, has another license or none
+licensee {
+    allow("Apache-2.0")
+    allow("BSD-2-Clause")
+    allow("BSD-3-Clause")
+    allow("ISC")
+    allow("MIT")
+    // In the public domain
+    allow("CC0-1.0")
+    allow("Unlicense")
+    // Most of them are not needed yet
+    unusedAction(UnusedAction.IGNORE)
 }
 
 room3 {
