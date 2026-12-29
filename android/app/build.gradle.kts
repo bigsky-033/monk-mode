@@ -77,6 +77,9 @@ androidComponents {
             libraries = artifacts.map { all -> all.map { it.id.componentIdentifier.toString() } }
             files = artifacts.map { all -> all.map { folder.file(it.file.path) } }
         }
+        val released = objects.newInstance<ReleaseLibraries>()
+        released.names = artifacts.map { all -> all.map { it.id.componentIdentifier.toString() } }
+        tasks.withType<Test>().configureEach { jvmArgumentProviders.add(released) }
     }
     // Every build shows the list of the release, so that the tests check that one
     onVariants { variant ->
@@ -188,6 +191,15 @@ abstract class CheckPermissions : DefaultTask() {
             )
         }
     }
+}
+
+/** Tells the tests which libraries are in the release build, to compare them with the list in the app. */
+abstract class ReleaseLibraries : CommandLineArgumentProvider {
+    @get:Input
+    abstract val names: ListProperty<String>
+
+    override fun asArguments() =
+        listOf("-DreleaseLibraries=" + names.get().distinct().joinToString(","))
 }
 
 /**
