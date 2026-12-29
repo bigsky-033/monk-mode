@@ -56,6 +56,12 @@ class TextInputState(
 
     private var isTyped = false
 
+    /** For the moment when the field gets the focus. */
+    internal fun startToReplace() {
+        isTyped = false
+        selectToReplace()
+    }
+
     /** Selects everything, so that typing replaces it. Not when the user has typed something already. */
     internal fun selectToReplace() {
         if (!isTyped) text.edit { selectAll() }

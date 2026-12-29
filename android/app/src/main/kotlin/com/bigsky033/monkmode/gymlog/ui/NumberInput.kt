@@ -3,7 +3,12 @@ package com.bigsky033.monkmode.gymlog.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imeAnimationSource
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -12,11 +17,17 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -26,6 +37,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 private val Shape = RoundedCornerShape(10.dp)
 
@@ -45,9 +58,12 @@ fun NumberInput(
     /** What the Done key does. Without it, the keyboard has a Next key. */
     onDone: (() -> Unit)? = null
 ) {
-    LaunchedEffect(text.isFocused) {
-        // Again, because the tap that gave the focus has placed the cursor since then
-        if (text.isFocused) text.selectToReplace()
+    if (text.isFocused) {
+        LaunchedEffect(Unit) {
+            // Again, because the tap that gave the focus has placed the cursor since then
+            text.selectToReplace()
+        }
+        LoseFocusWithKeyboard()
     }
     val colors = MaterialTheme.colorScheme
     BasicTextField(
@@ -55,7 +71,7 @@ fun NumberInput(
         modifier = modifier
             .onFocusChanged {
                 // At once, because the next key press can come before an effect runs
-                if (it.isFocused && !text.isFocused) text.selectToReplace()
+                if (it.isFocused && !text.isFocused) text.startToReplace()
                 text.isFocused = it.isFocused
             }
             .semantics { this.text = AnnotatedString(label) },
@@ -100,4 +116,30 @@ fun NumberInput(
             }
         }
     )
+}
+
+/**
+ * Takes the focus away when the keyboard closes, and when the user leaves the app. Otherwise the next tap would place
+ * the cursor in the number, and a new number would be typed into the old one.
+ */
+@Composable
+private fun LoseFocusWithKeyboard() {
+    val focus = LocalFocusManager.current
+    val isOpen = isKeyboardOpen()
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isOpen) {
+        if (wasOpen && !isOpen) focus.clearFocus()
+        wasOpen = isOpen
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { focus.clearFocus() }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun isKeyboardOpen(): Boolean {
+    val density = LocalDensity.current
+    // While it moves out, it is still visible, but the user can tap the number again already
+    val isClosing = WindowInsets.imeAnimationSource.getBottom(density) > 0 &&
+        WindowInsets.imeAnimationTarget.getBottom(density) == 0
+    return WindowInsets.isImeVisible && !isClosing
 }

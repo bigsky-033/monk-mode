@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -25,11 +26,16 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.app.MainActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -195,6 +201,66 @@ class TextInputTest {
         field.performTextInput("2")
 
         assertEquals(listOf("4", "42"), changes)
+    }
+
+    @Test
+    fun `a second tap places the cursor while the keyboard is open`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
+
+        field.performClick()
+        setKeyboard(isOpen = true)
+        tapAtTheEnd()
+        field.performTextInput("5")
+
+        assertEquals(listOf("1005"), changes)
+    }
+
+    @Test
+    fun `typing replaces the number after the keyboard was closed`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
+        field.performClick()
+        setKeyboard(isOpen = true)
+        field.performTextInput("9")
+
+        setKeyboard(isOpen = false)
+        tapAtTheEnd()
+        field.performTextInput("10")
+
+        assertEquals(listOf("9", "10"), changes)
+    }
+
+    @Test
+    fun `typing replaces the number after the user comes back to the app`() {
+        val changes = mutableListOf<String>()
+        show { NumberInput(rememberTextInput("100", onChange = changes::add), "Weight") }
+        field.performClick()
+        field.performTextInput("9")
+
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        tapAtTheEnd()
+        field.performTextInput("10")
+
+        assertEquals(listOf("9", "10"), changes)
+    }
+
+    private fun setKeyboard(isOpen: Boolean) {
+        val height = if (isOpen) 300 else 0
+        val insets = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, height))
+            .setVisible(WindowInsetsCompat.Type.ime(), isOpen)
+            .build()
+        app.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(app.activity.window.decorView, insets)
+        }
+    }
+
+    private fun tapAtTheEnd() {
+        // Otherwise it would be a double tap, which selects a word
+        app.mainClock.advanceTimeBy(1_000)
+        field.performTouchInput { click(centerRight) }
     }
 
     @Test
