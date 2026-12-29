@@ -49,18 +49,32 @@ fun <T> ChoiceOptions(
 ) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
-            FilterChip(
-                selected = option == selected,
+            OptionChip(
+                text = text(option),
+                isSelected = option == selected,
                 onClick = { onSelect(option) },
-                label = { Text(text(option)) },
-                modifier = Modifier.semantics { role = Role.RadioButton },
-                shape = CircleShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                )
+                modifier = Modifier.semantics { role = Role.RadioButton }
             )
         }
     }
 }
+
+/** Something that is on or off. A screen reader calls it a checkbox, unless the [modifier] gives it another role. */
+@Composable
+fun OptionChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) = FilterChip(
+    selected = isSelected,
+    onClick = onClick,
+    label = { Text(text) },
+    modifier = modifier,
+    shape = CircleShape,
+    colors = FilterChipDefaults.filterChipColors(
+        labelColor = MaterialTheme.colorScheme.onSurface,
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+    )
+)
