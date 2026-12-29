@@ -15,6 +15,11 @@ fun ExercisesScreen(onOpen: (Exercise) -> Unit, viewModel: ExercisesViewModel = 
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column {
         ScreenTitle(stringResource(R.string.tab_exercises))
-        ExerciseList(state, onSearch = viewModel::search, onTap = onOpen)
+        ExerciseList(
+            state,
+            onSearch = viewModel::search,
+            onTap = onOpen,
+            onFilter = viewModel::filter
+        )
     }
 }

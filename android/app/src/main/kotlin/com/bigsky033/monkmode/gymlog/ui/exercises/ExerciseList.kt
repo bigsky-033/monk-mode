@@ -1,15 +1,19 @@
 package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -30,33 +36,40 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.sortedTags
+import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /**
  * The Exercises with a search, which also offers to create one of the [types] that is not there yet. Without
- * [onCreated], creating one ends the search, so that it is visible in the list.
+ * [onCreated], creating one ends the search and the filter, so that it is visible in the list.
  */
 @Composable
 fun ExerciseList(
     state: ExercisesState,
     onSearch: (String) -> Unit,
     onTap: (Exercise) -> Unit,
+    onFilter: (tag: String?) -> Unit = {},
     onCreated: ((Exercise) -> Unit)? = null,
     types: List<ExerciseType> = ExerciseType.entries
 ) {
     val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Exercises(state, searchText, onTap, onCreate = { newName = it })
+    Exercises(state, searchText, onTap, onFilter, onCreate = { newName = it })
     newName?.let { name ->
         CreateExerciseSheet(
             name = name,
             types = types,
             onCreated = {
                 newName = null
-                if (onCreated != null) onCreated(it) else searchText.clear()
+                if (onCreated != null) {
+                    onCreated(it)
+                } else {
+                    searchText.clear()
+                    onFilter(null)
+                }
             },
             onClose = { newName = null }
         )
@@ -68,6 +81,7 @@ private fun Exercises(
     state: ExercisesState,
     searchText: TextInputState,
     onTap: (Exercise) -> Unit,
+    onFilter: (tag: String?) -> Unit,
     onCreate: (name: String) -> Unit
 ) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
@@ -78,6 +92,9 @@ private fun Exercises(
                 label = stringResource(R.string.exercises_search),
                 imeAction = ImeAction.Search
             )
+        }
+        if (state.tags.isNotEmpty()) {
+            item(key = "tags") { TagFilter(state.tags, state.tag, onFilter) }
         }
         val newName = state.search.newName
         if (state.isCatalogEmpty && newName == null) {
@@ -93,8 +110,38 @@ private fun Exercises(
             // Not while the screen fades in. It would take the second of two quick taps on Back.
             ExerciseRow(exercise, onClick = dropUnlessResumed { onTap(exercise) })
         }
+        if (state.hasMoreWithoutTag) {
+            item(key = "more") {
+                ActionRow(
+                    text = stringResource(R.string.exercises_search_all),
+                    onClick = { onFilter(null) }
+                )
+            }
+        }
         if (newName != null) {
-            item(key = "create") { CreateRow(newName, onClick = { onCreate(newName) }) }
+            item(key = "create") {
+                ActionRow(
+                    text = stringResource(R.string.exercises_create, newName),
+                    onClick = { onCreate(newName) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagFilter(tags: List<String>, selected: String?, onFilter: (tag: String?) -> Unit) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        (listOf(null) + tags).forEach { tag ->
+            OptionChip(
+                text = tag ?: stringResource(R.string.exercises_all),
+                isSelected = tag == selected,
+                onClick = { onFilter(tag) },
+                modifier = Modifier.semantics { role = Role.RadioButton }
+            )
         }
     }
 }
@@ -120,7 +167,7 @@ private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CreateRow(name: String, onClick: () -> Unit) {
+private fun ActionRow(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -130,7 +177,7 @@ private fun CreateRow(name: String, onClick: () -> Unit) {
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            text = stringResource(R.string.exercises_create, name),
+            text = text,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold
         )

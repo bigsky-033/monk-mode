@@ -138,6 +138,37 @@ class ExercisesScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun `a Tag filters the list until another Exercise is created`() {
+        create("Leg Press")
+        create("Plank")
+        app.onNodeWithText("Leg Press").performClick()
+        waitFor("+ New tag")
+        app.onNodeWithText("+ New tag").performClick()
+        waitFor("Tag")
+        app.onNode(hasSetTextAction() and hasText("Tag")).performTextReplacement("Machine")
+        app.onNodeWithText("Add").performClick()
+        waitUntilGone("Add")
+        app.onNodeWithContentDescription("Back").performClick()
+
+        waitFor("Weight + reps · Machine")
+        app.onNodeWithText("Machine").performClick()
+        waitUntilGone("Plank")
+        app.onNodeWithText("Leg Press").assertIsDisplayed()
+        app.onNodeWithText("Machine").assertIsSelected()
+
+        search("plan")
+        waitFor("Search in all exercises")
+        app.onNodeWithText("Search in all exercises").performClick()
+        waitFor("Plank")
+
+        app.onNodeWithText("Machine").performClick()
+        create("Leg Curl")
+        waitFor("Plank")
+        app.onNodeWithText("All").assertIsSelected()
+    }
+
+    @Test
     fun `a tap next to the sheet does not throw away the new Exercise`() {
         startCreating("Leg Press")
         val close = hasContentDescription(text(R.string.close))
