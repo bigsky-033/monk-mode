@@ -20,10 +20,12 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.Sheet
-import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
-/** Creates an Exercise of one of the [types], starting with [name]. Any screen can show it on top of itself. */
+/**
+ * Creates an Exercise of one of the [types], starting with [name]. If a hidden one has the name, [onCreated] can also
+ * get that one, shown again and with any type. Any screen can show the sheet on top of itself.
+ */
 @Composable
 fun CreateExerciseSheet(
     name: String,
@@ -62,12 +64,11 @@ private fun Form(
             .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextInput(
+        NameInput(
             text = rememberTextInput(state.name, onChange = viewModel::changeName),
             label = stringResource(R.string.create_exercise_name),
-            error = state.nameTakenBy?.let {
-                stringResource(R.string.create_exercise_name_taken, it.name)
-            }
+            takenBy = state.nameTakenBy,
+            onShowAgain = viewModel::showAgain
         )
         if (types.size > 1) {
             Choice(

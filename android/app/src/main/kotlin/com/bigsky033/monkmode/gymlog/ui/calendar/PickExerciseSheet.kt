@@ -32,7 +32,8 @@ fun PickExerciseSheet(onPick: (Exercise) -> Unit, onClose: () -> Unit) {
             state = state,
             onSearch = viewModel::search,
             onTap = ::pick,
-            onCreated = ::pick,
+            // Until #8, a hidden one that is shown again can have a type that cannot be logged
+            onCreated = { if (it.canBeLogged) pick(it) },
             types = LoggableTypes
         )
     }

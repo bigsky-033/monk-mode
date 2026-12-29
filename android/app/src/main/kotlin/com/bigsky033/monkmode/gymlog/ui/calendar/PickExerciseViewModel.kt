@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.take
 /** The only Exercise Types that can be logged until #8 brings the others. */
 val LoggableTypes = listOf(ExerciseType.WeightAndReps)
 
-private val Exercise.canBeLogged get() = parts.size == 1 && parts.all { it.type in LoggableTypes }
+val Exercise.canBeLogged get() = parts.size == 1 && parts.all { it.type in LoggableTypes }
 
 @HiltViewModel
 class PickExerciseViewModel @Inject constructor(

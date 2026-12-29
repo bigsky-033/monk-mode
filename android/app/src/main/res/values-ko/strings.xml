@@ -36,6 +36,8 @@
     <string name="create_exercise">새 운동 만들기</string>
     <string name="create_exercise_name">이름</string>
     <string name="create_exercise_name_taken">“%1$s” 운동이 이미 이 이름을 쓰고 있습니다.</string>
+    <string name="exercise_name_taken_by_hidden">숨긴 “%1$s” 운동이 이미 이 이름을 쓰고 있습니다.</string>
+    <string name="exercise_show_named_again">“%1$s” 다시 보이기</string>
     <string name="create_exercise_type">기록 방식</string>
     <string name="create_exercise_unit">기본 단위</string>
     <string name="create_exercise_create">만들기</string>

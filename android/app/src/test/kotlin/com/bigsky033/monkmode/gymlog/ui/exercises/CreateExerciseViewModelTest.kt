@@ -88,6 +88,35 @@ class CreateExerciseViewModelTest {
     }
 
     @Test
+    fun `shows a hidden Exercise with the name again, with everything it had`() = runTest {
+        val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
+            .copy(aliases = listOf("레그 프레스"), tags = setOf("하체"), fixedNote = "안장 4칸")
+        catalog.save(legPress.copy(hidden = true))
+        viewModel.changeName("레그프레스")
+        viewModel.changeType(ExerciseType.Time)
+        viewModel.create()
+        assertTrue(viewModel.state.first { it.nameTakenBy != null }.nameTakenBy?.hidden == true)
+
+        repeat(2) { viewModel.showAgain() }
+
+        assertEquals(legPress, viewModel.state.first { it.created != null }.created)
+        assertEquals(listOf(legPress), catalog.observeAll().first())
+    }
+
+    @Test
+    fun `a visible Exercise with the name is not chosen instead`() = runTest {
+        catalog.save(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))
+        viewModel.changeName("Leg Press")
+        viewModel.create()
+        viewModel.state.first { it.nameTakenBy != null }
+
+        viewModel.showAgain()
+
+        writes.run { }
+        assertNull(viewModel.state.value.created)
+    }
+
+    @Test
     fun `keeps what was entered when it could not be saved`() = runTest {
         viewModel.changeName("Leg Press")
         val entered = viewModel.state.value

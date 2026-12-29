@@ -76,6 +76,21 @@ class ExerciseTextViewModelTest {
     }
 
     @Test
+    fun `shows a hidden Exercise with the name again, and changes nothing else`() = runTest {
+        val viewModel = typing(ExerciseText.Name)
+        catalog.edit(legCurl.id) { it.copy(hidden = true) }
+        viewModel.change("Leg Curl")
+        viewModel.save()
+        viewModel.state.first { it.nameTakenBy == legCurl.copy(hidden = true) }
+
+        viewModel.showAgain()
+
+        val state = viewModel.state.first { it.nameTakenBy == legCurl }
+        assertFalse(state.isSaved)
+        assertEquals(setOf(legPress, legCurl), catalog.observeAll().first().toSet())
+    }
+
+    @Test
     fun `adds an Alias behind the ones that are there`() = runTest {
         listOf("레그 프레스", " 다리 밀기 ").forEach { alias ->
             val viewModel = typing(ExerciseText.Alias)

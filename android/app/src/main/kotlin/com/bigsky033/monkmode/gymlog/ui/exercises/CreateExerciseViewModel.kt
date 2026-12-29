@@ -27,6 +27,7 @@ data class CreateExerciseState(
     val unit: WeightUnit = WeightUnit.Kg,
     /** The Exercise that has the name already, known after trying to create a second one. */
     val nameTakenBy: Exercise? = null,
+    /** Also a hidden Exercise that is shown again instead. */
     val created: Exercise? = null
 ) {
     val canCreate get() = isName(name)
@@ -80,6 +81,17 @@ class CreateExerciseViewModel @AssistedInject constructor(
                         is SaveResult.NameTaken -> it.copy(nameTakenBy = result.by)
                     }
                 }
+            }
+        }
+    }
+
+    /** Shows the hidden Exercise that has the name, instead of creating a second one. */
+    fun showAgain() {
+        val hidden = state.value.nameTakenBy?.takeIf { it.hidden } ?: return
+        if (state.value.created != null || saving?.isActive == true) return
+        saving = viewModelScope.launch {
+            catalog.edit(hidden.id) { it.copy(hidden = false) }.onSuccess {
+                mutableState.update { it.copy(created = hidden.copy(hidden = false)) }
             }
         }
     }

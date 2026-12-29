@@ -41,6 +41,8 @@
     <string name="create_exercise">Create exercise</string>
     <string name="create_exercise_name">Name</string>
     <string name="create_exercise_name_taken">“%1$s” already has this name.</string>
+    <string name="exercise_name_taken_by_hidden">“%1$s” already has this name, but it is hidden.</string>
+    <string name="exercise_show_named_again">Show “%1$s” again</string>
     <string name="create_exercise_type">Exercise type</string>
     <string name="create_exercise_unit">Default unit</string>
     <string name="create_exercise_create">Create</string>

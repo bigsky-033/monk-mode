@@ -77,6 +77,18 @@ class ExerciseTextViewModel @AssistedInject constructor(
         }
     }
 
+    /** Shows the hidden Exercise that has the name. It keeps the name, so the user still needs another one here. */
+    fun showAgain() {
+        val hidden = state.value.nameTakenBy ?: return
+        viewModelScope.launch {
+            catalog.edit(hidden.id) { it.copy(hidden = false) }.onSuccess {
+                mutableState.update {
+                    it.copy(nameTakenBy = it.nameTakenBy?.copy(hidden = false))
+                }
+            }
+        }
+    }
+
     private suspend fun save(text: String) = when (kind) {
         ExerciseText.Name -> catalog.edit(exercise.id) { it.rename(text) }
 

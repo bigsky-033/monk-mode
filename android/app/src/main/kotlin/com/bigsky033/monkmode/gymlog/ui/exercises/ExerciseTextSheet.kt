@@ -20,7 +20,6 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.Sheet
-import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /** Lets the user type one text for the [exercise]. Nothing changes without the button. */
@@ -54,17 +53,16 @@ private fun Form(state: ExerciseTextState, kind: ExerciseText, viewModel: Exerci
             .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextInput(
+        NameInput(
             text = rememberTextInput(state.text, onChange = viewModel::change),
             label = when (kind) {
                 ExerciseText.Name -> stringResource(R.string.create_exercise_name)
                 ExerciseText.Alias -> stringResource(R.string.exercise_alias)
                 ExerciseText.Tag -> stringResource(R.string.exercise_tag)
             },
+            takenBy = state.nameTakenBy,
+            onShowAgain = viewModel::showAgain,
             modifier = Modifier.focusRequester(field),
-            error = state.nameTakenBy?.let {
-                stringResource(R.string.create_exercise_name_taken, it.name)
-            },
             onDone = viewModel::save
         )
         MainButton(
