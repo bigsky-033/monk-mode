@@ -6,7 +6,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,8 +19,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
@@ -146,6 +150,27 @@ class LoggingTest {
         app.onAllNodesWithText("Leg Press").assertCountEquals(2)
     }
 
+    @Test
+    @Config(qualifiers = "+h320dp")
+    fun `what the user needs next is in view, also in the little space above a keyboard`() {
+        startWith("Leg Press")
+        val addSet = app.onNodeWithText(text(R.string.logging_add_set))
+        repeat(4) { addSet.performClick() }
+        addSet.assertIsDisplayed()
+
+        app.onNodeWithText("Leg Press").performScrollTo()
+        weight(4).assertIsNotDisplayed()
+        weight(3).requestFocus()
+        weight(4).assertIsDisplayed()
+
+        tapAdd()
+        create("Leg Curl")
+        app.onNodeWithText("Leg Press").performScrollTo().performClick()
+        // The five Sets above it disappear, so it moves far up
+        app.onNodeWithText("Leg Curl").performScrollTo().performClick()
+        app.onNodeWithText("Leg Curl").assertIsDisplayed()
+    }
+
     private fun startWith(exercise: String) {
         waitFor(text(R.string.calendar_start_empty))
         app.onNodeWithText(text(R.string.calendar_start_empty)).performClick()
@@ -162,7 +187,8 @@ class LoggingTest {
         app.onNodeWithContentDescription(text(R.string.logging_tick_of_set, set))
 
     private fun tapAdd() {
-        app.onNodeWithText(text(R.string.logging_add_exercise_button)).performClick()
+        app.onNodeWithText(text(R.string.logging_add_exercise_button))
+            .performScrollTo().performClick()
         waitFor(text(R.string.logging_add_exercise))
     }
 

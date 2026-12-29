@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +32,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,25 +63,46 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 /** The Workout in progress. One entry is open, and the others are one line. */
 @Composable
 fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
-    Column(
-        modifier = Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(start = 8.dp, end = 8.dp, bottom = 24.dp)
+    val spaceBelow = with(LocalDensity.current) { SpaceBelowField.toPx() }
+    CompositionLocalProvider(
+        LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
     ) {
-        state.entries.forEach {
-            key(it.entry.id) {
-                if (it.isOpen) OpenEntry(it, viewModel) else ClosedEntry(it, viewModel::open)
-            }
-        }
-        OutlinedButton(
-            onClick = viewModel::startAdding,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp).heightIn(min = 48.dp)
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 8.dp, end = 8.dp, bottom = 24.dp)
         ) {
-            Text(stringResource(R.string.logging_add_exercise_button))
+            state.entries.forEach {
+                key(it.entry.id) {
+                    if (it.isOpen) OpenEntry(it, viewModel) else ClosedEntry(it, viewModel::open)
+                }
+            }
+            OutlinedButton(
+                onClick = viewModel::startAdding,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp, vertical = 16.dp)
+                    .heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.logging_add_exercise_button))
+            }
         }
     }
     if (state.isAdding) {
         PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
+    }
+}
+
+/** Room for the next row and "Add set". */
+private val SpaceBelowField = 110.dp
+
+/**
+ * Scrolls a bit further than needed, so that what the user needs next is not hidden behind the keyboard.
+ */
+private class WithSpaceBelow(private val space: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val hiddenBelow = offset + size + space - containerSize
+        // The top matters most when not everything fits
+        return if (offset < 0) offset else hiddenBelow.coerceIn(0f, offset)
     }
 }
 
@@ -124,9 +152,17 @@ private val TickSize = 48.dp
 
 @Composable
 private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
+    val card = remember { BringIntoViewRequester() }
+    val addSet = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
+    val setCount = state.entry.sets.size
+    val firstSetCount = remember { setCount }
+    LaunchedEffect(setCount) {
+        // The entry that was open above has just closed, so this one is somewhere else now
+        if (setCount == firstSetCount) card.bringIntoView() else addSet.bringIntoView()
+    }
     Surface(
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.bringIntoViewRequester(card).padding(vertical = 8.dp),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -149,7 +185,8 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                 onClick = {
                     focus.clearFocus()
                     viewModel.addSet(state.entry.id)
-                }
+                },
+                modifier = Modifier.bringIntoViewRequester(addSet)
             ) {
                 Text(stringResource(R.string.logging_add_set))
             }
