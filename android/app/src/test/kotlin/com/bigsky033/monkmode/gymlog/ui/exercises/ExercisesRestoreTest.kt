@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -80,5 +81,5 @@ class ExercisesRestoreTest {
 
     private fun search(name: String) = app.onNode(hasSetTextAction()).performTextReplacement(name)
 
-    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text))
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
 }

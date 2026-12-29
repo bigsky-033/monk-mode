@@ -15,6 +15,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -59,12 +60,12 @@ class NotSavedDialogTest {
         failToCreate()
         waitFor(message)
         app.onNodeWithText(text(R.string.ok)).performClick()
-        app.waitUntilDoesNotExist(hasText(message))
+        app.waitUntilDoesNotExist(hasText(message), WAIT_LIMIT)
 
         // What was typed is still there
         changeDatabase("DROP TRIGGER refuse")
         app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
-        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise_create)), WAIT_LIMIT)
         waitFor("Leg Press")
     }
 
@@ -92,7 +93,7 @@ class NotSavedDialogTest {
         BundledSQLiteDriver().open(file.path).use { it.execSQL(sql) }
     }
 
-    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text))
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
 
     private fun text(@StringRes id: Int, vararg arguments: Any) =
         app.activity.getString(id, *arguments)
