@@ -134,11 +134,12 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 ## Exercises tab
 
 - The catalog starts empty. Exercises are created by the user, or come from an imported Backup.
-- The tab lists Exercises alphabetically. When choosing one for a Workout or a Routine, recently used ones come first.
-- Search covers names and Aliases, and ignores spaces and upper or lower case. Names can be in any language.
+- The tab lists Exercises alphabetically, English names before Korean ones. The order ignores spaces and upper or lower case. When choosing one for a Workout or a Routine, recently used ones come first.
+- Search covers names and Aliases, and ignores spaces and upper or lower case. It also finds a part of a name. Names can be in any language.
 - Tags are free text. Tapping one filters the list.
 - If a search has no exact match, "Create exercise" is offered with that name. This also works while logging and while editing a Routine.
-- Creating needs a name and an Exercise Type, and a Default Unit if it has a weight. Weight and reps in kg is preselected.
+- Creating needs a name and an Exercise Type, and a Default Unit if it has a weight. Weight and reps in kg is preselected. Spaces around the name are removed.
+- After creating one on the tab, the search is empty again, ready for the next one.
 - An Exercise can be renamed. The old name is not kept, unless the user adds it as an Alias.
 - A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit. If two or more Parts use weight, they can share one weight and unit.
 - No two Exercises can share a name or Alias. If the name belongs to a hidden Exercise, the app offers to show it again.
