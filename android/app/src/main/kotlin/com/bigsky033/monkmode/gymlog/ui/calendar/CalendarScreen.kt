@@ -9,8 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.ui.MainButton
@@ -22,7 +21,10 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.comeToFront() }
+    LifecycleStartEffect(viewModel) {
+        viewModel.comeToFront()
+        onStopOrDispose { viewModel.leave() }
+    }
 
     Column {
         when (val shown = state) {

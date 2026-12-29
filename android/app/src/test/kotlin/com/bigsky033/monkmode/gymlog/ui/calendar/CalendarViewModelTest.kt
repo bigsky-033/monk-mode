@@ -2,6 +2,8 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -186,6 +188,62 @@ class CalendarViewModelTest {
         val state = restarted.state.first { it is CalendarState.Logging } as CalendarState.Logging
         assertEquals(listOf(true, false), state.entries.map { it.isOpen })
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
+    }
+
+    @Test
+    fun `after a failed write, whatever the user does next saves it`() = logging {
+        viewModel.add(legPress)
+        val entry = entries().single().entry
+        val id = entry.sets.single().id
+        val nextSteps = listOf(
+            { viewModel.changeReps(id, "8") },
+            { viewModel.open(entry.id) },
+            { viewModel.startAdding() },
+            { viewModel.leave() },
+            { viewModel.comeToFront() }
+        )
+
+        nextSteps.forEachIndexed { step, doNext ->
+            viewModel.changeReps(id, "${step + 1}")
+            savedValues()
+            refuseToSave()
+            viewModel.changeReps(id, "8")
+            assertEquals(step + 1, savedValues()?.reps)
+
+            saveAgain()
+            doNext()
+            runCurrent()
+            assertEquals(8, savedValues()?.reps)
+        }
+    }
+
+    @Test
+    fun `a Workout that could not be saved stays on screen after midnight`() = logging {
+        viewModel.add(legPress)
+        val id = entries().single().entry.sets.single().id
+        savedValues()
+        refuseToSave()
+        viewModel.changeReps(id, "8")
+
+        clock.time = tuesday.atTime(8, 0)
+        viewModel.comeToFront().join()
+        assertEquals(8, entries().single().entry.sets.single().values.single().reps)
+
+        saveAgain()
+        viewModel.comeToFront().join()
+        assertEquals(8, savedValues()?.reps)
+    }
+
+    private suspend fun refuseToSave() = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun saveAgain() = execute("DROP TRIGGER refuse")
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
     }
 
     /** Ends everything that still uses the database, because closing it meanwhile stops the whole test run. */

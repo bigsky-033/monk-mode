@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,8 +91,22 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
-    /** Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. */
-    fun comeToFront() = viewModelScope.launch { show(workouts.currentDate()) }
+    /**
+     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A Workout
+     * that still cannot be saved stays, because it is nowhere else.
+     */
+    fun comeToFront() = viewModelScope.launch {
+        if (shown.value?.save() != false) show(workouts.currentDate())
+    }
+
+    /** The last chance to save what could not be saved before. */
+    fun leave() = saveAgain()
+
+    /** Does something only after a failed write. Every change does the same by itself. */
+    private fun saveAgain() {
+        // Undispatched, so that it is in the queue before the app does anything else
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown.value?.save() }
+    }
 
     private fun show(date: LocalDate) {
         if (shown.value?.date == date) return
@@ -127,6 +142,7 @@ class CalendarViewModel @Inject constructor(
 
     fun startAdding() {
         isAdding.value = true
+        saveAgain()
     }
 
     fun stopAdding() {
@@ -140,6 +156,7 @@ class CalendarViewModel @Inject constructor(
 
     fun open(entryId: String) {
         openEntryId.value = entryId
+        saveAgain()
     }
 
     fun addSet(entryId: String) {

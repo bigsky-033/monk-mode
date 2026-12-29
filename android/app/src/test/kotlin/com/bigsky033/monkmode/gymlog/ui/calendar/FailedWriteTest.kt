@@ -1,0 +1,119 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.waitUntilDoesNotExist
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.lifecycle.Lifecycle
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import kotlin.test.Test
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Runs the whole app, with a database that refuses to save for a while. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "w360dp-h640dp")
+@RunWith(RobolectricTestRunner::class)
+class FailedWriteTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun `the same number and the same Done again are saved after failed writes`() {
+        startWith("Leg Press")
+        refuseToSave()
+        reps.performTextInput("8")
+        closeMessage()
+
+        saveAgain()
+        reps.performTextReplacement("8")
+        waitForSaved(reps = 8, performed = false)
+
+        refuseToSave()
+        reps.performImeAction()
+        closeMessage()
+
+        saveAgain()
+        reps.performImeAction()
+        waitForSaved(reps = 8, performed = true)
+    }
+
+    @Test
+    fun `what could not be saved is saved when the user leaves the app`() {
+        startWith("Leg Press")
+        refuseToSave()
+        reps.performTextInput("8")
+        closeMessage()
+
+        saveAgain()
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+
+        waitForSaved(reps = 8, performed = false)
+    }
+
+    private val reps
+        get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1)))
+
+    private fun startWith(exercise: String) {
+        tap(text(R.string.calendar_start_empty))
+        waitFor(text(R.string.exercises_search))
+        app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
+            .performTextReplacement(exercise)
+        tap(text(R.string.exercises_create, exercise))
+        tap(text(R.string.create_exercise_create))
+        app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
+        waitFor(exercise)
+    }
+
+    private fun refuseToSave() = changeDatabase(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private fun saveAgain() = changeDatabase("DROP TRIGGER refuse")
+
+    private fun closeMessage() {
+        waitFor(text(R.string.not_saved))
+        tap(text(R.string.ok))
+        app.waitUntilDoesNotExist(hasText(text(R.string.not_saved)), WAIT_LIMIT)
+    }
+
+    private fun waitForSaved(reps: Int, performed: Boolean) = app.waitUntil(WAIT_LIMIT) {
+        openDatabase().use { database ->
+            database.prepare(
+                "SELECT reps, performed FROM set_value JOIN workout_set ON id = set_id"
+            ).use {
+                it.step() && !it.isNull(0) && it.getInt(0) == reps && it.getBoolean(1) == performed
+            }
+        }
+    }
+
+    private fun changeDatabase(sql: String) = openDatabase().use { it.execSQL(sql) }
+
+    private fun openDatabase() =
+        BundledSQLiteDriver().open(app.activity.getDatabasePath("gym-log.db").path)
+
+    private fun tap(text: String) {
+        waitFor(text)
+        app.onNodeWithText(text).performClick()
+    }
+
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
+
+    private fun text(@StringRes id: Int, vararg arguments: Any) =
+        app.activity.getString(id, *arguments)
+}
