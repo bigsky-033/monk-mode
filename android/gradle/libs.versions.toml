@@ -6,6 +6,7 @@ compose-bom = "2026.12.00"
 # Not 2.5: CodeQL supports Kotlin up to 2.4.2x. Move up when CodeQL does.
 kotlin = "2.4.21"
 kotlinx-serialization = "1.13.0"
+kover = "0.9.11"
 ktlint = "1.8.0"
 navigation3 = "1.2.2"
 robolectric = "4.18.1"
@@ -30,4 +31,5 @@ android-application = { id = "com.android.application", version.ref = "android-g
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
