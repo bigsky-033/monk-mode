@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.MonkMode" parent="Theme.AppCompat.Light.NoActionBar" />
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Android shows a first picture before the app runs, when only the phone knows if it is dark.
+      Android 12 and newer can remember another splash screen, so this one is for the light theme.
+      Android 10 and 11 cannot, so they show nothing until the app is ready.
+    -->
+    <style name="Theme.MonkMode" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/light_background</item>
+    </style>
+
+    <style name="Theme.MonkMode.DarkSplashScreen">
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/dark_background</item>
+    </style>
+
+    <style name="Theme.MonkMode.PhoneSplashScreen">
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/background</item>
+    </style>
 </resources>

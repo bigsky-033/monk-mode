@@ -2,4 +2,9 @@
 <resources>
     <!-- The accent blue of the light theme -->
     <color name="ic_launcher_background">#1B66D6</color>
+
+    <!-- The backgrounds of both themes, for what Android draws before the app does -->
+    <color name="light_background">#F1F6FC</color>
+    <color name="dark_background">#111B29</color>
+    <color name="background">@color/light_background</color>
 </resources>

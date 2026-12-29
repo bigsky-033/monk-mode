@@ -7,7 +7,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** Always light until the theme can be chosen in Settings (#16). */
 @Composable
 fun MonkModeTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(

@@ -24,6 +24,7 @@
         tools:ignore="DataExtractionRules">
         <activity
             android:name=".app.MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -1,22 +1,37 @@
 package com.bigsky033.monkmode.app
 
+import android.graphics.drawable.ColorDrawable
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
+import com.bigsky033.monkmode.app.theme.DarkColors
+import com.bigsky033.monkmode.app.theme.LightColors
+import com.bigsky033.monkmode.gymlog.data.Theme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
+/** Draws real pictures, to compare their colors. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
     @get:Rule
@@ -67,13 +82,55 @@ class MainActivityTest {
     }
 
     @Test
-    fun `system bars have dark icons on the light theme, and light icons on the dark one`() {
+    @Config(qualifiers = "night")
+    fun `starts in the light theme, also on a dark phone`() {
+        assertColors(LightColors)
         assertDarkSystemBarIcons(true)
-
-        app.runOnUiThread { app.activity.show(darkTheme = true) }
-
-        assertDarkSystemBarIcons(false)
     }
+
+    @Test
+    fun `changes to a chosen theme at once, and stays on the tab`() {
+        open("Exercises")
+
+        choose(Theme.Dark)
+
+        waitForColors(DarkColors)
+        assertDarkSystemBarIcons(false)
+        assertOpen("Exercises")
+    }
+
+    @Test
+    fun `turns dark together with the phone when the theme is the same as the phone`() {
+        choose(Theme.SameAsPhone)
+        app.waitUntil { nightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM }
+
+        // Android does both when the phone turns dark
+        RuntimeEnvironment.setQualifiers("+night")
+        app.runOnUiThread {
+            app.activity.onConfigurationChanged(app.activity.resources.configuration)
+        }
+
+        waitForColors(DarkColors)
+    }
+
+    private fun choose(theme: Theme) = runBlocking { app.activity.settings.saveTheme(theme) }
+
+    private fun nightMode() = app.runOnIdle { AppCompatDelegate.getDefaultNightMode() }
+
+    private fun waitForColors(expected: ColorScheme) {
+        app.waitUntil { windowColor() == expected.background }
+        assertColors(expected)
+    }
+
+    /** The window has its color from the resources, and the screen on it from the theme in the code. */
+    private fun assertColors(expected: ColorScheme) {
+        app.waitForIdle()
+        assertEquals(expected.background, windowColor())
+        assertEquals(expected.background, app.onRoot().captureToImage().toPixelMap()[0, 0])
+    }
+
+    private fun windowColor() =
+        Color((app.activity.window.decorView.background as ColorDrawable).color)
 
     private fun assertDarkSystemBarIcons(expected: Boolean) = app.runOnUiThread {
         val window = app.activity.window
