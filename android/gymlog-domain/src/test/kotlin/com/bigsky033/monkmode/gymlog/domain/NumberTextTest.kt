@@ -60,4 +60,39 @@ class NumberTextTest {
     fun `reading what is shown gives the same number`() {
         (0..999_999 step 7).forEach { assertEquals(it, parseHundredths(hundredthsText(it))) }
     }
+
+    @Test
+    fun `minutes are read as seconds, also while they are typed`() {
+        val typed = listOf("1", "12", "12.", "12.5", "12,5", ".5", "0", "9999.9")
+
+        assertEquals(listOf(60, 720, 720, 750, 750, 30, 0, 599_994), typed.map(::parseMinutes))
+        assertTrue(typed.all(::isMinutesInput))
+    }
+
+    @Test
+    fun `only minutes with up to four digits and one decimal can be typed`() {
+        listOf("12345", "7.55", "7..", "7:30", "-7", "x").forEach {
+            assertFalse(isMinutesInput(it), it)
+            assertNull(parseMinutes(it), it)
+        }
+        listOf("", ".", ",").forEach {
+            assertTrue(isMinutesInput(it))
+            assertNull(parseMinutes(it))
+        }
+    }
+
+    @Test
+    fun `minutes come back exactly as typed`() {
+        (0..9_999).forEach { whole ->
+            (0..9).forEach { tenth ->
+                val typed = if (tenth == 0) "$whole" else "$whole.$tenth"
+                assertEquals(typed, minutesText(parseMinutes(typed)!!))
+            }
+        }
+    }
+
+    @Test
+    fun `seconds that nobody can type as minutes are rounded`() {
+        assertEquals(listOf("1.67", "0.02"), listOf(100, 1).map(::minutesText))
+    }
 }
