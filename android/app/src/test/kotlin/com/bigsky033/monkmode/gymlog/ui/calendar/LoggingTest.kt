@@ -243,6 +243,20 @@ class LoggingTest {
     }
 
     @Test
+    fun `a ticked Set without a weight shows no unit`() {
+        startWith("Pull-up")
+        reps(1).performTextInput("8")
+        tick(1).performClick()
+        app.onNodeWithText(text(R.string.logging_add_set)).performClick()
+        unit.performClick()
+        assertWeights("lb", "", "")
+
+        // Without the ticks, it says which unit the next number gets
+        tick(1).performClick()
+        assertWeights("kg", "", " lb")
+    }
+
+    @Test
     fun `the unit is large enough to tap`() {
         startWith("Leg Press")
 

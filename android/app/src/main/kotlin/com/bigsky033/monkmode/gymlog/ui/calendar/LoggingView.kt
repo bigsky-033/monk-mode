@@ -326,7 +326,10 @@ private fun SetRow(
             modifier = Modifier.weight(1f),
             isDone = set.performed,
             hasDecimals = true,
-            unit = values.unit.takeIf { it != columnUnit }
+            unit = values.unit.takeIf {
+                it != columnUnit &&
+                    (values.weight != null || !set.performed)
+            }
         )
         NumberInput(
             text = reps,
