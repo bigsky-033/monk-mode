@@ -53,7 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.columnUnit
 import com.bigsky033.monkmode.gymlog.domain.hundredthsText
 import com.bigsky033.monkmode.gymlog.domain.isDecimalInput
 import com.bigsky033.monkmode.gymlog.domain.isWholeInput
@@ -179,7 +181,7 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
             }
             ColumnNames(state)
             state.entry.sets.forEachIndexed { index, set ->
-                key(set.id) { SetRow(index + 1, set, viewModel) }
+                key(set.id) { SetRow(index + 1, set, state.entry.columnUnit, viewModel) }
             }
             TextButton(
                 onClick = {
@@ -198,9 +200,7 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 private fun ColumnNames(state: EntryState) {
     SetColumns {
         ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
-        // All Sets of an entry have the same unit, until it can be switched (#13)
-        val unit = state.entry.sets.first().values.single().unit
-        ColumnName(unit?.symbol.orEmpty(), Modifier.weight(1f))
+        ColumnName(state.entry.columnUnit?.symbol.orEmpty(), Modifier.weight(1f))
         ColumnName(stringResource(R.string.logging_reps), Modifier.weight(1f))
         Spacer(Modifier.width(TickSize))
     }
@@ -229,7 +229,12 @@ private fun SetColumns(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun SetRow(number: Int, set: WorkoutSet, viewModel: CalendarViewModel) {
+private fun SetRow(
+    number: Int,
+    set: WorkoutSet,
+    columnUnit: WeightUnit?,
+    viewModel: CalendarViewModel
+) {
     val values = set.values.single()
     val weight = rememberTextInput(
         savedText = values.weight?.let(::hundredthsText).orEmpty(),
@@ -260,7 +265,8 @@ private fun SetRow(number: Int, set: WorkoutSet, viewModel: CalendarViewModel) {
             label = stringResource(R.string.logging_weight_of_set, number),
             modifier = Modifier.weight(1f),
             isDone = set.performed,
-            hasDecimals = true
+            hasDecimals = true,
+            unit = values.unit.takeIf { it != columnUnit }
         )
         NumberInput(
             text = reps,

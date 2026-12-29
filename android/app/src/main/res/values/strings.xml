@@ -27,6 +27,8 @@
     <string name="logging_reps_of_set">Reps of set %1$d</string>
     <string name="logging_tick_of_set">Done: set %1$d</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
+    <string name="unit_kg">kilograms</string>
+    <string name="unit_lb">pounds</string>
 
     <string name="exercises_search">Search by name</string>
     <string name="exercises_empty">No exercises yet. Type a name to create the first one.</string>

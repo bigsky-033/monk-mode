@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 
 private val Shape = RoundedCornerShape(10.dp)
 
@@ -56,6 +61,8 @@ fun NumberInput(
     /** Whether the number counts already. It then looks like a text, but can still be changed. */
     isDone: Boolean = false,
     hasDecimals: Boolean = false,
+    /** Stands below the number. */
+    unit: WeightUnit? = null,
     /** What the Done key does. Without it, the keyboard has a Next key. */
     onDone: (() -> Unit)? = null
 ) {
@@ -122,11 +129,26 @@ fun NumberInput(
                         .onSizeChanged { space = it.width },
                     contentAlignment = Alignment.Center
                 ) {
-                    field()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        field()
+                        if (unit != null) UnitOfNumber(unit)
+                    }
                 }
             }
         )
     }
+}
+
+@Composable
+private fun UnitOfNumber(unit: WeightUnit) {
+    val name = stringResource(unit.spokenName)
+    Text(
+        text = unit.symbol,
+        modifier = Modifier.semantics { contentDescription = name },
+        color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.bodySmall
+    )
 }
 
 /**

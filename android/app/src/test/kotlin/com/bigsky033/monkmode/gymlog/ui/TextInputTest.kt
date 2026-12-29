@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -263,6 +265,14 @@ class TextInputTest {
 
         assertEquals(listOf("4", "42"), changes)
         field.assertTextEquals("Weight", "42")
+    }
+
+    @Test
+    fun `a number shows its unit, and a screen reader says the whole word`() {
+        show { NumberInput(rememberTextInput("100") {}, "Weight", unit = WeightUnit.Lb) }
+
+        field.assertTextEquals("100", "lb", "Weight")
+        field.assertContentDescriptionEquals("pounds")
     }
 
     @Test
