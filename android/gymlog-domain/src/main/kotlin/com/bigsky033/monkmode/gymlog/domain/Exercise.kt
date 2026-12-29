@@ -30,8 +30,8 @@ data class Part(val type: ExerciseType, val defaultUnit: WeightUnit?)
 enum class ExerciseType(vararg values: ValueType) {
     WeightAndReps(ValueType.Weight, ValueType.Reps),
     Reps(ValueType.Reps),
-    Time,
-    Cardio,
+    Time(ValueType.Seconds),
+    Cardio(ValueType.Speed, ValueType.Minutes, ValueType.Incline),
     Done;
 
     /** In the order on screen. */

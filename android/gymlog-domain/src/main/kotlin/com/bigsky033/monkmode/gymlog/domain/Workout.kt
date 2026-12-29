@@ -39,12 +39,18 @@ data class PartValues(
     operator fun get(type: ValueType): Int? = when (type) {
         ValueType.Weight -> weight
         ValueType.Reps -> reps
+        ValueType.Seconds, ValueType.Minutes -> seconds
+        ValueType.Speed -> speed
+        ValueType.Incline -> incline
     }
 
     /** Null empties the value. */
     internal fun change(type: ValueType, number: Int?): PartValues = when (type) {
         ValueType.Weight -> copy(weight = number, originalWeight = null)
         ValueType.Reps -> copy(reps = number)
+        ValueType.Seconds, ValueType.Minutes -> copy(seconds = number)
+        ValueType.Speed -> copy(speed = number)
+        ValueType.Incline -> copy(incline = number)
     }
 }
 

@@ -57,6 +57,7 @@ class CalendarViewModelTest {
     private val tuesday = monday.plusDays(1)
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val treadmill = newExercise("Treadmill", ExerciseType.Cardio, WeightUnit.Kg)
 
     @AfterTest
     fun close() = database.close()
@@ -173,6 +174,20 @@ class CalendarViewModelTest {
         viewModel.changeValue(id, ValueType.Weight, "")
         viewModel.changeValue(id, ValueType.Reps, "")
         assertEquals(PartValues(null, WeightUnit.Kg, null), savedValues())
+    }
+
+    @Test
+    fun `speed, minutes and incline are saved, and only the minutes are required`() = logging {
+        viewModel.add(treadmill)
+        val id = entries().single().entry.sets.single().id
+
+        viewModel.changeValue(id, ValueType.Speed, "8,5")
+        viewModel.changeValue(id, ValueType.Incline, "4")
+        assertFalse(viewModel.tick(id, treadmill))
+        viewModel.changeValue(id, ValueType.Minutes, "12")
+        assertTrue(viewModel.tick(id, treadmill))
+
+        assertEquals(PartValues(seconds = 720, speed = 850, incline = 400), savedValues())
     }
 
     @Test
@@ -317,7 +332,7 @@ class CalendarViewModelTest {
 
     /** Runs [test] with an empty Workout on screen. */
     private fun logging(test: suspend TestScope.() -> Unit) = onMain {
-        listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
+        listOf(legPress, legCurl, treadmill).forEach { catalog.save(it).getOrThrow() }
         // The screen keeps the state alive
         val screen = launch { viewModel.state.collect { } }
         viewModel.comeToFront()

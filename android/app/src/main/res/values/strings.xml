@@ -23,9 +23,21 @@
     <string name="logging_add_set">+ Add set</string>
     <string name="logging_set">Set</string>
     <string name="logging_reps">Reps</string>
+    <string name="logging_seconds">Sec</string>
+    <string name="logging_minutes">Min</string>
+    <string name="logging_speed" translatable="false">km/h</string>
+    <string name="logging_incline">Incline</string>
     <!-- For a screen reader -->
     <string name="logging_weight_of_set">Weight of set %1$d</string>
     <string name="logging_reps_of_set">Reps of set %1$d</string>
+    <string name="logging_seconds_of_set">Time of set %1$d, seconds</string>
+    <string name="logging_minutes_of_set">Time of set %1$d, minutes</string>
+    <string name="logging_speed_of_set">Speed of set %1$d, kilometers per hour</string>
+    <string name="logging_incline_of_set">Incline of set %1$d, percent</string>
+    <string name="logging_seconds_spoken">Time, seconds</string>
+    <string name="logging_minutes_spoken">Time, minutes</string>
+    <string name="logging_speed_spoken">Speed, kilometers per hour</string>
+    <string name="logging_incline_spoken">Incline, percent</string>
     <string name="logging_tick_of_set">Done: set %1$d</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
     <string name="logging_weight_unit">Weight unit</string>

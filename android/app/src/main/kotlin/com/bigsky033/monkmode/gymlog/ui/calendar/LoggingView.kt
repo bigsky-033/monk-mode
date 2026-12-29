@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -183,22 +184,27 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
             }
             // The Parts of a Superset come with #14
             val type = state.exercise.parts.single().type
-            ColumnNames(type, state.entry) {
-                // First, because a number with the focus stays as it is
-                focus.clearFocus()
-                viewModel.switchUnit(state.entry.id)
+            if (type.values.isNotEmpty()) {
+                ColumnNames(type, state.entry) {
+                    // First, because a number with the focus stays as it is
+                    focus.clearFocus()
+                    viewModel.switchUnit(state.entry.id)
+                }
             }
             state.entry.sets.forEachIndexed { index, set ->
                 key(set.id) { SetRow(index + 1, set, type, state, viewModel) }
             }
-            TextButton(
-                onClick = {
-                    focus.clearFocus()
-                    viewModel.addSet(state.entry.id)
-                },
-                modifier = Modifier.bringIntoViewRequester(addSet)
-            ) {
-                Text(stringResource(R.string.logging_add_set))
+            // An Exercise that is just done is done once
+            if (type.values.isNotEmpty()) {
+                TextButton(
+                    onClick = {
+                        focus.clearFocus()
+                        viewModel.addSet(state.entry.id)
+                    },
+                    modifier = Modifier.bringIntoViewRequester(addSet)
+                ) {
+                    Text(stringResource(R.string.logging_add_set))
+                }
             }
         }
     }
@@ -207,12 +213,37 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 @Composable
 private fun ColumnNames(type: ExerciseType, entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
     SetColumns {
-        ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
+        ColumnName(R.string.logging_set, Modifier.width(SetNumberWidth))
         type.values.forEach {
             val modifier = Modifier.weight(1f)
             when (it) {
                 ValueType.Weight -> UnitButton(entry, onSwitchUnit, modifier)
-                ValueType.Reps -> ColumnName(stringResource(R.string.logging_reps), modifier)
+
+                ValueType.Reps -> ColumnName(R.string.logging_reps, modifier)
+
+                ValueType.Seconds -> ColumnName(
+                    R.string.logging_seconds,
+                    modifier,
+                    spokenName = R.string.logging_seconds_spoken
+                )
+
+                ValueType.Minutes -> ColumnName(
+                    R.string.logging_minutes,
+                    modifier,
+                    spokenName = R.string.logging_minutes_spoken
+                )
+
+                ValueType.Speed -> ColumnName(
+                    R.string.logging_speed,
+                    modifier,
+                    spokenName = R.string.logging_speed_spoken
+                )
+
+                ValueType.Incline -> ColumnName(
+                    R.string.logging_incline,
+                    modifier,
+                    spokenName = R.string.logging_incline_spoken
+                )
             }
         }
         Spacer(Modifier.width(TickSize))
@@ -263,12 +294,20 @@ private fun UnitButton(entry: WorkoutEntry, onClick: () -> Unit, modifier: Modif
     }
 }
 
+/** A screen reader says the [spokenName] instead, so that a short [name] is clear. */
 @Composable
-private fun ColumnName(text: String, modifier: Modifier) {
+private fun ColumnName(
+    @StringRes name: Int,
+    modifier: Modifier,
+    @StringRes spokenName: Int = name
+) {
+    val description = stringResource(spokenName)
     Text(
-        text = text,
-        // A large text may be a bit wider than its column, but stays in one line
-        modifier = modifier.wrapContentWidth(unbounded = true),
+        text = stringResource(name),
+        modifier = modifier
+            // A large text may be a bit wider than its column, but stays in one line
+            .wrapContentWidth(unbounded = true)
+            .semantics { contentDescription = description },
         maxLines = 1,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall
@@ -327,6 +366,7 @@ private fun SetRow(
                 )
             }
         }
+        if (type.values.isEmpty()) Spacer(Modifier.weight(1f))
         Tick(
             isTicked = set.performed,
             label = stringResource(R.string.logging_tick_of_set, number),
@@ -350,6 +390,10 @@ private fun ValueInput(
     val label = when (type) {
         ValueType.Weight -> R.string.logging_weight_of_set
         ValueType.Reps -> R.string.logging_reps_of_set
+        ValueType.Seconds -> R.string.logging_seconds_of_set
+        ValueType.Minutes -> R.string.logging_minutes_of_set
+        ValueType.Speed -> R.string.logging_speed_of_set
+        ValueType.Incline -> R.string.logging_incline_of_set
     }
     val hasOtherUnit = type == ValueType.Weight && values.unit != columnUnit
     NumberInput(
