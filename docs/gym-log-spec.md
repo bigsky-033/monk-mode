@@ -34,7 +34,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 | `←` `→` | Next to the date, unless the Workout is in progress | The previous or next date that has a Workout |
 | Swipe | On the Workout | Same as `←` `→` |
 
-- The app opens on today, or on a Workout in progress that was changed in the last 4 hours, for example past midnight. This is decided each time the app comes to the front. Still missing: a finished Workout does not count, and a date that the user chose gives way as well.
+- The app opens on today, or on a Workout in progress that was changed in the last 4 hours, for example past midnight. This is decided each time the app comes to the front. Still missing: a finished Workout does not count. Still open, for #10: whether coming back to the app also leaves a date that the user has chosen.
 - The date and the **Finish** button stay visible while the Workout scrolls.
 
 What the selected date shows:
