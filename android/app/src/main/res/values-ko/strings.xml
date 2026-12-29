@@ -4,4 +4,12 @@
     <string name="tab_routines">루틴</string>
     <string name="tab_exercises">운동</string>
     <string name="tab_settings">설정</string>
+
+    <string name="exercises_search">이름으로 검색</string>
+    <string name="exercises_empty">아직 운동이 없습니다. 이름을 입력하면 첫 운동을 만들 수 있습니다.</string>
+    <string name="exercise_type_weight_and_reps">무게 + 횟수</string>
+    <string name="exercise_type_reps">횟수</string>
+    <string name="exercise_type_time">시간</string>
+    <string name="exercise_type_cardio">유산소</string>
+    <string name="exercise_type_done">완료만</string>
 </resources>

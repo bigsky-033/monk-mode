@@ -1,0 +1,56 @@
+package com.bigsky033.monkmode.gymlog.ui.exercises
+
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+
+class ExercisesViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val database = inMemoryDatabase()
+    private val catalog = CatalogStore(database, WriteQueue())
+    private val viewModel = ExercisesViewModel(catalog)
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `says that the catalog is empty, but only after reading it`() = runTest {
+        assertFalse(viewModel.state.value.isCatalogEmpty)
+
+        viewModel.state.first { it.isCatalogEmpty }
+    }
+
+    @Test
+    fun `shows a new Exercise at once`() = runTest {
+        viewModel.state.first { it.isCatalogEmpty }
+
+        catalog.save(newExercise("Plank", ExerciseType.Time, WeightUnit.Kg))
+
+        val state = viewModel.state.first { !it.isCatalogEmpty && it.search.found.isNotEmpty() }
+        assertEquals(listOf("Plank"), state.search.found.map { it.name })
+    }
+
+    @Test
+    fun `shows only what the search finds`() = runTest {
+        catalog.save(newExercise("Plank", ExerciseType.Time, WeightUnit.Kg))
+        catalog.save(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))
+
+        viewModel.search("legpress")
+
+        val state = viewModel.state.first { it.search.found.isNotEmpty() }
+        assertEquals(listOf("Leg Press"), state.search.found.map { it.name })
+    }
+}
