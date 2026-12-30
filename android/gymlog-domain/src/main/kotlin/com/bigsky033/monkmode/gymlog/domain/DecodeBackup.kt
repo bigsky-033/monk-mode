@@ -27,7 +27,25 @@ enum class BackupProblem {
     NewerVersion,
 
     /** It is cut off, or something in it cannot be right. */
-    Damaged
+    Damaged,
+
+    /** An Exercise Type or a unit that the app does not know. */
+    UnknownType,
+
+    /** A Workout uses an Exercise that is not in the file. */
+    MissingExercise,
+
+    /** Two Exercises have the same name, as their own name or as an Alias. Or two Parts of a Superset have. */
+    DuplicateName,
+
+    /** An Exercise, a Part, an Alias or a Tag has no name. */
+    MissingName,
+
+    /** Two Workouts have the same date. */
+    DuplicateDate,
+
+    /** A date or a time that does not exist. */
+    WrongDate
 }
 
 sealed interface DecodedBackup {
@@ -113,38 +131,58 @@ private fun checkLetters(file: InputStream) {
 private fun BackupFile.toBackup(): Backup {
     if (routines.isNotEmpty()) refuse(BackupProblem.NewerVersion)
     val exercises = exercises.map { it.toExercise() }
+    if (exercises.map { it.id }.hasRepeated()) refuse(BackupProblem.Damaged)
+    val names = exercises.flatMap { it.names }
+    if (names.map(::nameKey).hasRepeated()) refuse(BackupProblem.DuplicateName)
+
     val byId = exercises.associateBy { it.id }
     val workouts = workouts.map { it.toWorkout(byId) }
+    if (workouts.map { it.workout.date }.hasRepeated()) refuse(BackupProblem.DuplicateDate)
     return Backup(exercises, workouts)
 }
 
-private fun ExerciseInFile.toExercise() = Exercise(
-    id = id,
-    name = name,
-    parts = parts.map { it.toPart() },
-    sharedWeight = sharedWeight,
-    aliases = aliases,
-    tags = tags.toSet(),
-    fixedNote = fixedNote,
-    hidden = hidden
-)
+private fun List<Any>.hasRepeated() = toSet().size < size
+
+private fun ExerciseInFile.toExercise(): Exercise {
+    if (parts.isEmpty() || tags.hasRepeated()) refuse(BackupProblem.Damaged)
+    // An only Part needs no name
+    val partNames = if (parts.size > 1) parts.map { it.name } else emptyList()
+    if (!(partNames + name + aliases + tags).all(::isName)) refuse(BackupProblem.MissingName)
+    if (repeatedName(partNames) != null) refuse(BackupProblem.DuplicateName)
+    return Exercise(
+        id = id,
+        name = name,
+        parts = parts.map { it.toPart() },
+        sharedWeight = sharedWeight,
+        aliases = aliases,
+        tags = tags.toSet(),
+        fixedNote = fixedNote,
+        hidden = hidden
+    )
+}
 
 private fun PartInFile.toPart(): Part {
     val type = ExerciseType.entries.find { it.nameInFile == type }
-        ?: refuse(BackupProblem.Damaged)
-    return Part(type, defaultUnit?.let(::unitNamed), name)
+        ?: refuse(BackupProblem.UnknownType)
+    val unit = defaultUnit?.let(::unitNamed)
+    if (type.hasWeight != (unit != null)) refuse(BackupProblem.Damaged)
+    return Part(type, unit, name)
 }
 
 private fun unitNamed(name: String) =
-    WeightUnit.entries.find { it.nameInFile == name } ?: refuse(BackupProblem.Damaged)
+    WeightUnit.entries.find { it.nameInFile == name } ?: refuse(BackupProblem.UnknownType)
 
 private fun WorkoutInFile.toWorkout(exercises: Map<String, Exercise>): SavedWorkout {
     val entries = entries.map {
-        it.toEntry(exercises[it.exerciseId] ?: refuse(BackupProblem.Damaged))
+        it.toEntry(exercises[it.exerciseId] ?: refuse(BackupProblem.MissingExercise))
     }
+    // It would look as if all of them were done
+    val hasOpenSets = entries.any { entry -> entry.sets.any { !it.performed } }
+    if (finished && hasOpenSets) refuse(BackupProblem.Damaged)
+
     val date = time { LocalDate.parse(date) }
     // The database sorts dates as texts
-    if (date.year !in 0..9999) refuse(BackupProblem.Damaged)
+    if (date.year !in 0..9999) refuse(BackupProblem.WrongDate)
     val changedAt = time {
         // As exact as the database is
         Instant.parse(changedAt).truncatedTo(ChronoUnit.MILLIS).also { it.toEpochMilli() }
@@ -155,16 +193,17 @@ private fun WorkoutInFile.toWorkout(exercises: Map<String, Exercise>): SavedWork
 private fun <T> time(parse: () -> T): T = try {
     parse()
 } catch (_: DateTimeException) {
-    refuse(BackupProblem.Damaged)
+    refuse(BackupProblem.WrongDate)
 } catch (_: ArithmeticException) {
     // Too far away to be stored
-    refuse(BackupProblem.Damaged)
+    refuse(BackupProblem.WrongDate)
 }
 
 private fun EntryInFile.toEntry(exercise: Exercise): WorkoutEntry {
     val isFromRoutine = routineId != null || targetSets != null ||
         targetReps.isNotEmpty() || routineNote.isNotEmpty()
     if (isFromRoutine) refuse(BackupProblem.NewerVersion)
+    if (sets.isEmpty()) refuse(BackupProblem.Damaged)
     return WorkoutEntry(newId(), exercise.id, sets.map { it.toSet(exercise) }, note)
 }
 

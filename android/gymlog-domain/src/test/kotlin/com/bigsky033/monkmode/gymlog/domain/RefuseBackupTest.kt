@@ -82,6 +82,87 @@ class RefuseBackupTest {
         assertRefused(BackupProblem.NotABackup, sample.toByteArray(Charsets.UTF_16))
     }
 
+    @Test
+    fun `an Exercise that cannot be right`() {
+        assertRefused(BackupProblem.Damaged, "\"id\": \"ex-6\"" to "\"id\": \"ex-5\"")
+        assertRefused(BackupProblem.Damaged, "\"바벨\"," to "\"하체\",")
+        // Without a unit, and with one that it cannot have
+        assertRefused(BackupProblem.Damaged, ",\n *\"defaultUnit\": \"lb\"".toRegex() to "")
+        assertRefused(BackupProblem.Damaged, "\"cardio\"" to "\"cardio\", \"defaultUnit\": \"kg\"")
+        val parts = "(\"parts\": )\\[[^]]*\"cardio\"[^]]*]".toRegex()
+        assertRefused(BackupProblem.Damaged, parts to "$1[]")
+        // An only Part has nothing to share its weight with
+        val weight = "(하체\"\n *],\n *\"parts\": [^]]*],\n *\"sharedWeight\": )false".toRegex()
+        assertRefused(BackupProblem.Damaged, weight to "$1true")
+    }
+
+    @Test
+    fun `a Workout that cannot be right`() {
+        // Only what was done is in a finished Workout
+        assertRefused(BackupProblem.Damaged, "\"finished\": false" to "\"finished\": true")
+        // An entry has at least one Set
+        val sets = "(\"exerciseId\": \"ex-3\"[^\\[]*\"sets\": )[^\\]]*][^\\]]*]".toRegex()
+        assertRefused(BackupProblem.Damaged, sets to "$1[]")
+    }
+
+    @Test
+    fun `an unknown Exercise Type or unit`() {
+        assertRefused(BackupProblem.UnknownType, "\"cardio\"" to "\"swimming\"")
+        assertRefused(
+            BackupProblem.UnknownType,
+            "\"defaultUnit\": \"lb\"" to "\"defaultUnit\": \"st\""
+        )
+        assertRefused(BackupProblem.UnknownType, "\"unit\": \"lb\"" to "\"unit\": \"st\"")
+    }
+
+    @Test
+    fun `a Workout with an Exercise that is missing`() {
+        val entry = "\"exerciseId\": \"ex-5\""
+        assertRefused(BackupProblem.MissingExercise, entry to "\"exerciseId\": \"ex-8\"")
+    }
+
+    /** The same rule as in the catalog. */
+    @Test
+    fun `two Exercises with the same name`() {
+        assertRefused(BackupProblem.DuplicateName, "\"에어 스쿼트\"" to "\"일립티컬\"")
+        // With an Alias, written in another way
+        assertRefused(BackupProblem.DuplicateName, "\"에어 스쿼트\"" to "\"ＢＡＣＫsquat\"")
+        assertRefused(BackupProblem.DuplicateName, "\"back squat\"" to "\"백스쿼트\"")
+        // Two Parts
+        assertRefused(BackupProblem.DuplicateName, "\"해머\"" to "\"프리처\"")
+    }
+
+    @Test
+    fun `something without a name`() {
+        listOf("\"일립티컬\"", "\"back squat\"", "\"하체\"", "\"해머\"").forEach {
+            assertRefused(BackupProblem.MissingName, it to "\"\"")
+            assertRefused(BackupProblem.MissingName, it to "\" \\n\"")
+        }
+    }
+
+    @Test
+    fun `two Workouts on one date`() {
+        assertRefused(
+            BackupProblem.DuplicateDate,
+            "\"date\": \"2030-05-14\"" to "\"date\": \"2030-05-12\""
+        )
+    }
+
+    @Test
+    fun `a date or a time that does not exist`() {
+        listOf("2030-02-30", "2030-5-14", "2030", "", "+12030-05-14", "-0001-05-14").forEach {
+            assertRefused(
+                BackupProblem.WrongDate,
+                "\"date\": \"2030-05-14\"" to "\"date\": \"$it\""
+            )
+        }
+        val changedAt = "2030-05-14T10:31:40.250Z"
+        listOf("2030-05-14T25:31:40Z", "2030-05-14", "", "+900000000-01-01T00:00:00Z").forEach {
+            assertRefused(BackupProblem.WrongDate, "\"$changedAt\"" to "\"$it\"")
+        }
+        assertRefused(BackupProblem.WrongDate, "2030-05-14T19:32:00+09:00" to "2030-05-14T19:32")
+    }
+
     private fun assertRefused(problem: BackupProblem, change: Pair<Any, String>) {
         val (old, new) = change
         val text = when (old) {
