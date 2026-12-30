@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -115,6 +116,18 @@ class CalendarAndWorkoutTest {
     }
 
     @Test
+    fun `a swipe also counts on the empty space below a short Workout, or below Start empty`() {
+        showFinished()
+        goTo(sunday)
+        swipeRightAtTheBottom()
+        waitFor(december)
+
+        goTo(sunday.minusDays(1))
+        swipeRightAtTheBottom()
+        waitFor(december)
+    }
+
+    @Test
     fun `no swipe leads away from a Workout in progress`() {
         showFinished()
         listOf(isHeading() and hasText("Leg Press"), isNumberField()).forEach {
@@ -183,6 +196,10 @@ class CalendarAndWorkoutTest {
         // Without a throw at the end
         advanceEventTime(200)
         up()
+    }
+
+    private fun swipeRightAtTheBottom() = app.onRoot().performTouchInput {
+        swipe(Offset(50f, height - 20f), Offset(250f, height - 20f))
     }
 
     private fun waitFor(date: LocalDate) {

@@ -89,10 +89,13 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
         if (isLogging) {
             Modifier
         } else {
-            Modifier.onSwipe(
-                onLeft = viewModel::goToNextWorkout,
-                onRight = viewModel::goToPreviousWorkout
-            )
+            Modifier
+                // Also where a short Workout leaves the screen empty
+                .fillMaxSize()
+                .onSwipe(
+                    onLeft = viewModel::goToNextWorkout,
+                    onRight = viewModel::goToPreviousWorkout
+                )
         }
     ) {
         // Such as after Finish: the second tap of a double tap would land on something else
