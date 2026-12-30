@@ -27,6 +27,8 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -170,6 +172,33 @@ class LogSupersetTest {
         tick().assertIsOn()
         val values = listOf(PartValues(reps = 25), PartValues(reps = 8), PartValues(seconds = 45))
         assertEquals(values, savedSets().single().values)
+    }
+
+    @Test
+    fun `after a failed write, the number of each Part is saved with the next one`() {
+        show(curls)
+        changeDatabase(
+            "CREATE TRIGGER refuse BEFORE INSERT ON set_value " +
+                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+        )
+        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
+        field(reps("Hammer")).performTextInput("12")
+        val empty = PartValues(unit = Kg)
+        assertEquals(listOf(empty, empty), savedSets().single().values)
+
+        changeDatabase("DROP TRIGGER refuse")
+        field(reps("Preacher")).performTextInput("11")
+
+        assertEquals(
+            listOf(PartValues(900, Kg, reps = 11), PartValues(900, Kg, reps = 12)),
+            savedSets().single().values
+        )
+        assertEquals(listOf("9", "11", "12"), shownFields().map { it.number })
+    }
+
+    private fun changeDatabase(sql: String) = runBlocking {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
     }
 
     @Test
