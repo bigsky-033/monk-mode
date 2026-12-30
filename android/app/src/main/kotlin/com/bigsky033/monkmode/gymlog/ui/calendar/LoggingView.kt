@@ -45,7 +45,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
@@ -437,14 +435,6 @@ private fun ValueInput(
             ?: time?.let { SmallText(it.text, it.spokenText()) },
         onDone = onDone
     )
-}
-
-@Composable
-private fun MinutesAndSeconds.spokenText(): String {
-    val parts = listOf(R.plurals.spoken_minutes to minutes, R.plurals.spoken_seconds to seconds)
-    return parts.filter { (_, number) -> number > 0 }
-        .map { (words, number) -> pluralStringResource(words, number, number) }
-        .joinToString(" ")
 }
 
 @Composable

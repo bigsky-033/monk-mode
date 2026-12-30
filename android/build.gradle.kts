@@ -43,6 +43,7 @@ kover {
                     "Choice",
                     "ExerciseList",
                     "LoggingView",
+                    "SpokenTime",
                     "MonkModeApp",
                     "Theme"
                 ).forEach {
