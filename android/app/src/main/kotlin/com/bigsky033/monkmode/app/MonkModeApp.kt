@@ -36,6 +36,7 @@ import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExerciseScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
+import com.bigsky033.monkmode.gymlog.ui.ignoreSecondTap
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicenseScreen
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
@@ -76,7 +77,8 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
-            .imePadding(),
+            .imePadding()
+            .ignoreSecondTap(backStack.last()),
         entryProvider = entryProvider {
             entry<Tab> { tab ->
                 when (tab) {
