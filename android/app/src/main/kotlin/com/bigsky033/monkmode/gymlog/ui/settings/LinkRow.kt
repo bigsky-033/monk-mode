@@ -1,31 +1,39 @@
 package com.bigsky033.monkmode.gymlog.ui.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Opens another screen. */
+/** Opens something else, such as another screen. */
 @Composable
-fun LinkRow(label: String, onClick: () -> Unit) {
-    Box(
+fun LinkRow(label: String, onClick: () -> Unit, description: String? = null) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(vertical = 8.dp),
-        contentAlignment = Alignment.CenterStart
+        verticalArrangement = Arrangement.Center
     ) {
         Text(label, fontWeight = FontWeight.SemiBold)
+        if (description != null) {
+            Text(
+                text = description,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
     HorizontalDivider()
 }
