@@ -10,6 +10,8 @@ import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
 fun MinutesAndSeconds.spokenText(): String {
     val parts = listOf(R.plurals.spoken_minutes to minutes, R.plurals.spoken_seconds to seconds)
     return parts.filter { (_, number) -> number > 0 }
+        // Without any, it still needs a word
+        .ifEmpty { parts.takeLast(1) }
         .map { (words, number) -> pluralStringResource(words, number, number) }
         .joinToString(" ")
 }

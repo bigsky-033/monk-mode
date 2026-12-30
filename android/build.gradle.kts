@@ -43,6 +43,7 @@ kover {
                     "Choice",
                     "ExerciseList",
                     "LoggingView",
+                    "ReadingView",
                     "SpokenTime",
                     "MonkModeApp",
                     "Theme"

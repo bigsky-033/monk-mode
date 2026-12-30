@@ -47,6 +47,15 @@
     <string name="unit_kg">킬로그램</string>
     <string name="unit_lb">파운드</string>
 
+    <string name="reading_seconds">%1$s초</string>
+    <string name="reading_minutes">%1$s분</string>
+    <plurals name="reading_reps">
+        <item quantity="other">%1$d회</item>
+    </plurals>
+    <string name="reading_set_spoken">%1$d세트: %2$s</string>
+    <string name="reading_speed_spoken">시속 %1$s킬로미터</string>
+    <string name="reading_incline_spoken">경사 %1$s퍼센트</string>
+
     <string name="exercises_search">이름이나 별칭으로 검색</string>
     <string name="exercises_empty">아직 운동이 없습니다. 이름을 입력하면 첫 운동을 만들 수 있습니다.</string>
     <string name="exercises_create">+ “%1$s” 새 운동 만들기</string>
