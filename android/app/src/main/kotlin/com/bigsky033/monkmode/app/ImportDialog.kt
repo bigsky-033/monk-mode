@@ -112,6 +112,18 @@ private fun Question(question: ImportStep.Asking) {
             Kept.Now, Kept.NowInsteadOfOlder -> Text(stringResource(R.string.import_keeps_now))
             Kept.Older -> Text(stringResource(R.string.import_keeps_older))
         }
+        val older = question.previousData
+        // A restore puts it into the app
+        if (older != null && question.replacement == Replacement.Import) {
+            Content(
+                title = when (question.kept) {
+                    Kept.NowInsteadOfOlder -> R.string.import_older_deleted
+                    else -> R.string.import_older_stays
+                },
+                content = older.content,
+                time = older.time
+            )
+        }
     }
 }
 

@@ -252,6 +252,8 @@
     <string name="import_dates">%1$s – %2$s</string>
     <string name="import_keeps_now">The app keeps the current data, so you can go back to it in Settings.</string>
     <string name="import_keeps_older">You have not changed the current data since it was imported, so the app does not keep it.</string>
+    <string name="import_older_deleted">Kept from before (will be deleted)</string>
+    <string name="import_older_stays">Kept from before (stays)</string>
     <string name="import_replace">Replace</string>
     <string name="import_replacing">Replacing the data…</string>
 

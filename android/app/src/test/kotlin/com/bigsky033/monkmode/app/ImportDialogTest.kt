@@ -60,13 +60,38 @@ class ImportDialogTest {
         import(phone.log("Elliptical"))
         waitFor("2 exercises, 1 workout")
         waitFor(KEEPS_NOW)
+        app.onNodeWithText("Kept from before", substring = true).assertDoesNotExist()
         answer("Replace")
 
         imports.readPreviousData()
         waitFor("To restore")
         waitFor("As of May 15, 2030, 7:00 PM")
         waitFor(KEEPS_NOW)
+        app.onNodeWithText("Kept from before", substring = true).assertDoesNotExist()
         answer("Cancel")
+    }
+
+    /** It can be the only place that has the gym log of the user. */
+    @Test
+    fun `shows what becomes of the older data, and how much that is`() {
+        runBlocking { phone.edit("Back squat") }
+        import(phone.log("Wall sit"))
+        answer("Replace")
+        phone.clock.time = phone.clock.time.plusDays(1)
+
+        import(phone.log("Air squat"))
+        waitFor("Kept from before (stays)")
+        waitFor("1 exercise, 0 workouts")
+        waitFor("As of May 14, 2030, 7:00 PM")
+        waitFor("You have not changed the current data since it was imported", substring = true)
+        answer("Cancel")
+
+        runBlocking { phone.edit("Elliptical") }
+        import(phone.log("Air squat"))
+        waitFor("Kept from before (will be deleted)")
+        waitFor("1 exercise, 0 workouts")
+        waitFor("As of May 14, 2030, 7:00 PM")
+        waitFor(KEEPS_NOW)
     }
 
     @Test

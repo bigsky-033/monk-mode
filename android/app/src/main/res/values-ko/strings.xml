@@ -219,6 +219,8 @@
     <string name="import_dates">%1$s ~ %2$s</string>
     <string name="import_keeps_now">현재 데이터는 따로 보관하며, 설정에서 되돌릴 수 있습니다.</string>
     <string name="import_keeps_older">현재 데이터는 가져온 뒤에 직접 바꾼 내용이 없어 따로 보관하지 않습니다.</string>
+    <string name="import_older_deleted">이전에 보관한 데이터 (삭제됨)</string>
+    <string name="import_older_stays">이전에 보관한 데이터 (계속 보관)</string>
     <string name="import_replace">바꾸기</string>
     <string name="import_replacing">데이터를 바꾸는 중…</string>
 
