@@ -121,14 +121,12 @@ class WorkoutStore @Inject constructor(
         val date = workout.date.toString()
         val sets = workout.entries.flatMap { it.sets }
         dao.insert(
-            WorkoutRow(date, workout.finished, changedAt = clock.millis()),
+            WorkoutRow(date, workout.finished, changedAt = clock.millis(), note = workout.note),
             workout.entries.mapIndexed { position, it ->
-                WorkoutEntryRow(it.id, date, position, it.exerciseId)
+                WorkoutEntryRow(it.id, date, position, it.exerciseId, it.note)
             },
             workout.entries.flatMap { entry ->
-                entry.sets.mapIndexed { position, it ->
-                    WorkoutSetRow(it.id, entry.id, position, it.performed)
-                }
+                entry.sets.mapIndexed { position, it -> it.toRow(entry.id, position) }
             },
             sets.flatMap { set ->
                 set.values.mapIndexed { position, it -> it.toRow(set.id, position) }
@@ -142,19 +140,34 @@ class WorkoutStore @Inject constructor(
 private fun WorkoutRows.toWorkout() = Workout(
     date = LocalDate.parse(workout.date),
     entries = entries.sortedBy { it.entry.position }.map { it.toEntry() },
-    finished = workout.finished
+    finished = workout.finished,
+    note = workout.note
 )
 
 private fun WorkoutEntryRows.toEntry() = WorkoutEntry(
     id = entry.id,
     exerciseId = entry.exerciseId,
-    sets = sets.sortedBy { it.set.position }.map { it.toSet() }
+    sets = sets.sortedBy { it.set.position }.map { it.toSet() },
+    note = entry.note
+)
+
+private fun WorkoutSet.toRow(entryId: String, position: Int) = WorkoutSetRow(
+    id = id,
+    entryId = entryId,
+    position = position,
+    performed = performed,
+    warmUp = warmUp,
+    label = label,
+    note = note
 )
 
 private fun WorkoutSetRows.toSet() = WorkoutSet(
     id = set.id,
     values = values.sortedBy { it.partPosition }.map { it.toPartValues() },
-    performed = set.performed
+    performed = set.performed,
+    warmUp = set.warmUp,
+    label = set.label,
+    note = set.note
 )
 
 private fun PartValues.toRow(setId: String, partPosition: Int) = SetValueRow(

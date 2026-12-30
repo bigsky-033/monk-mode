@@ -92,6 +92,25 @@ class WorkoutStoreTest {
     }
 
     @Test
+    fun `keeps warm-up marks, Set Labels and every note apart`() = runTest {
+        val values = listOf(PartValues(2_500, WeightUnit.Kg, 8))
+        val sets = listOf(
+            WorkoutSet("1", values, warmUp = true),
+            WorkoutSet("2", values, performed = true, label = "와이드"),
+            WorkoutSet("3", values, note = "벨트 없이\n천천히 내려가기")
+        )
+        val entries = listOf(
+            WorkoutEntry("a", legCurl.id, sets, note = "벤치 낮은 쪽"),
+            WorkoutEntry("b", legCurl.id, listOf(WorkoutSet("4", values)))
+        )
+        val workout = Workout(monday, entries, note = "출장지 헬스장")
+
+        workouts.edit(monday) { workout }
+
+        assertEquals(workout, workouts.observe(monday).first())
+    }
+
+    @Test
     fun `knows whether a Workout is finished, and gives back how it was before`() = runTest {
         val workout = Workout(monday).add(legPress).add(legCurl)
         val set = workout.entries.first().sets.single()

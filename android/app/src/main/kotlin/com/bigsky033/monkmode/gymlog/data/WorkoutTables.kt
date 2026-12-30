@@ -15,7 +15,8 @@ data class WorkoutRow(
     @PrimaryKey val date: String,
     val finished: Boolean,
     /** The time of the last edit, in milliseconds since 1970. */
-    @ColumnInfo("changed_at") val changedAt: Long
+    @ColumnInfo("changed_at") val changedAt: Long,
+    val note: String
 )
 
 @Entity(
@@ -30,7 +31,8 @@ data class WorkoutEntryRow(
     @PrimaryKey val id: String,
     @ColumnInfo("workout_date") val workoutDate: String,
     val position: Int,
-    @ColumnInfo("exercise_id") val exerciseId: String
+    @ColumnInfo("exercise_id") val exerciseId: String,
+    val note: String
 )
 
 @Entity(
@@ -44,7 +46,10 @@ data class WorkoutSetRow(
     @PrimaryKey val id: String,
     @ColumnInfo("entry_id") val entryId: String,
     val position: Int,
-    val performed: Boolean
+    val performed: Boolean,
+    @ColumnInfo("warm_up") val warmUp: Boolean,
+    val label: String,
+    val note: String
 )
 
 /**
