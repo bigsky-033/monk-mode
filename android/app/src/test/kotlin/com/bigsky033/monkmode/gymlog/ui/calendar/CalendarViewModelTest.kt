@@ -323,6 +323,24 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `a Workout that is saved only after midnight goes on`() = logging {
+        viewModel.add(legPress)
+        val id = entries().single().entry.sets.single().id
+        savedValues()
+        refuseToSave()
+        viewModel.changeValue(id, reps, "8")
+        writes.run { }
+        viewModel.leave()
+
+        clock.time = tuesday.atTime(8, 0)
+        saveAgain()
+        viewModel.comeToFront().join()
+
+        assertEquals(8, savedValues()?.reps)
+        assertEquals(monday, (viewModel.state.value as CalendarState.Logging).date)
+    }
+
+    @Test
     fun `an Exercise is used as long as the entry on screen waits to be saved`() = logging {
         refuseToSave()
         viewModel.add(legPress)

@@ -75,6 +75,7 @@ class CalendarViewModel @Inject constructor(
 
     private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
+    private var moving: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CalendarState> = shown.filterNotNull()
@@ -121,15 +122,17 @@ class CalendarViewModel @Inject constructor(
     private var isInFront = false
 
     /**
-     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A Workout
-     * that still cannot be saved stays, because it is nowhere else.
+     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands.
      *
      * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
      */
     fun comeToFront() = viewModelScope.launch {
         if (isInFront) return@launch
         isInFront = true
-        if (shown.value?.save() != false) show(workouts.currentDate())
+        move {
+            // First, because a Workout that is saved only now goes on
+            if (shown.value?.save() != false) show(workouts.currentDate())
+        }.join()
     }
 
     /**
@@ -155,16 +158,28 @@ class CalendarViewModel @Inject constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown.value?.save() }
     }
 
-    private fun show(date: LocalDate) {
-        if (shown.value?.date == date) return
-        following?.cancel()
-        following = viewModelScope.launch {
-            val workout = ShownWorkout(date, workouts, viewModelScope)
-            workout.load()
-            openAnEntry(workout.workout.value)
-            shown.value = workout
-            workout.follow()
+    /** Does what can lead to another date. Only the last one counts, also when an earlier one takes longer. */
+    private fun move(block: suspend () -> Unit): Job {
+        moving?.cancel()
+        return viewModelScope.launch { block() }.also { moving = it }
+    }
+
+    /** False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else. */
+    private suspend fun show(date: LocalDate): Boolean {
+        val next = if (shown.value?.date == date) {
+            null
+        } else {
+            ShownWorkout(date, workouts, viewModelScope).also { it.load() }
         }
+        // Last, so that nothing can change any more before the next one is there. Most often, all is saved already.
+        if (shown.value?.save() == false) return false
+        if (next != null) {
+            following?.cancel()
+            openAnEntry(next.workout.value)
+            shown.value = next
+            following = viewModelScope.launch { next.follow() }
+        }
+        return true
     }
 
     /** The one that was open last, if the [workout] still has it. */
@@ -184,10 +199,10 @@ class CalendarViewModel @Inject constructor(
         if (starting?.isActive == true) return
         // The Undo of a deleted Workout would take away the new one
         say(null)
-        starting = viewModelScope.launch {
+        starting = move {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
-            if (shown.value?.save() == false) return@launch
+            if (shown.value?.save() == false) return@move
             val today = LocalDate.now(clock)
             workouts.edit(today) { it ?: Workout(today) }.onSuccess { before ->
                 show(today)
