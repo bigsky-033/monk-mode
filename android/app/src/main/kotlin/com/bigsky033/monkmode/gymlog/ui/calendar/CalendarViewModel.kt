@@ -44,6 +44,9 @@ sealed interface CalendarState {
         /** Whether the user is choosing an Exercise to add. */
         val isAdding: Boolean
     ) : CalendarState
+
+    /** The Workout is finished. */
+    data class Reading(val date: LocalDate, val entries: List<EntryState>) : CalendarState
 }
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
@@ -70,11 +73,11 @@ class CalendarViewModel @Inject constructor(
                 openEntryId,
                 isAdding
             ) { workout, exercises, openEntryId, isAdding ->
-                if (workout == null) {
-                    CalendarState.NoWorkout(shown.date)
-                } else {
-                    val entries = entries(workout, exercises, openEntryId)
-                    CalendarState.Logging(shown.date, entries, isAdding)
+                val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
+                when {
+                    workout == null -> CalendarState.NoWorkout(shown.date)
+                    workout.finished -> CalendarState.Reading(shown.date, entries)
+                    else -> CalendarState.Logging(shown.date, entries, isAdding)
                 }
             }
         }
@@ -137,9 +140,10 @@ class CalendarViewModel @Inject constructor(
         if (starting?.isActive == true) return
         starting = viewModelScope.launch {
             val today = LocalDate.now(clock)
-            workouts.edit(today) { it ?: Workout(today) }.onSuccess {
+            workouts.edit(today) { it ?: Workout(today) }.onSuccess { before ->
                 show(today)
-                startAdding()
+                // The screen may not have known of a finished one. It is only shown then.
+                if (before?.finished != true) startAdding()
             }
         }
     }

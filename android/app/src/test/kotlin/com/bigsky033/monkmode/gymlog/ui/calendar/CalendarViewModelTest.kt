@@ -17,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -103,6 +104,29 @@ class CalendarViewModelTest {
         viewModel.state.first { it is CalendarState.Logging && it.date == monday }
         writes.run { }
         assertEquals(workout, workouts.observe(monday).first())
+    }
+
+    @Test
+    fun `starting never puts a finished Workout back in progress`() = onMain {
+        catalog.save(legPress)
+        clock.time = monday.atTime(18, 0)
+        viewModel.comeToFront()
+        viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+
+        val finished = Workout(monday).add(legPress).copy(finished = true)
+        workouts.edit(monday) { finished }
+        // The screen does not know of it yet
+        viewModel.startEmpty()
+
+        val state = viewModel.state.first { it is CalendarState.Reading } as CalendarState.Reading
+        assertEquals(finished.entries, state.entries.map { it.entry })
+        writes.run { }
+        assertEquals(finished, workouts.observe(monday).first())
+
+        // No search waits behind it, to open when the Workout is edited again
+        workouts.edit(monday) { it?.reopen() }
+        val logging = viewModel.state.first { it is CalendarState.Logging }
+        assertFalse((logging as CalendarState.Logging).isAdding)
     }
 
     @Test
