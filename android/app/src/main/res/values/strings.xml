@@ -183,6 +183,10 @@
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <string name="exercise_delete_warning">You cannot undo this.</string>
 
+    <string name="history_date">Date</string>
+    <string name="history_date_pattern">MMM d, yyyy</string>
+    <string name="history_label_and_note">Label\u00A0· note</string>
+
     <string name="exercise_merge">Merge with another exercise</string>
     <string name="exercise_merge_text">If you created this exercise twice, move everything to the other one.</string>
     <string name="merge_choose">Choose the exercise that stays</string>
