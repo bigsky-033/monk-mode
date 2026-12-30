@@ -92,6 +92,10 @@ _Avoid_: Light set, prep set
 What the weight of a **Set** was before its unit was switched. Switching back restores it, as long as no weight was typed in between. It is no record of what was done.
 _Avoid_: Previous weight, old weight
 
+**History**:
+All **Performed Sets** of one **Exercise**, from every **Workout** that has it, also one in progress.
+_Avoid_: Progress, statistics, past sets
+
 ### Presets
 
 **Routine**:
