@@ -18,6 +18,10 @@ _Avoid_: Movement, sub-exercise
 An **Exercise** made of two or more **Parts** performed back to back in rounds. It has its own name and history, separate from any **Exercise** that trains one of its **Parts** alone.
 _Avoid_: Combo, circuit, linked exercises
 
+**Shared Weight**:
+One weight that two or more **Parts** of a **Superset** use together, such as the same dumbbells. It is entered once per **Set**, and every one of these **Parts** keeps it.
+_Avoid_: Common weight, same weight
+
 **Exercise Type**:
 What a **Part** is measured by: weight and reps, reps only, time, cardio (speed, minutes, incline), or just done.
 _Avoid_: Category, kind

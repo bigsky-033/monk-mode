@@ -64,8 +64,13 @@ What the selected date shows:
 
 ### Supersets on screen
 
-- With up to three values per Set, a Superset is one row, as in the mockup. The column names are the Part names.
+- With up to three values per Set, a Superset is one row, as in the mockup. The column names are the Part names. Below the one of a time Part is its unit, because a number without a unit is reps.
 - With more than three values, or with a cardio Part, each Part gets its own line inside the Set: the Part name, then its values. The Set number, `⋯` and tick are shared.
+- A Shared Weight comes before all Parts. In a row, its column shows only the unit. Among the lines, it has one of its own. A weight that is not shared shows the name of its Part above the unit.
+- A Part that is just done has no value. So it has a line, but no column in a row.
+- The keyboard goes through all values of a Set in the order on screen. A tick without a required value moves the cursor to the first one that is missing.
+- A screen reader says the Part with every value, except for a Shared Weight.
+- The reading view shows the unit next to the name only when the weights of all Parts have the same one. Otherwise, each weight shows its own.
 
 ### Changing entries
 
@@ -116,6 +121,9 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
 - "Create exercise" is also offered while editing a Routine, if the search has no exact match.
 - A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit, which can also be changed on the page of the Exercise. If two or more Parts use weight, they can share one weight and unit.
+- "Superset" is offered next to the Exercise Types when creating an Exercise. It starts with two Parts for weight and reps, which share one weight. More Parts can be added, and removed again down to two.
+- Every Part of a Superset needs a name, and each one a different name. Otherwise nobody could tell on screen which number is for which Part.
+- The Parts can be chosen only when creating the Superset, and its page shows them. While no Workout uses it, it can be deleted and created again.
 - The Parts of a Superset and the shared weight are fixed once the Exercise is used in any Workout, like the Exercise Type.
 - An Exercise used in a Routine can be hidden but not deleted, like one used in a Workout. A hidden one stays in the Routines that use it.
 - **Merge** moves all entries and Routine Entries of one Exercise into another, and then removes the first.
