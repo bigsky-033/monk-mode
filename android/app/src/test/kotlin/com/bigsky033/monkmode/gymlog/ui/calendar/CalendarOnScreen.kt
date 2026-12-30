@@ -63,8 +63,7 @@ class CalendarOnScreen(
         app.waitUntil(WAIT_LIMIT) {
             // Only this lets the screen go on
             app.waitForIdle()
-            // The screen shows both of them at once
-            viewModel.state.value !is CalendarState.Loading && viewModel.calendar.value != null
+            viewModel.state.value !is CalendarState.Loading
         }
     }
 

@@ -51,9 +51,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -64,12 +65,16 @@ sealed interface CalendarState {
     /** What the selected date shows. */
     sealed interface OfDate : CalendarState {
         val date: LocalDate
+
+        /** Above the Workout. In the same state, so that both change at once. */
+        val calendar: CalendarDays
     }
 
-    data class NoWorkout(override val date: LocalDate) : OfDate
+    data class NoWorkout(override val date: LocalDate, override val calendar: CalendarDays) : OfDate
 
     data class Logging(
         override val date: LocalDate,
+        override val calendar: CalendarDays,
         val entries: List<EntryState>,
         /** About the whole day. */
         val note: String,
@@ -80,6 +85,7 @@ sealed interface CalendarState {
     /** The Workout is finished. */
     data class Reading(
         override val date: LocalDate,
+        override val calendar: CalendarDays,
         val entries: List<EntryState>,
         /** About the whole day. */
         val note: String
@@ -88,6 +94,23 @@ sealed interface CalendarState {
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
 
+/** What the user wants to see of the calendar. */
+private data class CalendarView(
+    /** The whole month, or one week. Null when it follows from the Workout. */
+    val wantsMonth: Boolean? = null,
+    /** The month that the user looks at, without a selected date there. Null for the one of the selected date. */
+    val otherMonth: YearMonth? = null
+)
+
+/** In one value, so that nobody sees half of a change. */
+private data class OnScreen(
+    /** Null until the app has chosen a date. */
+    val shown: ShownWorkout?,
+    /** It never changes at midnight by itself, only when the app or the user chooses a date. */
+    val today: LocalDate,
+    val view: CalendarView
+)
+
 private val Workout?.isInProgress get() = this != null && !finished
 
 /** Long enough to look something up in another app. */
@@ -95,7 +118,7 @@ private val ChosenDateStays = Duration.ofMinutes(5)
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
-    saved: SavedStateHandle,
+    private val saved: SavedStateHandle,
     private val workouts: WorkoutStore,
     catalog: CatalogStore,
     private val clock: Clock
@@ -110,13 +133,16 @@ class CalendarViewModel @Inject constructor(
     /** When the user went to another screen or app, in milliseconds since 1970. */
     private val leftAt = saved.getMutableStateFlow("leftAt", 0L)
 
-    /** Whether the user wants to see the whole month or one week. Null when it follows from the Workout. */
-    private val wantsMonth = saved.getMutableStateFlow<Boolean?>("wantsMonth", null)
+    private val onScreen = MutableStateFlow(
+        OnScreen(
+            shown = null,
+            today = LocalDate.now(clock),
+            view = CalendarView(saved["wantsMonth"], saved["otherMonth"])
+        )
+    )
+    private val shown get() = onScreen.value.shown
+    private val view get() = onScreen.value.view
 
-    /** The month that the user looks at, without a selected date there. Null for the one of the selected date. */
-    private val otherMonth = saved.getMutableStateFlow<YearMonth?>("otherMonth", null)
-
-    private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
     private var moving: Job? = null
 
@@ -125,58 +151,49 @@ class CalendarViewModel @Inject constructor(
 
     /** The date that comes next, or else the one on screen. So the second of two quick taps goes on from the first. */
     private val latestDate: LocalDate?
-        get() = destination.takeIf { moving?.isActive == true } ?: shown.value?.date
+        get() = destination.takeIf { moving?.isActive == true } ?: shown?.date
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val state: StateFlow<CalendarState> = shown.filterNotNull()
-        .flatMapLatest { shown ->
-            combine(
-                shown.workout,
-                catalog.observeAll(),
-                openEntryId,
-                addingTo
-            ) { workout, exercises, openEntryId, addingTo ->
-                val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
-                val isAdding = addingTo == shown.date
-                when {
-                    workout == null -> CalendarState.NoWorkout(shown.date)
-                    workout.finished -> CalendarState.Reading(shown.date, entries, workout.note)
-                    else -> CalendarState.Logging(shown.date, entries, workout.note, isAdding)
-                }
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
-
-    private val mutableToday = MutableStateFlow(LocalDate.now(clock))
-
-    /** It never changes at midnight by itself, only when the app or the user chooses a date. */
-    val today: StateFlow<LocalDate> = mutableToday.asStateFlow()
+    /** Null while the database is read. Shared by all dates, so that the next one does not wait for it. */
+    private val catalogExercises = catalog.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Null while the database is read. */
     private val workoutDates = workouts.observeDates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Apart from [state], because it is about all dates. Null while the database is read. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val calendar: StateFlow<CalendarDays?> = shown.filterNotNull()
-        .flatMapLatest { shown ->
-            combine(
-                shown.workout.map { it.isInProgress }.distinctUntilChanged(),
-                workoutDates.filterNotNull(),
-                mutableToday,
-                wantsMonth,
-                otherMonth
-            ) { isInProgress, workoutDates, today, wantsMonth, otherMonth ->
-                calendarDays(
-                    selected = shown.date,
-                    today = today,
-                    workoutDates = workoutDates,
-                    isMonth = wantsMonth ?: !isInProgress,
-                    month = otherMonth ?: YearMonth.from(shown.date)
-                )
-            }
+    val state: StateFlow<CalendarState> = onScreen
+        .flatMapLatest {
+            it.shown?.let { shown -> stateOf(shown, it.today, it.view) } ?: emptyFlow()
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
+
+    private fun stateOf(
+        shown: ShownWorkout,
+        today: LocalDate,
+        view: CalendarView
+    ): Flow<CalendarState.OfDate> = combine(
+        shown.workout,
+        catalogExercises.filterNotNull(),
+        openEntryId,
+        addingTo,
+        workoutDates.filterNotNull()
+    ) { workout, exercises, openEntryId, addingTo, workoutDates ->
+        val date = shown.date
+        val calendar = calendarDays(
+            selected = date,
+            today = today,
+            workoutDates = workoutDates,
+            isMonth = view.wantsMonth ?: !workout.isInProgress,
+            month = view.otherMonth ?: YearMonth.from(date)
+        )
+        val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
+        when {
+            workout == null -> CalendarState.NoWorkout(date, calendar)
+            workout.finished -> CalendarState.Reading(date, calendar, entries, workout.note)
+            else -> CalendarState.Logging(date, calendar, entries, workout.note, addingTo == date)
+        }
+    }
 
     private val mutableMessage = MutableStateFlow<Message?>(null)
 
@@ -217,17 +234,17 @@ class CalendarViewModel @Inject constructor(
         isInFront = true
         move {
             // First, because a Workout that is saved only now goes on
-            if (shown.value?.save() == false) return@move
+            if (shown?.save() == false) return@move
             val isBackSoon = isBackSoon()
             val chosen = chosenDate.value?.takeIf { isBackSoon }
-            if (show(chosen ?: workouts.currentDate())) {
-                chosenDate.value = chosen
-                if (!isBackSoon) resetCalendar()
+            val isShown = show(chosen ?: workouts.currentDate()) {
+                if (isBackSoon) it else CalendarView()
             }
+            if (isShown) chosenDate.value = chosen
         }
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
-        workouts.finishForgotten(onScreen = shown.value?.date).onSuccess {
+        workouts.finishForgotten(onScreen = shown?.date).onSuccess {
             if (it.isNotEmpty()) offerToBringBack(it)
         }
     }
@@ -248,7 +265,7 @@ class CalendarViewModel @Inject constructor(
                 workouts.bringBack(forgotten)
                     .onSuccess {
                         // The user may have gone there to look
-                        forgotten.find { it.date == shown.value?.date }?.let(::openAnEntry)
+                        forgotten.find { it.date == shown?.date }?.let(::openAnEntry)
                     }
                     .onFailure { offerToBringBack(forgotten) }
             }
@@ -264,16 +281,16 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Shows another [date], because the user wants to see it. */
-    fun goTo(date: LocalDate): Job = goTo(date, onShown = {})
+    fun goTo(date: LocalDate): Job = goTo(date) { it.copy(otherMonth = null) }
 
-    private fun goTo(date: LocalDate, onShown: () -> Unit): Job {
+    private fun goTo(date: LocalDate, changeView: (CalendarView) -> CalendarView): Job {
         // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
-        val isLeaving = date != shown.value?.date
+        val isLeaving = date != shown?.date
         if (isLeaving && mutableMessage.value != forgottenMessage) say(null)
-        return move(to = date) { if (choose(date)) onShown() }
+        return move(to = date) { choose(date, changeView) }
     }
 
-    fun goToToday(): Job = goTo(LocalDate.now(clock), onShown = ::resetCalendar)
+    fun goToToday(): Job = goTo(LocalDate.now(clock)) { CalendarView() }
 
     /** Shows the last Workout before the date on screen, if there is one. */
     fun goToPreviousWorkout() = goToWorkout { lastBefore(it) }
@@ -287,27 +304,32 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** False when the date on screen has to stay. Then the calendar stays as it is, too. */
-    private suspend fun choose(date: LocalDate): Boolean {
-        if (!show(date)) return false
-        chosenDate.value = date.takeIf { it != today.value }
-        otherMonth.value = null
+    private suspend fun choose(
+        date: LocalDate,
+        changeView: (CalendarView) -> CalendarView
+    ): Boolean {
+        if (!show(date, changeView)) return false
+        chosenDate.value = date.takeIf { it != onScreen.value.today }
         return true
     }
 
     private val isMonthShown: Boolean
-        get() = wantsMonth.value ?: !shown.value?.workout?.value.isInProgress
+        get() = view.wantsMonth ?: !shown?.workout?.value.isInProgress
 
     /** Switches between the month and the week of the selected date. */
     fun switchCalendar() {
-        wantsMonth.value = !isMonthShown
-        otherMonth.value = null
+        update(onScreen.value.copy(view = CalendarView(wantsMonth = !isMonthShown)))
         saveAgain()
     }
 
     /** Lets the Workout decide again what the calendar shows. */
-    private fun resetCalendar() {
-        wantsMonth.value = null
-        otherMonth.value = null
+    private fun resetCalendar() = update(onScreen.value.copy(view = CalendarView()))
+
+    /** The [CalendarView] is there again after Android has ended the app. */
+    private fun update(new: OnScreen) {
+        onScreen.value = new
+        saved["wantsMonth"] = new.view.wantsMonth
+        saved["otherMonth"] = new.view.otherMonth
     }
 
     /**
@@ -317,10 +339,11 @@ class CalendarViewModel @Inject constructor(
     fun turnCalendar(pages: Long) {
         val date = latestDate ?: return
         if (isMonthShown) {
-            otherMonth.value = (otherMonth.value ?: YearMonth.from(date)).plusMonths(pages)
+            val month = (view.otherMonth ?: YearMonth.from(date)).plusMonths(pages)
+            update(onScreen.value.copy(view = view.copy(otherMonth = month)))
             saveAgain()
         } else {
-            goTo(date.plusWeeks(pages), onShown = { wantsMonth.value = false })
+            goTo(date.plusWeeks(pages)) { CalendarView(wantsMonth = false) }
         }
     }
 
@@ -345,7 +368,7 @@ class CalendarViewModel @Inject constructor(
     /** Does something only after a failed write. Every change does the same by itself. */
     private fun saveAgain() {
         // Undispatched, so that it is in the queue before the app does anything else
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown.value?.save() }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown?.save() }
     }
 
     /** Does what can lead to another date. Only the last one counts, also when an earlier one takes longer. */
@@ -355,24 +378,27 @@ class CalendarViewModel @Inject constructor(
         return viewModelScope.launch { block() }.also { moving = it }
     }
 
-    /** False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else. */
-    private suspend fun show(date: LocalDate): Boolean {
-        val next = if (shown.value?.date == date) {
+    /**
+     * Shows the [date], together with the calendar as [changeView] makes it out of the one so far.
+     *
+     * False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else.
+     */
+    private suspend fun show(date: LocalDate, changeView: (CalendarView) -> CalendarView): Boolean {
+        val next = if (shown?.date == date) {
             null
         } else {
             ShownWorkout(date, workouts, viewModelScope).also { it.load() }
         }
         // Last, so that nothing can change any more before the next one is there. Most often, all is saved already.
-        if (shown.value?.save() == false) return false
-        mutableToday.value = LocalDate.now(clock)
+        if (shown?.save() == false) return false
         if (next != null) {
             // The search was open for another date. After a restart on the same one, it opens again.
             if (addingTo.value != date) addingTo.value = null
-            following?.cancel()
             openAnEntry(next.workout.value)
-            shown.value = next
+            following?.cancel()
             following = viewModelScope.launch { next.follow() }
         }
+        update(OnScreen(next ?: shown, LocalDate.now(clock), changeView(view)))
         return true
     }
 
@@ -396,12 +422,12 @@ class CalendarViewModel @Inject constructor(
         starting = move {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
-            if (shown.value?.save() == false) return@move
+            if (shown?.save() == false) return@move
             val today = LocalDate.now(clock)
             val date = chosenDate.value ?: today
             if (date > today) return@move
             workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
-                if (choose(date)) resetCalendar()
+                choose(date) { CalendarView() }
                 // The screen may not have known of a finished one. It is only shown then.
                 if (before?.finished != true) startAdding()
             }
@@ -409,7 +435,7 @@ class CalendarViewModel @Inject constructor(
     }
 
     fun startAdding() {
-        addingTo.value = shown.value?.date
+        addingTo.value = shown?.date
         saveAgain()
     }
 
@@ -438,7 +464,7 @@ class CalendarViewModel @Inject constructor(
     /** The Set Labels of the other Sets with the Exercise: first those on screen, and then the latest ones. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun usedLabels(exerciseId: String, setId: String): Flow<List<String>> =
-        shown.filterNotNull().flatMapLatest { shown ->
+        onScreen.mapNotNull { it.shown }.distinctUntilChanged().flatMapLatest { shown ->
             combine(
                 shown.workout,
                 workouts.observeLabels(exerciseId, exceptDate = shown.date)
@@ -485,7 +511,7 @@ class CalendarViewModel @Inject constructor(
      * of the last one. The IDs of entries and Sets prevent this for their notes.
      */
     fun changeNote(date: LocalDate, note: String) {
-        if (shown.value?.date == date) change { it.changeNote(note) }
+        if (shown?.date == date) change { it.changeNote(note) }
     }
 
     fun moveUp(entryId: String) {
@@ -500,7 +526,7 @@ class CalendarViewModel @Inject constructor(
 
     /** Swaps the entry for a new one with the [exercise], and opens that one. */
     fun swap(entryId: String, exercise: Exercise) {
-        val before = shown.value?.workout?.value ?: return
+        val before = shown?.workout?.value ?: return
         val after = before.swap(entryId, exercise)
         replaceWithUndo(after, R.string.logging_entry_swapped)
         val new = after.entries.find { entry -> before.entries.none { it.id == entry.id } }
@@ -512,7 +538,7 @@ class CalendarViewModel @Inject constructor(
 
     /** Takes away a Set or an entry. If the open one goes, the next one opens, or else the new last one. */
     private fun takeAway(change: (Workout) -> Workout) {
-        val before = shown.value?.workout?.value ?: return
+        val before = shown?.workout?.value ?: return
         val after = change(before)
         val gone = before.entries.indexOfFirst { entry -> after.entries.none { it.id == entry.id } }
         if (gone < 0) return replaceWithUndo(after, R.string.logging_set_deleted)
@@ -545,7 +571,7 @@ class CalendarViewModel @Inject constructor(
      * stored. The field should keep the focus.
      */
     fun finish(): Boolean {
-        val workout = shown.value?.workout?.value ?: return true
+        val workout = shown?.workout?.value ?: return true
         val ticked = workout.performedSets
         val isNumberMissing = ticked.any { showMissing[it.id]?.invoke() == true }
         when {
@@ -569,7 +595,7 @@ class CalendarViewModel @Inject constructor(
 
     /** Deletes the Workout of the [date] that the user was asked about. */
     fun delete(date: LocalDate) {
-        if (shown.value?.date == date) replaceWithUndo(null, R.string.delete_done)
+        if (shown?.date == date) replaceWithUndo(null, R.string.delete_done)
     }
 
     fun undo(message: Message) {
@@ -590,8 +616,8 @@ class CalendarViewModel @Inject constructor(
         changeAlsoFinished { if (it.finished) it else change(it) }
 
     private fun changeAlsoFinished(change: (Workout) -> Workout): Workout? {
-        val before = shown.value?.workout?.value
-        val after = shown.value?.change(change)
+        val before = shown?.workout?.value
+        val after = shown?.change(change)
         // Its Undo would take away this change, too
         if (after != before) say(null)
         return after
@@ -603,7 +629,7 @@ class CalendarViewModel @Inject constructor(
      * Undo also opens the entry that is open now. So whoever opens another one does it after this.
      */
     private fun replaceWithUndo(after: Workout?, @StringRes text: Int) {
-        val shown = shown.value ?: return
+        val shown = shown ?: return
         val before = shown.workout.value
         if (after == before) return saveAgain()
         addingTo.value = null

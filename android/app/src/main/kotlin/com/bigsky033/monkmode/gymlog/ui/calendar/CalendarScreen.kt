@@ -41,8 +41,6 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val today by viewModel.today.collectAsStateWithLifecycle()
-    val days by viewModel.calendar.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
         viewModel.comeToFront()
@@ -62,13 +60,11 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Above the keyboard of a phone on its side, there is only room for one field
         val isLow = maxHeight < 200.dp
-        val workout = state as? CalendarState.OfDate
-        val calendar = days
-        if (workout != null && calendar != null) {
+        (state as? CalendarState.OfDate)?.let {
             CalendarAboveWorkout(
                 height = maxHeight,
-                calendar = { if (!isLow) CalendarCard(calendar, viewModel) },
-                workout = { SelectedDate(workout, calendar, today, viewModel) }
+                calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
+                workout = { SelectedDate(it, viewModel) }
             )
         }
         MessageBar(
@@ -81,12 +77,7 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun SelectedDate(
-    state: CalendarState.OfDate,
-    calendar: CalendarDays,
-    today: LocalDate,
-    viewModel: CalendarViewModel
-) {
+private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
@@ -117,7 +108,7 @@ private fun SelectedDate(
                     // It is about one date, so it closes when another one is shown
                     key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
                 } else {
-                    WorkoutButtons(calendar, viewModel)
+                    WorkoutButtons(state.calendar, viewModel)
                 }
             }
         }
@@ -125,7 +116,6 @@ private fun SelectedDate(
         Column(Modifier.ignoreTaps(hasJustChanged(state::class))) {
             Workout(
                 state = state,
-                today = today,
                 viewModel = viewModel,
                 onMenu = { menuOf = it },
                 onDelete = { askedDate = state.date }
@@ -154,14 +144,13 @@ private fun SelectedDate(
 @Composable
 private fun Workout(
     state: CalendarState.OfDate,
-    today: LocalDate,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit,
     onDelete: () -> Unit
 ) {
     when (state) {
         is CalendarState.NoWorkout ->
-            if (state.date > today) {
+            if (state.date > state.calendar.today) {
                 Text(
                     text = stringResource(R.string.calendar_future),
                     modifier = Modifier.padding(16.dp),

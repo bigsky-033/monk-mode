@@ -12,6 +12,7 @@ data class CalendarDays(
     /** Whether the whole [month] is there. Otherwise, it is only the week of the selected date. */
     val isMonth: Boolean,
     val weeks: List<List<CalendarDay>>,
+    val today: LocalDate,
     /** Whether today is not selected, or in another month than the one on screen. */
     val offersToday: Boolean,
     /** The date of the last Workout before the selected date. */
@@ -53,6 +54,7 @@ fun calendarDays(
                 )
             }
         },
+        today = today,
         offersToday = selected != today || shown != YearMonth.from(today),
         previousWorkout = workoutDates.lastBefore(selected),
         nextWorkout = workoutDates.firstAfter(selected)

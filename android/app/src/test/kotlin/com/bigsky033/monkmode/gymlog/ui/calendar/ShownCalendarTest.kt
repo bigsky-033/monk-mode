@@ -24,13 +24,17 @@ import java.time.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -109,6 +113,50 @@ class ShownCalendarTest {
         }
 
     @Test
+    fun `the calendar and the Workout below it change at once, with nothing in between`() =
+        onScreen(ticked(sunday).finish(), ticked(sunday.minusWeeks(1))) {
+            val shown = mutableListOf<String>()
+            // Unconfined, so that it sees every state, also one that is only there for a moment
+            val watching = launch(Dispatchers.Unconfined) {
+                viewModel.state.filterIsInstance<CalendarState.OfDate>().collect {
+                    assertEquals(it.date, it.calendar.selected ?: it.date)
+                    val name = it::class.simpleName
+                    val view = if (it.calendar.isMonth) "month" else "week"
+                    val state = "$name of ${it.date} below the $view of ${it.calendar.month}"
+                    if (state != shown.lastOrNull()) shown += state
+                }
+            }
+
+            waitFor { it.selected == monday }
+            goTo(sunday)
+            waitFor { it.selected == sunday }
+            viewModel.turnCalendar(-1)
+            waitFor { it.month == december }
+            goTo(sunday.minusWeeks(1))
+            waitFor { !it.isMonth }
+            viewModel.finish()
+            waitFor { it.isMonth }
+            viewModel.turnCalendar(5)
+            waitFor { it.month == december.plusMonths(5) }
+            viewModel.goToToday().join()
+            waitFor { it.selected == monday }
+            watching.cancel()
+
+            assertEquals(
+                listOf(
+                    "NoWorkout of 2027-01-04 below the month of 2027-01",
+                    "Reading of 2027-01-03 below the month of 2027-01",
+                    "Reading of 2027-01-03 below the month of 2026-12",
+                    "Logging of 2026-12-27 below the week of 2026-12",
+                    "Reading of 2026-12-27 below the month of 2026-12",
+                    "Reading of 2026-12-27 below the month of 2027-05",
+                    "NoWorkout of 2027-01-04 below the month of 2027-01"
+                ),
+                shown
+            )
+        }
+
+    @Test
     fun `today moves on when the user is back on another day`() = onScreen {
         assertEquals(listOf(monday), waitFor { it.selected == monday }.datesThat { it.isToday })
         viewModel.leave()
@@ -165,7 +213,7 @@ class ShownCalendarTest {
         repeat(2) { viewModel.turnCalendar(1) }
         waitFor { it.month == december.plusMonths(2) }
 
-        assertEquals(CalendarState.NoWorkout(monday), viewModel.state.first(::isOfDate))
+        assertEquals(monday, assertIs<CalendarState.NoWorkout>(viewModel.state.value).date)
         assertNull(workouts.observe(monday).first())
     }
 
@@ -258,7 +306,7 @@ class ShownCalendarTest {
             goTo(sunday)
             viewModel.goToToday().join()
             // Today is on screen already, but its Workout is still not saved
-            assertEquals(before, viewModel.calendar.value)
+            assertEquals(before, waitFor { true })
             viewModel.switchCalendar()
             viewModel.turnCalendar(-1)
             runCurrent()
@@ -289,11 +337,11 @@ class ShownCalendarTest {
             waitFor { it.isMonth && it.month == december }
 
             restart(minutesLater = 4) {
-                val calendar = it.calendar.filterNotNull().first()
+                val calendar = it.calendars.first()
                 assertEquals(december to true, calendar.month to calendar.isMonth)
             }
             restart(minutesLater = 5) {
-                val calendar = it.calendar.filterNotNull().first()
+                val calendar = it.calendars.first()
                 assertEquals(january to false, calendar.month to calendar.isMonth)
             }
         }
@@ -319,12 +367,13 @@ class ShownCalendarTest {
         database.useWriterConnection { it.executeSQL(sql) }
     }
 
-    private fun isOfDate(state: CalendarState) = state is CalendarState.OfDate
-
     private suspend fun goTo(date: LocalDate) = viewModel.goTo(date).join()
 
     private suspend fun waitFor(isTrue: (CalendarDays) -> Boolean): CalendarDays =
-        viewModel.calendar.filterNotNull().first(isTrue)
+        viewModel.calendars.first(isTrue)
+
+    private val CalendarViewModel.calendars: Flow<CalendarDays>
+        get() = state.filterIsInstance<CalendarState.OfDate>().map { it.calendar }
 
     private val CalendarDays.selected get() = datesThat { it.isSelected }.singleOrNull()
 
@@ -337,7 +386,7 @@ class ShownCalendarTest {
     private fun onScreen(vararg existing: Workout, test: suspend TestScope.() -> Unit) = runTest {
         catalog.save(plank).getOrThrow()
         existing.forEach { workout -> workouts.edit(workout.date) { workout }.getOrThrow() }
-        val screen = launch { viewModel.calendar.collect { } }
+        val screen = launch { viewModel.state.collect { } }
         try {
             viewModel.comeToFront().join()
             test()

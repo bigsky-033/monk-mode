@@ -23,6 +23,7 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
@@ -148,7 +149,8 @@ class ChosenDateTest {
         val restarted = CalendarViewModel(saved, workouts, catalog, clock)
         restarted.comeToFront()
 
-        assertEquals(CalendarState.NoWorkout(sunday), restarted.state.first(::isOfDate))
+        val state = restarted.state.first(::isOfDate)
+        assertEquals(sunday, assertIs<CalendarState.NoWorkout>(state).date)
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
     }
 
@@ -188,8 +190,7 @@ class ChosenDateTest {
         clock.time = tuesday.atTime(0, 1)
         viewModel.comeToFront().join()
 
-        state<CalendarState.NoWorkout>(tuesday)
-        assertEquals(tuesday, viewModel.today.value)
+        assertEquals(tuesday, state<CalendarState.NoWorkout>(tuesday).calendar.today)
     }
 
     @Test
@@ -199,8 +200,7 @@ class ChosenDateTest {
 
         viewModel.goToToday().join()
 
-        state<CalendarState.NoWorkout>(tuesday)
-        assertEquals(tuesday, viewModel.today.value)
+        assertEquals(tuesday, state<CalendarState.NoWorkout>(tuesday).calendar.today)
     }
 
     @Test

@@ -69,7 +69,7 @@ class CalendarViewModelTest {
     fun `starts a Workout on today`() = onMain {
         clock.time = monday.atTime(18, 0)
         viewModel.comeToFront()
-        viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+        viewModel.state.first { it is CalendarState.NoWorkout && it.date == monday }
 
         viewModel.startEmpty()
 
@@ -81,7 +81,7 @@ class CalendarViewModelTest {
     fun `starts on the new date when midnight has passed on the open screen`() = onMain {
         clock.time = monday.atTime(23, 59)
         viewModel.comeToFront()
-        viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+        viewModel.state.first { it is CalendarState.NoWorkout && it.date == monday }
 
         clock.time = tuesday.atTime(0, 1)
         viewModel.startEmpty()
@@ -96,7 +96,7 @@ class CalendarViewModelTest {
         catalog.save(plank)
         clock.time = monday.atTime(18, 0)
         viewModel.comeToFront()
-        viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+        viewModel.state.first { it is CalendarState.NoWorkout && it.date == monday }
 
         val workout = Workout(monday).add(plank)
         workouts.edit(monday) { workout }
@@ -113,7 +113,7 @@ class CalendarViewModelTest {
         catalog.save(legPress)
         clock.time = monday.atTime(18, 0)
         viewModel.comeToFront()
-        viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+        viewModel.state.first { it is CalendarState.NoWorkout && it.date == monday }
 
         val finished = Workout(monday).add(legPress).copy(finished = true)
         workouts.edit(monday) { finished }
@@ -136,7 +136,7 @@ class CalendarViewModelTest {
         onMain {
             clock.time = monday.atTime(23, 30)
             viewModel.comeToFront()
-            viewModel.state.first { it == CalendarState.NoWorkout(monday) }
+            viewModel.state.first { it is CalendarState.NoWorkout && it.date == monday }
             viewModel.startEmpty()
             viewModel.state.first { it is CalendarState.Logging && it.date == monday }
 
@@ -146,7 +146,7 @@ class CalendarViewModelTest {
 
             clock.time = tuesday.atTime(8, 0)
             leaveAndComeBack()
-            viewModel.state.first { it == CalendarState.NoWorkout(tuesday) }
+            viewModel.state.first { it is CalendarState.NoWorkout && it.date == tuesday }
         }
 
     @Test

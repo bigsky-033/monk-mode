@@ -35,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -313,7 +314,7 @@ class FinishViewModelTest {
         onScreen(workout) {
             viewModel.open(workout.entries.last().id)
             viewModel.delete(monday)
-            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertEquals(monday, assertIs<CalendarState.NoWorkout>(state()).date)
             assertEquals(R.string.delete_done, viewModel.message.value?.text)
             assertNull(saved())
 
@@ -378,7 +379,7 @@ class FinishViewModelTest {
         onScreen(workout) {
             viewModel.delete(monday)
             val undo = offered()
-            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertEquals(monday, assertIs<CalendarState.NoWorkout>(state()).date)
 
             viewModel.startEmpty()
             assertNull(viewModel.message.value)
@@ -413,7 +414,7 @@ class FinishViewModelTest {
             // Still not possible, so nothing starts
             viewModel.startEmpty()
             assertEquals(workout, saved())
-            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertEquals(monday, assertIs<CalendarState.NoWorkout>(state()).date)
 
             saveAgain()
             viewModel.startEmpty()
@@ -432,7 +433,7 @@ class FinishViewModelTest {
             clock.time = clock.time.plusDays(1)
             viewModel.startEmpty()
             saved()
-            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertEquals(monday, assertIs<CalendarState.NoWorkout>(state()).date)
             assertNull(workouts.observe(tuesday).first())
 
             saveAgain()
