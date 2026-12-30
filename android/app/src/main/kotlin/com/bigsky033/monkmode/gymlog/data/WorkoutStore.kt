@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.data
 
 import androidx.room3.withWriteTransaction
+import com.bigsky033.monkmode.gymlog.domain.HistoryRow
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
@@ -69,6 +70,22 @@ class WorkoutStore @Inject constructor(
      */
     fun observeLabels(exerciseId: String, exceptDate: LocalDate): Flow<List<String>> =
         dao.observeLabels(exerciseId, exceptDate.toString()).map { it.distinctLabels() }
+
+    /**
+     * The history of an Exercise, also from a Workout in progress, and again after each change. The newest date is
+     * first, and each date is in the order performed.
+     */
+    fun observeHistory(exerciseId: String): Flow<List<HistoryRow>> =
+        dao.observeHistory(exerciseId).map { sets ->
+            sets.map { (row, values) ->
+                HistoryRow(
+                    date = LocalDate.parse(row.workoutDate),
+                    entryId = row.set.entryId,
+                    noteOfEntry = row.entryNote,
+                    set = WorkoutSetRows(row.set, values).toSet()
+                )
+            }
+        }
 
     /**
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no

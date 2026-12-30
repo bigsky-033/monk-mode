@@ -97,3 +97,10 @@ data class WorkoutSetRows(
     @Relation(parentColumns = ["id"], entityColumns = ["set_id"])
     val values: List<SetValueRow>
 )
+
+/** A Set together with what the history of its Exercise shows of the Workout around it. */
+data class HistorySetRow(
+    @ColumnInfo("workout_date") val workoutDate: String,
+    @ColumnInfo("entry_note") val entryNote: String,
+    @Embedded val set: WorkoutSetRow
+)

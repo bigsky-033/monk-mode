@@ -54,6 +54,20 @@ interface WorkoutDao {
     )
     fun observeLabels(exerciseId: String, exceptDate: String): Flow<List<String>>
 
+    /**
+     * All performed Sets of the Exercise with their values. The latest date is first, and each date is in the order
+     * performed. One query, however many Sets there are.
+     */
+    @Query(
+        "SELECT workout_date, workout_entry.note AS entry_note, workout_set.*, set_value.* " +
+            "FROM workout_entry " +
+            "JOIN workout_set ON workout_set.entry_id = workout_entry.id " +
+            "JOIN set_value ON set_value.set_id = workout_set.id " +
+            "WHERE exercise_id = :exerciseId AND performed = 1 " +
+            "ORDER BY workout_date DESC, workout_entry.position, workout_set.position, part_position"
+    )
+    fun observeHistory(exerciseId: String): Flow<Map<HistorySetRow, List<SetValueRow>>>
+
     @Query("DELETE FROM workout WHERE date = :date")
     suspend fun delete(date: String)
 
