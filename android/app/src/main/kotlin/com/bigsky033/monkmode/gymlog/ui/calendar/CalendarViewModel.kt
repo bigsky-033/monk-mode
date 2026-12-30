@@ -23,6 +23,8 @@ import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.labelsOf
 import com.bigsky033.monkmode.gymlog.domain.markWarmUp
+import com.bigsky033.monkmode.gymlog.domain.moveDown
+import com.bigsky033.monkmode.gymlog.domain.moveUp
 import com.bigsky033.monkmode.gymlog.domain.performedSets
 import com.bigsky033.monkmode.gymlog.domain.removeSet
 import com.bigsky033.monkmode.gymlog.domain.reopen
@@ -385,6 +387,14 @@ class CalendarViewModel @Inject constructor(
      */
     fun changeNote(date: LocalDate, note: String) {
         if (shown.value?.date == date) change { it.changeNote(note) }
+    }
+
+    fun moveUp(entryId: String) {
+        change { it.moveUp(entryId) }
+    }
+
+    fun moveDown(entryId: String) {
+        change { it.moveDown(entryId) }
     }
 
     /** Deletes the Set. An entry goes together with its only one. */

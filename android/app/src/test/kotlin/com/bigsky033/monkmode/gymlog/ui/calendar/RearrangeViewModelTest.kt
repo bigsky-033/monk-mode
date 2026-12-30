@@ -1,0 +1,150 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+
+/** Moving the entries of the Workout on screen. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RearrangeViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule(StandardTestDispatcher())
+
+    private val database = inMemoryDatabase()
+    private val clock = TestClock()
+    private val writes = WriteQueue()
+    private val workouts = WorkoutStore(database, writes, clock)
+    private val catalog = CatalogStore(database, writes)
+    private val viewModel by lazy {
+        CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+    }
+
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val backSquat = newExercise("Back squat", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val hipThrust = newExercise("Hip thrust", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val legExtension =
+        newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
+
+    /** With everything that a Set can have. */
+    private val warmUp = WorkoutSet(
+        "1",
+        listOf(PartValues(4_500, WeightUnit.Kg, 12, originalWeight = 9_900)),
+        performed = true,
+        warmUp = true,
+        label = "와이드",
+        note = "벨트 없이"
+    )
+    private val notTicked = WorkoutSet("2", listOf(PartValues(7_500, WeightUnit.Kg, 11)))
+    private val workout = Workout(
+        monday,
+        listOf(
+            WorkoutEntry("squat", backSquat.id, listOf(notTicked.copy(id = "0"))),
+            WorkoutEntry("thrust", hipThrust.id, listOf(warmUp, notTicked), "천천히 내려가기"),
+            WorkoutEntry("extension", legExtension.id, listOf(notTicked.copy(id = "3")))
+        ),
+        note = "출장지 헬스장"
+    )
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `every tap moves an entry by one place, also a quick one, and it stays open`() =
+        onScreen(workout) {
+            viewModel.open("squat")
+
+            repeat(2) { viewModel.moveDown("squat") }
+            assertEquals(listOf("thrust", "extension", "squat"), order())
+            assertEquals("squat", openEntry())
+            assertEquals(order(), saved()?.entries?.map { it.id })
+
+            // One tap more than there are places
+            repeat(3) { viewModel.moveUp("squat") }
+            assertEquals("squat", openEntry())
+            assertEquals(workout, saved())
+        }
+
+    @Test
+    fun `a move that could not be saved is saved with the next one`() = onScreen(workout) {
+        refuse()
+        viewModel.moveDown("squat")
+        assertEquals(workout, saved())
+        assertEquals(listOf("thrust", "squat", "extension"), order())
+
+        acceptAgain()
+        viewModel.moveDown("squat")
+        assertEquals(listOf("thrust", "extension", "squat"), saved()?.entries?.map { it.id })
+    }
+
+    private suspend fun refuse() = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun acceptAgain() = execute("DROP TRIGGER refuse")
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
+    }
+
+    private suspend fun saved(): Workout? {
+        writes.run { }
+        return workouts.observe(monday).first()
+    }
+
+    private fun TestScope.logging(): CalendarState.Logging {
+        runCurrent()
+        return viewModel.state.value as CalendarState.Logging
+    }
+
+    private fun TestScope.order() = logging().entries.map { it.entry.id }
+
+    private fun TestScope.openEntry() = logging().entries.single { it.isOpen }.entry.id
+
+    /** Runs [test] with [workout] on screen, and ends everything that still uses the database. */
+    private fun onScreen(workout: Workout, test: suspend TestScope.() -> Unit) = runTest {
+        listOf(backSquat, hipThrust, legExtension).forEach {
+            catalog.save(it).getOrThrow()
+        }
+        workouts.edit(monday) { workout }.getOrThrow()
+        val screen = launch { viewModel.state.collect { } }
+        try {
+            viewModel.comeToFront()
+            viewModel.state.first { it is CalendarState.Logging }
+            test()
+        } finally {
+            screen.cancel()
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            writes.run { }
+        }
+    }
+}
