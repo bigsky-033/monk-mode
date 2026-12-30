@@ -17,6 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -78,7 +81,9 @@ private fun StepDialog(
                         is ImportStep.Asking -> R.string.import_question
                         is ImportStep.Replacing -> R.string.import_replacing
                     }
-                )
+                ),
+                // With a lot of data, the question comes only after a while. A screen reader says so.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         },
         text = {

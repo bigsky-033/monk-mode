@@ -1,7 +1,10 @@
 package com.bigsky033.monkmode.app
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -92,6 +95,18 @@ class ImportDialogTest {
         waitFor("1 exercise, 0 workouts")
         waitFor("As of May 14, 2030, 7:00 PM")
         waitFor(KEEPS_NOW)
+    }
+
+    @Test
+    fun `a screen reader says every step`() {
+        import(phone.log("Back squat"))
+
+        // Polite, so it says a new text as soon as it is there
+        app.waitUntilExactlyOneExists(
+            hasText("Replace all data?") and
+                expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+            WAIT_LIMIT
+        )
     }
 
     @Test
