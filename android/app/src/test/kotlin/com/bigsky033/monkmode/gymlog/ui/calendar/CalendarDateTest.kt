@@ -138,6 +138,27 @@ class CalendarDateTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun `the menu at the top ends when another date is shown`() {
+        assertShows("Monday, January 4")
+        viewModel.startEmpty()
+        waitFor("Finish")
+        viewModel.stopAdding()
+        app.runOnIdle { viewModel.goTo(LocalDate.of(2027, 1, 3)) }
+        waitFor("Sunday, January 3")
+        viewModel.startEmpty()
+        waitFor("Finish")
+        viewModel.stopAdding()
+        app.onNodeWithContentDescription("Menu").performClick()
+        waitFor("Delete workout")
+
+        app.runOnIdle { viewModel.goTo(LocalDate.of(2027, 1, 4)) }
+
+        waitFor("Mon, Jan 4")
+        app.onNodeWithText("Delete workout").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun `a future date only says in English that nothing can be logged`() =
         assertNothingToStart("Tuesday, January 5", "You can’t log a future date.")
 

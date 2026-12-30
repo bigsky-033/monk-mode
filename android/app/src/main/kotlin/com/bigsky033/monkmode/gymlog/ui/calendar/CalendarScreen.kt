@@ -96,7 +96,8 @@ private fun SelectedDate(
         ) {
             if (isLogging) {
                 FinishButton(viewModel::finish)
-                WorkoutMenu(onDelete = { askedDate = state.date })
+                // It is about one date, so it closes when another one is shown
+                key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
             }
         }
         when (state) {
