@@ -55,9 +55,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.fitsOneRow
@@ -198,11 +200,8 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
             state.entry.sets.forEachIndexed { index, set ->
                 key(set.id) {
                     // Without it, the lines of the Sets would run into each other
-                    if (!state.exercise.fitsOneRow) {
-                        HorizontalDivider(
-                            Modifier.padding(vertical = 3.dp)
-                        )
-                    }
+                    val hasLines = !state.exercise.fitsOneRow
+                    if (hasLines) HorizontalDivider(Modifier.padding(vertical = 3.dp))
                     SetRow(index + 1, set, columns, state, viewModel)
                 }
             }
@@ -227,19 +226,22 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
     SetLayout(state.exercise, number = {
         ColumnName(stringResource(R.string.logging_set))
     }) { column, modifier ->
-        val partName = state.exercise.partNameOf(column)
-        val spokenName = ofPart(partName, stringResource(column.type.spokenColumnName))
+        val partName = state.exercise.partNameAbove(column)
+        val spokenName = ofPart(
+            state.exercise.partNameOf(column),
+            stringResource(column.type.spokenColumnName)
+        )
         when {
             column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
-
-            // In a line, the name of the Part is there already
-            partName != null && state.exercise.fitsOneRow ->
-                PartName(partName, modifier, spokenName)
-
+            partName != null -> PartName(partName, modifier, spokenName)
             else -> ColumnName(stringResource(column.type.columnName), modifier, spokenName)
         }
     }
 }
+
+/** In a line, the name of the Part is there already. */
+private fun Exercise.partNameAbove(column: ValueColumn): String? =
+    partNameOf(column).takeIf { fitsOneRow }
 
 @get:StringRes
 private val ValueType.columnName: Int
@@ -275,8 +277,8 @@ private fun UnitButton(
     val unit = state.entry.unitOf(column) ?: return Spacer(modifier)
     val enabled = state.entry.sets.any { !it.performed }
     val color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant }
-    val partName = state.exercise.partNameOf(column)
-    val label = ofPart(partName, stringResource(R.string.logging_weight_unit))
+    val label =
+        ofPart(state.exercise.partNameOf(column), stringResource(R.string.logging_weight_unit))
     val unitName = stringResource(unit.spokenName)
     val switch = when (unit) {
         WeightUnit.Kg -> R.string.logging_switch_to_lb
@@ -294,9 +296,9 @@ private fun UnitButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Alone in a row, it could be the weight of all Parts
-        if (partName != null && state.exercise.fitsOneRow) {
-            PartName(partName, Modifier.clearAndSetSemantics { })
+        // Without it, this could be the weight of all Parts
+        state.exercise.partNameAbove(column)?.let {
+            PartName(it, Modifier.clearAndSetSemantics { })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -404,32 +406,24 @@ private fun SetRow(
             )
         }
     ) { column, modifier ->
-        ValueInput(
-            column = column,
-            text = inputs.getValue(column),
-            partName = state.exercise.partNameOf(column),
-            number = number,
-            set = set,
-            columnUnit = state.entry.unitOf(column),
+        val text = inputs.getValue(column)
+        val label = stringResource(column.type.labelInSet, number)
+        NumberInput(
+            text = text,
+            label = ofPart(state.exercise.partNameOf(column), label),
             modifier = modifier.focusRequester(focusRequesters.getValue(column)),
+            isDone = set.performed,
+            hasDecimals = column.type.hasDecimals,
+            smallText = otherUnit(state.entry, set, column) ?: timeOf(column.type, text),
             onDone = if (column == columns.last()) ::tick else null
         )
     }
 }
 
-@Composable
-private fun ValueInput(
-    column: ValueColumn,
-    text: TextInputState,
-    partName: String?,
-    number: Int,
-    set: WorkoutSet,
-    columnUnit: WeightUnit?,
-    modifier: Modifier,
-    onDone: (() -> Unit)?
-) {
-    val type = column.type
-    val label = when (type) {
+/** For a screen reader, with the number of the Set. */
+@get:StringRes
+private val ValueType.labelInSet: Int
+    get() = when (this) {
         ValueType.Weight -> R.string.logging_weight_of_set
         ValueType.Reps -> R.string.logging_reps_of_set
         ValueType.Seconds -> R.string.logging_seconds_of_set
@@ -437,21 +431,20 @@ private fun ValueInput(
         ValueType.Speed -> R.string.logging_speed_of_set
         ValueType.Incline -> R.string.logging_incline_of_set
     }
-    val otherUnit = set.unitOf(column).takeIf {
-        type == ValueType.Weight && it != columnUnit && (set[column] != null || !set.performed)
-    }
-    // Of what is on screen, so that it changes with every key
+
+/** The unit of a weight, when it is not the one above its [column]. */
+@Composable
+private fun otherUnit(entry: WorkoutEntry, set: WorkoutSet, column: ValueColumn): SmallText? {
+    val hasWeight = column.type == ValueType.Weight && (set[column] != null || !set.performed)
+    val unit = set.unitOf(column).takeIf { hasWeight && it != entry.unitOf(column) }
+    return unit?.let { SmallText(it.symbol, stringResource(it.spokenName)) }
+}
+
+/** What the time on screen means. So it changes with every key. */
+@Composable
+private fun timeOf(type: ValueType, text: TextInputState): SmallText? {
     val time = type.parse(text.text.text.toString())?.let(type::minutesAndSeconds)
-    NumberInput(
-        text = text,
-        label = ofPart(partName, stringResource(label, number)),
-        modifier = modifier,
-        isDone = set.performed,
-        hasDecimals = type.hasDecimals,
-        smallText = otherUnit?.let { SmallText(it.symbol, stringResource(it.spokenName)) }
-            ?: time?.let { SmallText(it.text, it.spokenText()) },
-        onDone = onDone
-    )
+    return time?.let { SmallText(it.text, it.spokenText()) }
 }
 
 @Composable

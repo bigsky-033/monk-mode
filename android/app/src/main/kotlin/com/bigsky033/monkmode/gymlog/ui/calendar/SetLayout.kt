@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -77,19 +78,25 @@ private fun Line(
     columns: List<ValueColumn>,
     field: @Composable (ValueColumn, Modifier) -> Unit
 ) {
-    val roomForName = 3 - columns.size
+    val free = 3 - columns.size
+    val fields: @Composable RowScope.() -> Unit = {
+        columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
+    }
     // Next to the fields, a large text would break in the middle of its words
-    val isNameAbove = roomForName == 0 || LocalDensity.current.fontScale > 1.3f
-    Column {
-        if (isNameAbove) PartName(name, textAlign = TextAlign.Start)
-        Row(horizontalArrangement = Gap, verticalAlignment = Alignment.CenterVertically) {
-            if (!isNameAbove) {
-                PartName(name, Modifier.weight(roomForName.toFloat()), textAlign = TextAlign.Start)
-                // Only for its gap, so that the fields of all lines have the same width
-                repeat(roomForName - 1) { Spacer(Modifier) }
+    if (free == 0 || LocalDensity.current.fontScale > 1.3f) {
+        Column {
+            PartName(name, textAlign = TextAlign.Start)
+            Row(horizontalArrangement = Gap, verticalAlignment = Alignment.CenterVertically) {
+                fields()
+                repeat(free) { Spacer(Modifier.weight(1f)) }
             }
-            columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
-            if (isNameAbove) repeat(roomForName) { Spacer(Modifier.weight(1f)) }
+        }
+    } else {
+        Row(horizontalArrangement = Gap, verticalAlignment = Alignment.CenterVertically) {
+            PartName(name, Modifier.weight(free.toFloat()), textAlign = TextAlign.Start)
+            // Only for its gap, so that the fields of all lines have the same width
+            repeat(free - 1) { Spacer(Modifier) }
+            fields()
         }
     }
 }
