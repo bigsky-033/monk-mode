@@ -49,8 +49,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -84,6 +86,8 @@ sealed interface CalendarState {
 }
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
+
+private val Workout?.isInProgress get() = this != null && !finished
 
 /** Long enough to look something up in another app. */
 private val ChosenDateStays = Duration.ofMinutes(5)
@@ -133,6 +137,24 @@ class CalendarViewModel @Inject constructor(
 
     /** It never changes at midnight by itself, only when the app or the user chooses a date. */
     val today: StateFlow<LocalDate> = mutableToday.asStateFlow()
+
+    /** Null while the database is read. */
+    private val workoutDates = workouts.observeDates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Apart from [state], because it is about all dates. Null while the database is read. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val calendar: StateFlow<CalendarDays?> = shown.filterNotNull()
+        .flatMapLatest { shown ->
+            combine(
+                shown.workout.map { it.isInProgress }.distinctUntilChanged(),
+                workoutDates.filterNotNull(),
+                mutableToday
+            ) { isInProgress, workoutDates, today ->
+                calendarDays(shown.date, today, workoutDates, isMonth = !isInProgress)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val mutableMessage = MutableStateFlow<Message?>(null)
 
