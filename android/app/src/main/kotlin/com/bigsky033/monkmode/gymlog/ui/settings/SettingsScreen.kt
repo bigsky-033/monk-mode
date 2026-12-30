@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,36 +32,52 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.Language
 import com.bigsky033.monkmode.gymlog.data.Theme
 import com.bigsky033.monkmode.gymlog.ui.ChoiceOptions
+import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 
 @Composable
-fun SettingsScreen(onOpenLicenses: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenLicenses: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    backupViewModel: BackupViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val backup by backupViewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.readLanguage() }
 
-    Column {
-        ScreenTitle(stringResource(R.string.tab_settings))
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-        ) {
-            ChoiceRow(
-                label = stringResource(R.string.settings_language),
-                options = Language.entries,
-                selected = state.language,
-                text = { stringResource(it.label) },
-                onSelect = viewModel::changeLanguage
-            )
-            ChoiceRow(
-                label = stringResource(R.string.settings_theme),
-                options = Theme.entries,
-                selected = state.theme,
-                text = { stringResource(it.label) },
-                onSelect = viewModel::changeTheme
-            )
-            LinkRow(stringResource(R.string.licenses), onOpenLicenses)
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            ScreenTitle(stringResource(R.string.tab_settings))
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp + spaceForMessage())
+            ) {
+                ChoiceRow(
+                    label = stringResource(R.string.settings_language),
+                    options = Language.entries,
+                    selected = state.language,
+                    text = { stringResource(it.label) },
+                    onSelect = viewModel::changeLanguage
+                )
+                ChoiceRow(
+                    label = stringResource(R.string.settings_theme),
+                    options = Theme.entries,
+                    selected = state.theme,
+                    text = { stringResource(it.label) },
+                    onSelect = viewModel::changeTheme
+                )
+                BackupRow(backup, backupViewModel)
+                LinkRow(stringResource(R.string.licenses), onOpenLicenses)
+            }
         }
+        MessageBar(
+            message = backup.message,
+            onUndo = {},
+            onTimeout = backupViewModel::closeMessage,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

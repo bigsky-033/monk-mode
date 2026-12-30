@@ -173,7 +173,11 @@
     <string name="theme_light">밝게</string>
     <string name="theme_dark">어둡게</string>
 
+    <string name="backup">백업 (JSON)</string>
+    <string name="backup_text">모든 운동과 기록을 파일 하나로 내보냅니다</string>
     <string name="backup_saved">백업을 저장했습니다</string>
+    <string name="export_save">저장</string>
+    <string name="export_share">공유</string>
     <string name="export_failed">내보내지 못했습니다</string>
     <string name="export_not_made">파일의 내용을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="export_empty_file_left">파일의 내용을 만들지 못해, 선택한 위치에 빈 파일이 남아 있습니다. 빈 파일을 삭제한 뒤 다시 시도해 주세요.</string>

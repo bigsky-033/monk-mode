@@ -48,6 +48,8 @@ kover {
                     "LoggingView",
                     "PartName",
                     "ReadingView",
+                    "BackupRow",
+                    "ExportRow",
                     "SetLayout",
                     "SetNumber",
                     "SpokenTime",
