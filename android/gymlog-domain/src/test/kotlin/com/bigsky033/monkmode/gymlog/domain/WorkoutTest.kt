@@ -11,6 +11,8 @@ class WorkoutTest {
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
     private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val empty = Workout(LocalDate.of(2027, 1, 4))
+    private val weight = legPress.columns.first()
+    private val reps = legPress.columns.last()
 
     @Test
     fun `an added Exercise is the last entry, and has one empty Set in its Default Unit`() {
@@ -85,8 +87,8 @@ class WorkoutTest {
         val workout = workoutOf(PartValues(10_000, WeightUnit.Kg, 8)).tick("1", legPress)
 
         val changed = workout
-            .changeValue("1", ValueType.Weight, null)
-            .changeValue("1", ValueType.Reps, 10)
+            .changeValue("1", weight, null)
+            .changeValue("1", reps, 10)
 
         assertEquals(PartValues(null, WeightUnit.Kg, 10), changed.firstSet.values.single())
         assertTrue(changed.firstSet.performed)
@@ -96,17 +98,17 @@ class WorkoutTest {
     fun `a ticked Set keeps its reps until new ones are typed`() {
         val workout = workoutOf(PartValues(reps = 8)).tick("1", legPress)
 
-        val emptied = workout.changeValue("1", ValueType.Reps, null)
+        val emptied = workout.changeValue("1", reps, null)
 
         assertEquals(workout, emptied)
-        assertEquals(12, emptied.changeValue("1", ValueType.Reps, 12).firstSet.values.single().reps)
+        assertEquals(12, emptied.changeValue("1", reps, 12).firstSet.values.single().reps)
     }
 
     @Test
     fun `the reps of a Set without a tick can be emptied`() {
         val workout = workoutOf(PartValues(reps = 8))
 
-        val emptied = workout.changeValue("1", ValueType.Reps, null)
+        val emptied = workout.changeValue("1", reps, null)
 
         assertNull(emptied.firstSet.values.single().reps)
     }

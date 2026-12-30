@@ -12,10 +12,10 @@ import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
-import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
@@ -59,6 +59,8 @@ class CalendarViewModelTest {
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val treadmill = newExercise("Treadmill", ExerciseType.Cardio, WeightUnit.Kg)
+    private val weight = legPress.columns.first()
+    private val reps = legPress.columns.last()
 
     @AfterTest
     fun close() = database.close()
@@ -177,7 +179,7 @@ class CalendarViewModelTest {
         viewModel.open(entries().first().entry.id)
         val set = entries().first().entry.sets.single()
 
-        viewModel.changeValue(set.id, ValueType.Reps, "8")
+        viewModel.changeValue(set.id, reps, "8")
         assertTrue(viewModel.tick(set.id, legPress))
 
         assertEquals(listOf("Leg Press"), openNames())
@@ -188,15 +190,15 @@ class CalendarViewModelTest {
         viewModel.add(legPress)
         val id = entries().single().entry.sets.single().id
 
-        listOf("7", "7,", "7,5").forEach { viewModel.changeValue(id, ValueType.Weight, it) }
-        viewModel.changeValue(id, ValueType.Reps, "12")
+        listOf("7", "7,", "7,5").forEach { viewModel.changeValue(id, weight, it) }
+        viewModel.changeValue(id, reps, "12")
         assertEquals(PartValues(750, WeightUnit.Kg, 12), savedValues())
 
-        viewModel.changeValue(id, ValueType.Weight, "7.")
+        viewModel.changeValue(id, weight, "7.")
         assertEquals(PartValues(700, WeightUnit.Kg, 12), savedValues())
 
-        viewModel.changeValue(id, ValueType.Weight, "")
-        viewModel.changeValue(id, ValueType.Reps, "")
+        viewModel.changeValue(id, weight, "")
+        viewModel.changeValue(id, reps, "")
         assertEquals(PartValues(null, WeightUnit.Kg, null), savedValues())
     }
 
@@ -204,11 +206,12 @@ class CalendarViewModelTest {
     fun `speed, minutes and incline are saved, and only the minutes are required`() = logging {
         viewModel.add(treadmill)
         val id = entries().single().entry.sets.single().id
+        val (speed, minutes, incline) = treadmill.columns
 
-        viewModel.changeValue(id, ValueType.Speed, "8,5")
-        viewModel.changeValue(id, ValueType.Incline, "4")
+        viewModel.changeValue(id, speed, "8,5")
+        viewModel.changeValue(id, incline, "4")
         assertFalse(viewModel.tick(id, treadmill))
-        viewModel.changeValue(id, ValueType.Minutes, "12")
+        viewModel.changeValue(id, minutes, "12")
         assertTrue(viewModel.tick(id, treadmill))
 
         assertEquals(PartValues(seconds = 720, speed = 850, incline = 400), savedValues())
@@ -218,7 +221,7 @@ class CalendarViewModelTest {
     fun `switching the unit changes the Workout, but not the Default Unit`() = logging {
         viewModel.add(legPress)
         val entry = entries().single().entry
-        viewModel.changeValue(entry.sets.single().id, ValueType.Weight, "47.5")
+        viewModel.changeValue(entry.sets.single().id, weight, "47.5")
 
         viewModel.switchUnit(entry.id)
 
@@ -233,7 +236,7 @@ class CalendarViewModelTest {
     fun `switching back restores the original weight, also after the app was closed`() = logging {
         viewModel.add(legPress)
         val entry = entries().single().entry
-        viewModel.changeValue(entry.sets.single().id, ValueType.Weight, "47.5")
+        viewModel.changeValue(entry.sets.single().id, weight, "47.5")
         viewModel.switchUnit(entry.id)
         writes.run { }
 
@@ -252,7 +255,7 @@ class CalendarViewModelTest {
         val id = entries().single().entry.sets.single().id
 
         assertFalse(viewModel.tick(id, legPress))
-        viewModel.changeValue(id, ValueType.Reps, "8")
+        viewModel.changeValue(id, reps, "8")
         assertTrue(viewModel.tick(id, legPress))
         assertTrue(entries().single().entry.sets.single().performed)
 
@@ -280,7 +283,7 @@ class CalendarViewModelTest {
         val entry = entries().single().entry
         val id = entry.sets.single().id
         val nextSteps = listOf(
-            { viewModel.changeValue(id, ValueType.Reps, "8") },
+            { viewModel.changeValue(id, reps, "8") },
             { viewModel.open(entry.id) },
             { viewModel.switchUnit(entry.id) },
             { viewModel.startAdding() },
@@ -289,10 +292,10 @@ class CalendarViewModelTest {
         )
 
         nextSteps.forEachIndexed { step, doNext ->
-            viewModel.changeValue(id, ValueType.Reps, "${step + 1}")
+            viewModel.changeValue(id, reps, "${step + 1}")
             savedValues()
             refuseToSave()
-            viewModel.changeValue(id, ValueType.Reps, "8")
+            viewModel.changeValue(id, reps, "8")
             assertEquals(step + 1, savedValues()?.reps)
 
             saveAgain()
@@ -308,7 +311,7 @@ class CalendarViewModelTest {
         val id = entries().single().entry.sets.single().id
         savedValues()
         refuseToSave()
-        viewModel.changeValue(id, ValueType.Reps, "8")
+        viewModel.changeValue(id, reps, "8")
 
         clock.time = tuesday.atTime(8, 0)
         leaveAndComeBack()

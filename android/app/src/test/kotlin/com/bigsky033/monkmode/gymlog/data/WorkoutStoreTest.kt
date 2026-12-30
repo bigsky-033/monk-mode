@@ -5,7 +5,6 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
-import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
@@ -13,6 +12,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.reopen
@@ -95,7 +95,7 @@ class WorkoutStoreTest {
     fun `knows whether a Workout is finished, and gives back how it was before`() = runTest {
         val workout = Workout(monday).add(legPress).add(legCurl)
         val set = workout.entries.first().sets.single()
-        val before = workout.changeValue(set.id, ValueType.Reps, 8).tick(set.id, legPress)
+        val before = workout.changeValue(set.id, legPress.columns.last(), 8).tick(set.id, legPress)
         workouts.edit(monday) { before }
 
         val given = workouts.edit(monday) { it?.finish() }
@@ -137,7 +137,7 @@ class WorkoutStoreTest {
                 workouts.edit(monday) { saved ->
                     val entry = saved!!.entries.single()
                     val last = entry.sets.last()
-                    saved.changeValue(last.id, ValueType.Reps, reps).addSet(entry.id)
+                    saved.changeValue(last.id, legPress.columns.last(), reps).addSet(entry.id)
                 }
             }
         }

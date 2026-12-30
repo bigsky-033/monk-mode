@@ -8,7 +8,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.ValueType
+import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
@@ -225,8 +225,8 @@ class CalendarViewModel @Inject constructor(
         change { it.switchUnit(entryId) }
     }
 
-    fun changeValue(setId: String, type: ValueType, text: String) {
-        change { it.changeValue(setId, type, type.parse(text)) }
+    fun changeValue(setId: String, column: ValueColumn, text: String) {
+        change { it.changeValue(setId, column, column.type.parse(text)) }
     }
 
     /** False when a required value of the [exercise] is missing. The Set then stays without a tick. */

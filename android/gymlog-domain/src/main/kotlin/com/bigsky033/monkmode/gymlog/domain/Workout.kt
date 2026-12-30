@@ -99,13 +99,14 @@ fun Workout.untick(setId: String): Workout = changeSet(setId) { it.copy(performe
  *
  * A performed Set always has its required values. Emptying one is only half of a new number, so the old one stays.
  */
-fun Workout.changeValue(setId: String, type: ValueType, number: Int?): Workout = changeSet(setId) {
-    if (it.performed && type.isRequired && number == null) {
-        it
-    } else {
-        it.copy(values = it.values.map { values -> values.change(type, number) })
+fun Workout.changeValue(setId: String, column: ValueColumn, number: Int?): Workout =
+    changeSet(setId) { set ->
+        if (set.performed && column.type.isRequired && number == null) {
+            set
+        } else {
+            set.change(column) { it.change(column.type, number) }
+        }
     }
-}
 
 private fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) = copy(
     entries = entries.map { entry ->

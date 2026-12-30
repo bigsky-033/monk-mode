@@ -9,12 +9,12 @@ import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -204,7 +204,8 @@ class ShownWorkoutTest {
     }
 
     private fun ShownWorkout.typeReps(reps: Int) = change { workout ->
-        workout.changeValue(workout.entries.single().sets.last().id, ValueType.Reps, reps)
+        val set = workout.entries.single().sets.last()
+        workout.changeValue(set.id, legPress.columns.last(), reps)
     }
 
     private suspend fun refuse(write: String) = execute(

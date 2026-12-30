@@ -12,13 +12,13 @@ import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.reopen
@@ -68,7 +68,8 @@ class FinishViewModelTest {
     private val workout = Workout(monday).add(legPress).add(legCurl).let {
         val entry = it.entries.first()
         val set = entry.sets.single().id
-        it.changeValue(set, ValueType.Weight, 10_000).changeValue(set, ValueType.Reps, 8)
+        val (weight, reps) = legPress.columns
+        it.changeValue(set, weight, 10_000).changeValue(set, reps, 8)
             .switchUnit(entry.id).tick(set, legPress).addSet(entry.id)
     }
     private val tickedSet = workout.entries.first().sets.first().id
@@ -194,7 +195,7 @@ class FinishViewModelTest {
 
         viewModel.addSet(workout.entries.first().id)
         viewModel.switchUnit(workout.entries.first().id)
-        viewModel.changeValue(tickedSet, ValueType.Reps, "9")
+        viewModel.changeValue(tickedSet, legPress.columns.last(), "9")
         viewModel.untick(tickedSet)
 
         assertEquals(workout.finish(), saved())
@@ -350,7 +351,7 @@ class FinishViewModelTest {
     fun `Undo brings back what was on screen, also when that had not been saved`() =
         onScreen(workout) {
             refuse("INSERT")
-            viewModel.changeValue(tickedSet, ValueType.Reps, "12")
+            viewModel.changeValue(tickedSet, legPress.columns.last(), "12")
             assertEquals(workout, saved())
             saveAgain()
 
@@ -358,7 +359,7 @@ class FinishViewModelTest {
             assertNull(saved())
             viewModel.undo(offered())
 
-            assertEquals(workout.changeValue(tickedSet, ValueType.Reps, 12), saved())
+            assertEquals(workout.changeValue(tickedSet, legPress.columns.last(), 12), saved())
         }
 
     @Test

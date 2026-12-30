@@ -11,6 +11,8 @@ import kotlin.test.assertTrue
 
 class SwitchUnitTest {
     private val legPress = newExercise("leg press", ExerciseType.WeightAndReps, Lb)
+    private val weightColumn = legPress.columns.first()
+    private val repsColumn = legPress.columns.last()
 
     @Test
     fun `the column has the unit of the first Set without a tick, or else of the last one`() {
@@ -152,9 +154,9 @@ class SwitchUnitTest {
     fun `typing the reps keeps the original weight`() {
         val start = workoutOf(set(100.0, Lb))
 
-        val back = start.switched().changeValue("1", ValueType.Reps, 12).switched()
+        val back = start.switched().changeValue("1", repsColumn, 12).switched()
 
-        assertEquals(start.changeValue("1", ValueType.Reps, 12), back)
+        assertEquals(start.changeValue("1", repsColumn, 12), back)
     }
 
     @Test
@@ -200,7 +202,7 @@ class SwitchUnitTest {
     private fun Workout.switched() = switchUnit("entry")
 
     private fun Workout.typeWeight(setId: String, weight: Int?) =
-        changeValue(setId, ValueType.Weight, weight)
+        changeValue(setId, weightColumn, weight)
 
     private val Workout.columnUnit get() = entries.single().columnUnit
 

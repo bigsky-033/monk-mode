@@ -62,37 +62,40 @@ class ExerciseTypeValuesTest {
     @Test
     fun `a ticked Set keeps its required values, and an optional one can be emptied`() {
         ExerciseType.entries.forEach { type ->
-            val ticked = type.values
-                .fold(logged(type, PartValues())) { workout, value ->
-                    workout.changeValue("1", value, 700)
+            val columns = exercise(type).columns
+            val ticked = columns
+                .fold(logged(type, PartValues())) { workout, column ->
+                    workout.changeValue("1", column, 700)
                 }
                 .tick("1", exercise(type))
             assertTrue(ticked.set.performed)
 
-            type.values.forEach {
-                val emptied = ticked.changeValue("1", it, null).set.values.single()[it]
-                assertEquals(if (it.isRequired) 700 else null, emptied, "$it of $type")
-                assertEquals(800, ticked.changeValue("1", it, 800).set.values.single()[it])
+            columns.forEach {
+                val emptied = ticked.changeValue("1", it, null).set[it]
+                assertEquals(if (it.type.isRequired) 700 else null, emptied, "$it of $type")
+                assertEquals(800, ticked.changeValue("1", it, 800).set[it])
             }
         }
     }
 
     @Test
     fun `each value has its own place, and an empty one is not 0`() {
-        val typed = mapOf(ValueType.Speed to "8.5", ValueType.Minutes to "12")
-        val workout = typed.entries.fold(logged(Cardio, PartValues())) { workout, (type, text) ->
-            workout.changeValue("1", type, type.parse(text))
+        val (speed, minutes, incline) = exercise(Cardio).columns
+        val typed = mapOf(speed to "8.5", minutes to "12")
+        val workout = typed.entries.fold(logged(Cardio, PartValues())) { workout, (column, text) ->
+            workout.changeValue("1", column, column.type.parse(text))
         }
         assertEquals(PartValues(seconds = 720, speed = 850), workout.set.values.single())
 
-        val flat = workout.changeValue("1", ValueType.Incline, ValueType.Incline.parse("0"))
+        val flat = workout.changeValue("1", incline, incline.type.parse("0"))
         assertEquals(
             PartValues(seconds = 720, speed = 850, incline = 0),
             flat.set.values.single()
         )
+        val seconds = exercise(Time).columns.single()
         assertEquals(
             PartValues(seconds = 45),
-            logged(Time, PartValues()).changeValue("1", ValueType.Seconds, 45).set.values.single()
+            logged(Time, PartValues()).changeValue("1", seconds, 45).set.values.single()
         )
     }
 

@@ -57,12 +57,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
-import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
@@ -189,20 +191,19 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                     Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
                 )
             }
-            // The Parts of a Superset come with #14
-            val type = state.exercise.parts.single().type
-            if (type.values.isNotEmpty()) {
-                ColumnNames(type, state.entry) {
+            val columns = state.exercise.columns
+            if (columns.isNotEmpty()) {
+                ColumnNames(columns, state.entry) {
                     // First, because a number with the focus stays as it is
                     focus.clearFocus()
                     viewModel.switchUnit(state.entry.id)
                 }
             }
             state.entry.sets.forEachIndexed { index, set ->
-                key(set.id) { SetRow(index + 1, set, type, state, viewModel) }
+                key(set.id) { SetRow(index + 1, set, columns, state, viewModel) }
             }
             // An Exercise that is just done is done once
-            if (type.values.isNotEmpty()) {
+            if (columns.isNotEmpty()) {
                 TextButton(
                     onClick = {
                         focus.clearFocus()
@@ -218,12 +219,12 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ColumnNames(type: ExerciseType, entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
+private fun ColumnNames(columns: List<ValueColumn>, entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
     SetColumns {
         ColumnName(R.string.logging_set, Modifier.width(SetNumberWidth))
-        type.values.forEach {
+        columns.forEach {
             val modifier = Modifier.weight(1f)
-            when (it) {
+            when (it.type) {
                 ValueType.Weight -> UnitButton(entry, onSwitchUnit, modifier)
 
                 ValueType.Reps -> ColumnName(R.string.logging_reps, modifier)
@@ -335,30 +336,31 @@ private fun SetColumns(modifier: Modifier = Modifier, content: @Composable RowSc
 private fun SetRow(
     number: Int,
     set: WorkoutSet,
-    type: ExerciseType,
+    columns: List<ValueColumn>,
     state: EntryState,
     viewModel: CalendarViewModel
 ) {
-    val inputs = type.values.associateWith {
+    val inputs = columns.associateWith {
         key(it) {
             rememberTextInput(
-                savedText = set.values.single()[it]?.let(it::textOf).orEmpty(),
-                accepts = it::accepts,
+                savedText = set[it]?.let(it.type::textOf).orEmpty(),
+                accepts = it.type::accepts,
                 onChange = { text -> viewModel.changeValue(set.id, it, text) }
             )
         }
     }
-    val requiredFocus = remember { FocusRequester() }
+    val focusRequesters = remember(columns) { columns.associateWith { FocusRequester() } }
     val focus = LocalFocusManager.current
 
     // Asks the fields, because a ticked Set keeps its number when the user empties one
-    fun missingOnScreen() = inputs.filter { (type, input) ->
-        type.isRequired && type.parse(input.text.text.toString()) == null
-    }.keys
+    fun missingOnScreen() = columns.filter {
+        val text = inputs.getValue(it).text.text.toString()
+        it.type.isRequired && it.type.parse(text) == null
+    }
 
     val row = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
-    DisposableEffect(set.id, type) {
+    DisposableEffect(set.id, columns) {
         viewModel.showFields(set.id) {
             // The user can have scrolled away from the empty field
             missingOnScreen().isNotEmpty().also { if (it) scope.launch { row.bringIntoView() } }
@@ -369,10 +371,10 @@ private fun SetRow(
     // Closes the keyboard after it, so that the next number is not typed into a Set that is done
     fun tick() {
         val isTicked = viewModel.tick(set.id, state.exercise)
-        if (isTicked && missingOnScreen().isEmpty()) {
-            focus.clearFocus()
-        } else {
-            requiredFocus.requestFocus()
+        val missing = missingOnScreen().firstOrNull()
+        when {
+            missing != null -> focusRequesters.getValue(missing).requestFocus()
+            isTicked -> focus.clearFocus()
         }
     }
 
@@ -390,23 +392,21 @@ private fun SetRow(
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
-        type.values.forEach {
+        columns.forEach {
             key(it) {
                 ValueInput(
-                    type = it,
+                    column = it,
                     text = inputs.getValue(it),
                     number = number,
                     set = set,
                     columnUnit = state.entry.columnUnit,
                     modifier = Modifier.weight(1f)
-                        .then(
-                            if (it.isRequired) Modifier.focusRequester(requiredFocus) else Modifier
-                        ),
-                    onDone = if (it == type.values.last()) ::tick else null
+                        .focusRequester(focusRequesters.getValue(it)),
+                    onDone = if (it == columns.last()) ::tick else null
                 )
             }
         }
-        if (type.values.isEmpty()) Spacer(Modifier.weight(1f))
+        if (columns.isEmpty()) Spacer(Modifier.weight(1f))
         Tick(
             isTicked = set.performed,
             label = stringResource(R.string.logging_tick_of_set, number),
@@ -417,7 +417,7 @@ private fun SetRow(
 
 @Composable
 private fun ValueInput(
-    type: ValueType,
+    column: ValueColumn,
     text: TextInputState,
     number: Int,
     set: WorkoutSet,
@@ -425,6 +425,7 @@ private fun ValueInput(
     modifier: Modifier,
     onDone: (() -> Unit)?
 ) {
+    val type = column.type
     val values = set.values.single()
     val label = when (type) {
         ValueType.Weight -> R.string.logging_weight_of_set
