@@ -144,6 +144,11 @@
     <string name="exercise_delete_question">“%1$s” 운동을 삭제할까요?</string>
     <string name="exercise_delete_warning">삭제한 운동은 되돌릴 수 없습니다.</string>
 
+    <string name="merge_question">“%1$s” 운동을 “%2$s” 운동에 합칠까요?</string>
+    <string name="merge_question_text">“%1$s” 운동의 모든 기록과 이름, 별칭, 태그, 고정 메모가 “%2$s” 운동으로 옮겨지며, 되돌릴 수 없습니다.</string>
+    <string name="merge_parts">동작은 순서대로 이어집니다.</string>
+    <string name="merge_confirm">합치기</string>
+
     <string name="settings_language">언어</string>
     <string name="settings_theme">테마</string>
     <string name="settings_same_as_phone">휴대폰 설정</string>

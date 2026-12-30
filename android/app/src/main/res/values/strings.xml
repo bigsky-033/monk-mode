@@ -159,6 +159,13 @@
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <string name="exercise_delete_warning">You cannot undo this.</string>
 
+    <string name="merge_question">Merge “%1$s” into “%2$s”?</string>
+    <string name="merge_question_text">All sets, names, tags and the fixed note of “%1$s” move to “%2$s”, and you cannot undo this.</string>
+    <!-- Then a line for each part, such as “Preacher → Preacher curl” -->
+    <string name="merge_parts">The parts stay in their order:</string>
+    <string name="merge_part" translatable="false">%1$s → %2$s</string>
+    <string name="merge_confirm">Merge</string>
+
     <string name="settings_language">Language</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_same_as_phone">Same as phone</string>

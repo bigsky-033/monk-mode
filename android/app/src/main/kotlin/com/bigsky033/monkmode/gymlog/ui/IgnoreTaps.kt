@@ -41,3 +41,15 @@ fun hasJustChanged(content: Any?): Boolean {
     }
     return settled != content
 }
+
+/** Whether this has come on screen only a moment ago. The second tap of a double tap can land on it. */
+@Composable
+fun hasJustOpened(): Boolean {
+    var isNew by remember { mutableStateOf(true) }
+    val doubleTap = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    LaunchedEffect(Unit) {
+        delay(doubleTap)
+        isNew = false
+    }
+    return isNew
+}
