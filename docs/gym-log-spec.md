@@ -85,6 +85,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup. An Exercise that is just done shows them, too.
 - The note of an entry without ticked Sets goes away together with the entry. Undo brings both back.
 - A note alone is not training done. With nothing ticked, Finish says so, and the Workout stays in progress with its notes.
+- **Forgotten Workouts:** one with nothing ticked, but with a typed note about a Set, an entry or the day, is not deleted. It stays in progress without any change, and the message does not mention it.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
 ## Rest timer
