@@ -1,8 +1,11 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -10,8 +13,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
@@ -146,5 +151,68 @@ class WriteQueueTest {
 
         assertNull(writes.failure.value)
         assertEquals(Result.success("saved"), writes.run { "saved" })
+    }
+
+    @Test
+    fun `after another log has taken its place, nothing is written to it any more`() = runTest {
+        val mayEnd = CompletableDeferred<Unit>()
+        val log = writes.currentLog
+        val replacing = launch(start = CoroutineStart.UNDISPATCHED) {
+            writes.replaceLog { mayEnd.await() }
+        }
+        val written = async(start = CoroutineStart.UNDISPATCHED) { writes.run(log) { "saved" } }
+        mayEnd.complete(Unit)
+        replacing.join()
+
+        assertTrue(written.await().isFailure)
+        // The change is not lost. There is nothing left that it could belong to.
+        assertNull(writes.failure.value)
+        assertEquals(Result.success("saved"), writes.run(writes.currentLog) { "saved" })
+        assertEquals(Result.success("saved"), writes.run { "saved" })
+    }
+
+    @Test
+    fun `replacing the log forgets what was not saved`() = runTest {
+        val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
+        writes.unsavedWorkouts.update { it.copy(onScreen = workout, forUndo = listOf(workout)) }
+
+        writes.replaceLog { }
+
+        val unsaved = writes.unsavedWorkouts.value
+        assertEquals(null to emptyList(), unsaved.onScreen to unsaved.forUndo)
+    }
+
+    @Test
+    fun `when replacing the log fails, everything stays`() = runTest {
+        val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
+        writes.unsavedWorkouts.update { it.copy(onScreen = workout) }
+        val log = writes.currentLog
+
+        assertFailsWith<IllegalStateException> { writes.replaceLog { error("The disk is full") } }
+
+        assertEquals(workout, writes.unsavedWorkouts.value.onScreen)
+        assertEquals(Result.success("saved"), writes.run(log) { "saved" })
+        // Whoever replaces it tells the user
+        assertNull(writes.failure.value)
+    }
+
+    @Test
+    fun `replacing the log goes on when the screen is left`() = runTest {
+        val mayEnd = CompletableDeferred<Unit>()
+        var isReplaced = false
+        val screen = launch(start = CoroutineStart.UNDISPATCHED) {
+            writes.replaceLog {
+                mayEnd.await()
+                isReplaced = true
+            }
+        }
+        val log = writes.currentLog
+
+        screen.cancel()
+        mayEnd.complete(Unit)
+        screen.join()
+
+        assertTrue(isReplaced)
+        assertNotEquals(log, writes.currentLog)
     }
 }

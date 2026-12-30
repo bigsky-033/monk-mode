@@ -14,12 +14,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-/** The Exercises the user has created. */
+/** The Exercises the user has created. As with a [WorkoutStore], a screen needs a new one after an import. */
 class CatalogStore @Inject constructor(
     private val database: GymLogDatabase,
     private val writes: WriteQueue
 ) {
     private val dao = database.exercises()
+    private val log = writes.currentLog
 
     /** Also the hidden ones, in no particular order. */
     fun observeAll(): Flow<List<Exercise>> = dao.observeAll().map { all ->
@@ -35,7 +36,7 @@ class CatalogStore @Inject constructor(
     private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsavedWorkouts.value.use(id)
 
     /** Adds a new [exercise], unless one of its names is taken. */
-    suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {
+    suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run(log) {
         database.withWriteTransaction {
             unlessNameTaken(exercise) { dao.insert(exercise) }
         }
@@ -48,21 +49,22 @@ class CatalogStore @Inject constructor(
      * Once a Workout uses the Exercise, its Parts and its Shared Weight are fixed. Only the Default Units can change, and
      * the type of an only Part as [ExerciseType.canBecome] allows.
      */
-    suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> = writes.run {
-        database.withWriteTransaction {
-            val before = get(id)
-            val after = change(before).also { require(it.id == id) }
-            if (after == before) return@withWriteTransaction SaveResult.Saved
-            if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
-            unlessNameTaken(after) {
-                update(after)
-                database.workouts().addMissingUnits(exerciseId = id)
+    suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> =
+        writes.run(log) {
+            database.withWriteTransaction {
+                val before = get(id)
+                val after = change(before).also { require(it.id == id) }
+                if (after == before) return@withWriteTransaction SaveResult.Saved
+                if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
+                unlessNameTaken(after) {
+                    update(after)
+                    database.workouts().addMissingUnits(exerciseId = id)
+                }
             }
         }
-    }
 
     /** Deletes the Exercise with this [id], unless a Workout uses it. Returns whether it is gone. */
-    suspend fun delete(id: String): Result<Boolean> = writes.run {
+    suspend fun delete(id: String): Result<Boolean> = writes.run(log) {
         database.withWriteTransaction {
             val isUsed = isUsed(id)
             if (!isUsed) dao.delete(id)
@@ -80,7 +82,7 @@ class CatalogStore @Inject constructor(
         from: String,
         into: String,
         change: (Exercise) -> Exercise = { it }
-    ): Result<MergeResult> = writes.run {
+    ): Result<MergeResult> = writes.run(log) {
         require(from != into) { "It cannot be merged into itself" }
         database.withWriteTransaction {
             val removed = change(get(from))

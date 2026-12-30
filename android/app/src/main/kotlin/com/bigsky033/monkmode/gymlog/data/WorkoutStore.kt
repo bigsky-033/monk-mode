@@ -19,13 +19,18 @@ import kotlinx.coroutines.flow.update
 /** A Workout that has not changed for this long is not going on any more. */
 private val ForgottenAfter = Duration.ofHours(4)
 
-/** What was trained. A date has at most one Workout. */
+/**
+ * What was trained. A date has at most one Workout.
+ *
+ * Each screen has a store of its own. After an import, it changes nothing any more, and the screen needs a new one.
+ */
 class WorkoutStore @Inject constructor(
     private val database: GymLogDatabase,
     private val writes: WriteQueue,
     private val clock: Clock
 ) {
     private val dao = database.workouts()
+    private val log = writes.currentLog
 
     /** The Workout of [date], and again after each change. Null while there is none. */
     fun observe(date: LocalDate): Flow<Workout?> =
@@ -72,7 +77,7 @@ class WorkoutStore @Inject constructor(
      * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
-        writes.run {
+        writes.run(log) {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
                 val after = change(before)?.withExercisesOf(before, database.exercises())
@@ -87,7 +92,7 @@ class WorkoutStore @Inject constructor(
      *
      * It changes all of them or none. The same is true for [bringBack].
      */
-    suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> = writes.run {
+    suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> = writes.run(log) {
         database.withWriteTransaction {
             // A change in the future comes from a clock that was wrong. So nobody knows how old it is, and it stays.
             val lastChange = clock.instant() - ForgottenAfter
@@ -103,7 +108,7 @@ class WorkoutStore @Inject constructor(
      * Takes [finishForgotten] back, with the Workouts that it has returned. One that was changed since then stays, so
      * that nothing newer is lost.
      */
-    suspend fun bringBack(forgotten: List<Workout>): Result<Unit> = writes.run {
+    suspend fun bringBack(forgotten: List<Workout>): Result<Unit> = writes.run(log) {
         database.withWriteTransaction {
             forgotten.forEach {
                 val now = dao.find(it.date.toString())?.toWorkout()
@@ -123,7 +128,7 @@ class WorkoutStore @Inject constructor(
      * be saved.
      */
     fun setUnsaved(workout: Workout?) {
-        writes.unsavedWorkouts.update { it.copy(onScreen = workout) }
+        updateUnsaved { it.copy(onScreen = workout) }
     }
 
     /**
@@ -131,8 +136,11 @@ class WorkoutStore @Inject constructor(
      * Undo is not offered any more. Then Undo can always save what it brings back.
      */
     fun setForUndo(workouts: List<Workout>) {
-        writes.unsavedWorkouts.update { it.copy(forUndo = workouts) }
+        updateUnsaved { it.copy(forUndo = workouts) }
     }
+
+    private fun updateUnsaved(change: (UnsavedWorkouts) -> UnsavedWorkouts) =
+        writes.unsavedWorkouts.update { if (it.log == log) change(it) else it }
 
     private suspend fun insert(workout: Workout) {
         dao.insert(workout, changedAt = clock.millis())

@@ -7,6 +7,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Runs all writes of the app one after the other, in the order they were asked for. So an older value is never saved
@@ -43,15 +45,43 @@ class WriteQueue @Inject constructor() {
      * failed write. The user learns of it through [failure], also when nobody waits for the result.
      *
      * Called inside another [write], it throws, and so that one fails.
+     *
+     * [log] is the gym log that the write belongs to, if it is about one. When that log was replaced meanwhile, nothing is
+     * written, and the user does not hear about it. The change was for something that is not there any more.
      */
-    suspend fun <T> run(write: suspend () -> T): Result<T> {
+    suspend fun <T> run(log: LogId? = null, write: suspend () -> T): Result<T> {
         checkNotInsideWrite()
         return scope
             // Undispatched, so that it takes its place in the queue before the caller goes on
             .async(InsideWrite, CoroutineStart.UNDISPATCHED) {
-                turn.withLock { runCatching { write() } }.onFailure { mutableFailure.value = it }
+                turn.withLock {
+                    if (log != null && log != currentLog) {
+                        Result.failure(IllegalStateException("The gym log was replaced"))
+                    } else {
+                        runCatching { write() }.onFailure { mutableFailure.value = it }
+                    }
+                }
             }
             .await()
+    }
+
+    /** The gym log that is there now. It is another one after [replaceLog]. */
+    internal val currentLog: LogId get() = unsavedWorkouts.value.log
+
+    /**
+     * Runs [replace], which puts another gym log in the place of this one. It waits for its turn, like a write. From then
+     * on, nothing that belongs to the old one can be written, and nothing of it waits to be saved.
+     *
+     * If [replace] throws, this throws the same, and everything stays as it is. The caller tells the user.
+     */
+    internal suspend fun <T> replaceLog(replace: suspend () -> T): T {
+        checkNotInsideWrite()
+        return turn.withLock {
+            // Nobody can cancel it halfway
+            withContext(NonCancellable + InsideWrite) {
+                replace().also { unsavedWorkouts.value = UnsavedWorkouts(LogId()) }
+            }
+        }
     }
 
     /**
@@ -75,6 +105,8 @@ class WriteQueue @Inject constructor() {
  * know that.
  */
 internal data class UnsavedWorkouts(
+    /** The gym log that they belong to. */
+    val log: LogId = LogId(),
     /** The Workout on screen. After a failed write, it can take a while until it is saved. */
     val onScreen: Workout? = null,
     /** What Undo would bring back, as long as it is offered. */
@@ -84,6 +116,9 @@ internal data class UnsavedWorkouts(
         workout.entries.any { it.exerciseId == exerciseId }
     }
 }
+
+/** Stands for the whole gym log from one import to the next. Two of them are never equal. */
+class LogId internal constructor()
 
 /** Marks the coroutines that belong to a write. */
 private object InsideWrite : CoroutineContext.Element, CoroutineContext.Key<InsideWrite> {
