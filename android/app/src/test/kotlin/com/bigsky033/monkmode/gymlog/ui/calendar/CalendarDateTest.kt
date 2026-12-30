@@ -147,6 +147,46 @@ class CalendarDateTest {
     @Test
     @Config(qualifiers = "en")
     fun `shows the new day also when the user comes back before the screen has stopped`() {
+        val screen = showWithLifecycle()
+        waitFor("Monday, January 4")
+        clock.time = clock.time.plusHours(8)
+
+        app.runOnUiThread {
+            screen.currentState = Lifecycle.State.STARTED
+            screen.currentState = Lifecycle.State.RESUMED
+        }
+
+        waitFor("Tuesday, January 5")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `shows the new day also after back gestures that the user has let go`() {
+        val screen = showWithLifecycle()
+        waitFor("Monday, January 4")
+        viewModel.startEmpty()
+        waitFor("Finish")
+        // Another screen is above this one, and each gesture shows this one below for a moment
+        repeat(2) {
+            app.runOnUiThread {
+                screen.currentState = Lifecycle.State.CREATED
+                screen.currentState = Lifecycle.State.STARTED
+                screen.currentState = Lifecycle.State.CREATED
+            }
+            app.waitForIdle()
+        }
+        clock.time = clock.time.plusHours(8)
+
+        // The next gesture leads back. The date is there before it ends, so no Set can land in the old Workout.
+        app.runOnUiThread { screen.currentState = Lifecycle.State.STARTED }
+        waitFor("Tuesday, January 5")
+        app.runOnUiThread { screen.currentState = Lifecycle.State.RESUMED }
+        app.waitForIdle()
+        app.onNodeWithText("Finish").assertDoesNotExist()
+    }
+
+    /** Shows the Calendar with a lifecycle that only the test changes. */
+    private fun showWithLifecycle(): LifecycleRegistry {
         val owner = object : LifecycleOwner {
             override val lifecycle = LifecycleRegistry(this)
         }
@@ -158,15 +198,7 @@ class CalendarDateTest {
                 }
             }
         }
-        waitFor("Monday, January 4")
-        clock.time = clock.time.plusHours(8)
-
-        app.runOnUiThread {
-            owner.lifecycle.currentState = Lifecycle.State.STARTED
-            owner.lifecycle.currentState = Lifecycle.State.RESUMED
-        }
-
-        waitFor("Tuesday, January 5")
+        return owner.lifecycle
     }
 
     @Test

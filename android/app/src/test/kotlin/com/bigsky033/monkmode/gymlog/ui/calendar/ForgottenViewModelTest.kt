@@ -107,6 +107,25 @@ class ForgottenViewModelTest {
     }
 
     @Test
+    fun `it stays as it is while the user only looks at today during a back gesture`() =
+        test(ticked(monday)) {
+            clock.time = monday.atTime(18, 0)
+            open()
+            viewModel.leave()
+            clock.time = tuesday.atTime(10, 0)
+
+            viewModel.comeInSight()
+            state<CalendarState.NoWorkout>(tuesday)
+            viewModel.goOutOfSight()
+
+            // Nobody would have seen the message
+            assertNull(viewModel.message.value)
+            assertEquals(ticked(monday), saved(monday))
+            open()
+            assertEquals(R.string.forgotten_finished, offered().text)
+        }
+
+    @Test
     fun `a Workout that goes on past midnight is on screen, and nothing is said`() =
         test(ticked(monday)) {
             clock.time = monday.atTime(21, 0)

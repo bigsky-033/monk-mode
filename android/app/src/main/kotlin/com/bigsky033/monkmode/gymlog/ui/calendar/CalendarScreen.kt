@@ -47,8 +47,8 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
-        viewModel.comeToFront()
-        onStopOrDispose { }
+        viewModel.comeInSight()
+        onStopOrDispose { viewModel.goOutOfSight() }
     }
     // Another tab takes over at once, but this screen only stops when it is out of sight. In between, the phone can be
     // turned, or the user can come back.

@@ -228,17 +228,19 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
+    private var isInSight = false
     private var isInFront = false
 
     /**
-     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A date that
-     * the user has chosen stays for a short time. Then it finishes the Workouts that the user has forgotten.
+     * Chooses the date, as soon as the user can see the screen. Never later, so it does not change under their hands. A
+     * date that the user has chosen stays for a short time.
      *
-     * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
+     * A back gesture on another screen shows this one below. When the user lets go of it, only [goOutOfSight] follows.
+     * Otherwise [comeToFront] does.
      */
-    fun comeToFront() = viewModelScope.launch {
-        if (isInFront) return@launch
-        isInFront = true
+    fun comeInSight() {
+        if (isInSight) return
+        isInSight = true
         val isBackSoon = isBackSoon()
         move(newView = if (isBackSoon) latestView else CalendarView()) {
             // First, because a Workout that is saved only now goes on
@@ -246,6 +248,21 @@ class CalendarViewModel @Inject constructor(
             val chosen = chosenDate.value?.takeIf { isBackSoon }
             if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
         }
+    }
+
+    /**
+     * The user is here, and not only looking during a back gesture. Finishes the Workouts that they have forgotten.
+     *
+     * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
+     */
+    fun comeToFront(): Job {
+        comeInSight()
+        val wasAway = !isInFront
+        isInFront = true
+        return viewModelScope.launch { if (wasAway) finishForgotten() }
+    }
+
+    private suspend fun finishForgotten() {
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
         workouts.finishForgotten(onScreen = shown?.date).onSuccess {
@@ -360,10 +377,16 @@ class CalendarViewModel @Inject constructor(
      * Undo ends here. As long as it is offered, the Exercises that it brings back count as used on every screen.
      */
     fun leave() {
+        isInSight = false
         isInFront = false
         leftAt.value = clock.millis()
         say(null)
         saveAgain()
+    }
+
+    /** Nobody can see the screen any more. If it is still in front, the phone was only turned. */
+    fun goOutOfSight() {
+        if (!isInFront) isInSight = false
     }
 
     /** What is still not saved is lost now, and so is Undo. They must not hold on to their Exercises any more. */
