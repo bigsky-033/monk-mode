@@ -235,7 +235,7 @@ class CalendarViewModel @Inject constructor(
 
     /**
      * Starts a Workout on the date that the user has chosen, or else today, and then lets the user choose the first
-     * Exercise. Midnight can have passed since the app has chosen the date.
+     * Exercise. Midnight can have passed since the app has chosen the date. Nothing starts on a date in the future.
      */
     fun startEmpty() {
         if (starting?.isActive == true) return
@@ -245,7 +245,9 @@ class CalendarViewModel @Inject constructor(
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
             if (shown.value?.save() == false) return@move
-            val date = chosenDate.value ?: LocalDate.now(clock)
+            val today = LocalDate.now(clock)
+            val date = chosenDate.value ?: today
+            if (date > today) return@move
             workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
                 choose(date)
                 // The screen may not have known of a finished one. It is only shown then.

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 
 @Composable
 private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
+    val today by viewModel.today.collectAsStateWithLifecycle()
     // Such as after Finish: the second tap of a double tap would land on something else
     val isNew = hasJustChanged(state::class)
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -73,11 +75,19 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
         when (state) {
             is CalendarState.NoWorkout -> {
                 ScreenTitle(dateText(state.date))
-                MainButton(
-                    text = stringResource(R.string.calendar_start_empty),
-                    onClick = viewModel::startEmpty,
-                    modifier = Modifier.padding(16.dp)
-                )
+                if (state.date > today) {
+                    Text(
+                        text = stringResource(R.string.calendar_future),
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    MainButton(
+                        text = stringResource(R.string.calendar_start_empty),
+                        onClick = viewModel::startEmpty,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
 
             is CalendarState.Logging -> {

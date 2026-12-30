@@ -77,6 +77,23 @@ class ChosenDateTest {
     }
 
     @Test
+    fun `nothing starts on a future date, until that day has come`() = onScreen {
+        goTo(tuesday)
+        state<CalendarState.NoWorkout>(tuesday)
+
+        viewModel.startEmpty()
+        runCurrent()
+        writes.run { }
+        assertNull(workouts.observe(tuesday).first())
+        assertNull(workouts.observe(monday).first())
+
+        clock.time = tuesday.atTime(0, 0)
+        viewModel.startEmpty()
+        state<CalendarState.Logging>(tuesday)
+        assertEquals(Workout(tuesday), workouts.observe(tuesday).first())
+    }
+
+    @Test
     fun `a chosen date stays when the user is back within 5 minutes`() = onScreen {
         goTo(sunday)
 

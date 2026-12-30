@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -133,6 +134,28 @@ class CalendarDateTest {
 
         waitFor("Tuesday, January 5")
         app.onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `a future date only says in English that nothing can be logged`() =
+        assertNothingToStart("Tuesday, January 5", "You can’t log a future date.")
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `a future date only says in Korean that nothing can be logged`() =
+        assertNothingToStart("1월 5일 화요일", "미래 날짜에는 기록할 수 없습니다.")
+
+    private fun assertNothingToStart(date: String, text: String) {
+        show()
+        val start = hasText(app.activity.getString(R.string.calendar_start_empty))
+        app.waitUntilExactlyOneExists(start, WAIT_LIMIT)
+
+        app.runOnUiThread { viewModel.goTo(LocalDate.of(2027, 1, 5)) }
+
+        waitFor(date)
+        waitFor(text)
+        app.onNode(start).assertDoesNotExist()
     }
 
     private val viewModel by lazy {
