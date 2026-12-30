@@ -60,6 +60,7 @@ import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.fitsOneRow
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
@@ -188,14 +189,22 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
             }
             val columns = state.exercise.columns
             if (columns.isNotEmpty()) {
-                ColumnNames(columns, state) {
+                ColumnNames(state) {
                     // First, because a number with the focus stays as it is
                     focus.clearFocus()
                     viewModel.switchUnit(state.entry.id, it)
                 }
             }
             state.entry.sets.forEachIndexed { index, set ->
-                key(set.id) { SetRow(index + 1, set, columns, state, viewModel) }
+                key(set.id) {
+                    // Without it, the lines of the Sets would run into each other
+                    if (!state.exercise.fitsOneRow) {
+                        HorizontalDivider(
+                            Modifier.padding(vertical = 3.dp)
+                        )
+                    }
+                    SetRow(index + 1, set, columns, state, viewModel)
+                }
             }
             // An Exercise that is just done is done once
             if (columns.isNotEmpty()) {
@@ -214,20 +223,19 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ColumnNames(
-    columns: List<ValueColumn>,
-    state: EntryState,
-    onSwitchUnit: (ValueColumn) -> Unit
-) {
-    SetLayout(
-        columns = columns,
-        number = { ColumnName(stringResource(R.string.logging_set)) }
-    ) { column, modifier ->
+private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) {
+    SetLayout(state.exercise, number = {
+        ColumnName(stringResource(R.string.logging_set))
+    }) { column, modifier ->
         val partName = state.exercise.partNameOf(column)
         val spokenName = ofPart(partName, stringResource(column.type.spokenColumnName))
         when {
             column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
-            partName != null -> PartName(partName, modifier, spokenName)
+
+            // In a line, the name of the Part is there already
+            partName != null && state.exercise.fitsOneRow ->
+                PartName(partName, modifier, spokenName)
+
             else -> ColumnName(stringResource(column.type.columnName), modifier, spokenName)
         }
     }
@@ -286,8 +294,10 @@ private fun UnitButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Without it, this could be the weight of all Parts
-        if (partName != null) PartName(partName, Modifier.clearAndSetSemantics { })
+        // Alone in a row, it could be the weight of all Parts
+        if (partName != null && state.exercise.fitsOneRow) {
+            PartName(partName, Modifier.clearAndSetSemantics { })
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = unit.symbol,
@@ -377,7 +387,7 @@ private fun SetRow(
     }
 
     SetLayout(
-        columns = columns,
+        exercise = state.exercise,
         modifier = Modifier.bringIntoViewRequester(row).padding(vertical = 3.dp),
         number = {
             Text(

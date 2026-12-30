@@ -16,12 +16,17 @@ import com.bigsky033.monkmode.R
  * only at their end. A screen reader says the [spokenName] instead.
  */
 @Composable
-fun PartName(name: String, modifier: Modifier = Modifier, spokenName: String = name) {
+fun PartName(
+    name: String,
+    modifier: Modifier = Modifier,
+    spokenName: String = name,
+    textAlign: TextAlign = TextAlign.Center
+) {
     Text(
         text = name,
         modifier = modifier.semantics { contentDescription = spokenName },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+        textAlign = textAlign,
         style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto)
     )
 }

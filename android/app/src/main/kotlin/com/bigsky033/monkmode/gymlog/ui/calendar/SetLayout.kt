@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -9,18 +10,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.fitsOneRow
 
 internal val TickSize = 48.dp
+private val Gap = Arrangement.spacedBy(6.dp)
 
 /**
- * Places the [number] of a Set, a field for each of its [columns], and its [tick]. The names above the fields use it
- * too, so that each one is above its own field.
+ * Places the [number] of a Set, a field for each column of the [exercise], and the [tick]. The names above the fields
+ * use it too, so that each one is above its own field.
  */
 @Composable
 fun SetLayout(
-    columns: List<ValueColumn>,
+    exercise: Exercise,
     modifier: Modifier = Modifier,
     number: @Composable () -> Unit,
     tick: @Composable () -> Unit = {},
@@ -28,12 +37,59 @@ fun SetLayout(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Gap,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(40.dp), Alignment.Center) { number() }
-        columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
-        if (columns.isEmpty()) Spacer(Modifier.weight(1f))
+        if (exercise.fitsOneRow) {
+            val columns = exercise.columns
+            columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
+            if (columns.isEmpty()) Spacer(Modifier.weight(1f))
+        } else {
+            Lines(exercise, Modifier.weight(1f), field)
+        }
         Box(Modifier.width(TickSize)) { tick() }
+    }
+}
+
+/** The lines of a Superset. A Shared Weight has the first one, and then each Part. */
+@Composable
+private fun Lines(
+    exercise: Exercise,
+    modifier: Modifier,
+    field: @Composable (ValueColumn, Modifier) -> Unit
+) {
+    val (shared, own) = exercise.columns.partition { it.parts.size > 1 }
+    Column(modifier, verticalArrangement = Gap) {
+        if (shared.isNotEmpty()) {
+            Line(stringResource(R.string.logging_shared_weight), shared, field)
+        }
+        exercise.parts.forEachIndexed { index, part ->
+            Line(part.name, own.filter { index in it.parts }, field)
+        }
+    }
+}
+
+/** Each line has room for three fields. If there are less, the [name] is in front of them. */
+@Composable
+private fun Line(
+    name: String,
+    columns: List<ValueColumn>,
+    field: @Composable (ValueColumn, Modifier) -> Unit
+) {
+    val roomForName = 3 - columns.size
+    // Next to the fields, a large text would break in the middle of its words
+    val isNameAbove = roomForName == 0 || LocalDensity.current.fontScale > 1.3f
+    Column {
+        if (isNameAbove) PartName(name, textAlign = TextAlign.Start)
+        Row(horizontalArrangement = Gap, verticalAlignment = Alignment.CenterVertically) {
+            if (!isNameAbove) {
+                PartName(name, Modifier.weight(roomForName.toFloat()), textAlign = TextAlign.Start)
+                // Only for its gap, so that the fields of all lines have the same width
+                repeat(roomForName - 1) { Spacer(Modifier) }
+            }
+            columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
+            if (isNameAbove) repeat(roomForName) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }

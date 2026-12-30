@@ -46,6 +46,7 @@
     <string name="logging_tick_of_set">%1$d세트 완료</string>
     <string name="logging_progress">%2$d세트 중 %1$d세트 완료</string>
     <string name="logging_weight_unit">무게 단위</string>
+    <string name="logging_shared_weight">공통 무게</string>
     <string name="logging_switch_to_kg">킬로그램으로 변경</string>
     <string name="logging_switch_to_lb">파운드로 변경</string>
     <string name="unit_kg">킬로그램</string>

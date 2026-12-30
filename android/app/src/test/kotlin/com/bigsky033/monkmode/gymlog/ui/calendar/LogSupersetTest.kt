@@ -3,14 +3,18 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.R
@@ -30,6 +35,8 @@ import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Cardio
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Done
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Time
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
@@ -46,12 +53,15 @@ import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Shows a Workout that has only a Superset, and compares what is typed with what is saved for each Part. */
 @OptIn(ExperimentalTestApi::class)
@@ -127,17 +137,13 @@ class LogSupersetTest {
     fun `a weight that is not shared says its Part, and stays with it`() {
         val parts = listOf(partOf(Reps, Kg, "Air squat"), partOf(WeightAndReps, Lb, "Pullover"))
         show(newSuperset("Air squat + Pullover", parts))
-        val weight = "Pullover, " + text(R.string.logging_weight_of_set, 1)
-        assertEquals(
-            listOf(reps("Air squat"), weight, reps("Pullover")),
-            shownFields().map { it.label }
-        )
+        val labels = listOf(reps("Air squat"), weight("Pullover"), reps("Pullover"))
+        assertEquals(labels, shownFields().map { it.label })
         assertNames("Air squat", "lb", "Pullover")
-        val weightUnit = hasContentDescription("Pullover, " + text(R.string.logging_weight_unit))
-        app.onNode(weightUnit).assertHeightIsAtLeast(48.dp)
+        app.onNode(unitOf("Pullover")).assertHeightIsAtLeast(48.dp)
 
         field(reps("Air squat")).performTextInput("25")
-        field(weight).performTextInput("75")
+        field(weight("Pullover")).performTextInput("75")
         field(reps("Pullover")).performTextInput("12")
 
         val values = listOf(PartValues(reps = 25), PartValues(7_500, Lb, reps = 12))
@@ -186,6 +192,145 @@ class LogSupersetTest {
         assertEquals(listOf("9", "11", "12", "20", "11", "12"), shownFields().map { it.number })
     }
 
+    private val squats = newSuperset(
+        "Leg extension + Back squat",
+        listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
+    )
+
+    @Test
+    fun `a Part in lb and one in kg have a line and a unit of their own`() {
+        show(squats)
+        val labels = listOf("Leg extension", "Back squat").flatMap { listOf(weight(it), reps(it)) }
+        assertEquals(labels, shownFields().map { it.label })
+        assertEquals(listOf(0, 0, 1, 1), lineOfEachField())
+        assertNameInFrontOf(weight("Leg extension"), "Leg extension")
+        assertNameInFrontOf(weight("Back squat"), "Back squat")
+        assertUnits("lb", "kg")
+
+        labels.zip(listOf("65", "20", "62.5", "5")).forEach { (label, number) ->
+            field(label).performTextInput(number)
+        }
+        val extension = PartValues(6_500, Lb, reps = 20)
+        val squat = PartValues(6_250, Kg, reps = 5)
+        assertEquals(listOf(extension, squat), savedSets().single().values)
+
+        app.onNode(unitOf("Back squat")).assertHeightIsAtLeast(48.dp).performClick()
+
+        assertUnits("lb", "lb")
+        val inLb = squat.copy(weight = 13_800, unit = Lb, originalWeight = 6_250)
+        assertEquals(listOf(extension, inLb), savedSets().single().values)
+    }
+
+    /** Compares the units above the Sets. */
+    private fun assertUnits(legExtension: String, backSquat: String) {
+        app.onNode(unitOf("Leg extension")).assert(hasText(legExtension))
+        app.onNode(unitOf("Back squat")).assert(hasText(backSquat))
+    }
+
+    @Test
+    fun `the keyboard goes from line to line, and Done ticks the Set`() {
+        val parts = listOf(
+            partOf(Cardio, Kg, "Elliptical"),
+            partOf(Done, Kg, "Stretching"),
+            partOf(Time, Kg, "Wall sit")
+        )
+        show(newSuperset("Elliptical + Stretching + Wall sit", parts))
+        assertEquals(listOf(0, 0, 0, 1), lineOfEachField())
+        val (incline, wallSit) = shownFields().takeLast(2).map { it.place }
+        assertEquals(incline.left to incline.right, wallSit.left to wallSit.right)
+        // Also the one without a value, above all Sets and in the first one
+        app.onAllNodes(hasText("Stretching")).assertCountEquals(2)
+
+        field(shownFields().first().label).performClick()
+        val numbers = listOf("8.5", "12", "4", "45")
+        shownFields().zip(numbers).forEach { (shown, number) ->
+            tick().assertIsOff()
+            field(shown.label).assertIsFocused().performTextInput(number)
+            field(shown.label).performImeAction()
+        }
+
+        tick().assertIsOn()
+        val run = PartValues(seconds = 720, speed = 850, incline = 400)
+        val values = listOf(run, PartValues(), PartValues(seconds = 45))
+        assertEquals(values, savedSets().single().values)
+        assertEquals(numbers, shownFields().map { it.number })
+    }
+
+    @Test
+    fun `a Shared Weight of three Parts has a line above them, and a tick finds what is missing`() {
+        val names = listOf("Preacher", "Hammer", "Shrug")
+        show(newSuperset("Curls", names.map { partOf(WeightAndReps, Lb, it) }, true))
+        val weight = text(R.string.logging_weight_of_set, 1)
+        assertEquals(listOf(weight) + names.map(::reps), shownFields().map { it.label })
+        assertEquals(listOf(0, 1, 2, 3), lineOfEachField())
+        assertNameInFrontOf(weight, text(R.string.logging_shared_weight))
+
+        field(weight).performTextInput("9")
+        field(reps("Preacher")).performTextInput("12")
+        field(reps("Shrug")).performTextInput("10")
+        tick().performClick()
+        field(reps("Hammer")).assertIsFocused().performTextInput("11")
+        tick().assertIsOff().performClick()
+
+        tick().assertIsOn()
+        val values = listOf(12, 11, 10).map { PartValues(900, Lb, reps = it) }
+        assertEquals(values, savedSets().single().values)
+    }
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `with the largest text, the names are above the fields and no word is broken`() {
+        show(squats)
+
+        val names = app.onAllNodes(hasText("Back squat")).fetchSemanticsNodes()
+        assertEquals(2, names.size)
+        names.forEach { name ->
+            assertEquals(1, layoutOf(name).lineCount)
+        }
+        val field = shownFields().last { it.label == weight("Back squat") }
+        assertTrue(names.last().boundsInRoot.bottom <= field.place.top)
+        assertLargeEnoughToTap()
+    }
+
+    @Test
+    @Config(qualifiers = "+en", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `long names of Parts are complete with the largest text, and the fields large enough`() {
+        val names = listOf("Cable crossover, left arm", "Cable crossover, right arm")
+        show(
+            newSuperset(
+                "Cable crossovers",
+                names.map { partOf(WeightAndReps, Kg, it) },
+                sharedWeight = true
+            )
+        )
+
+        names.forEach { name ->
+            val layout = layoutOf(app.onNode(hasText(name)).fetchSemanticsNode())
+            assertFalse(layout.hasVisualOverflow, name)
+            assertEquals(name.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+        }
+        assertLargeEnoughToTap()
+    }
+
+    private fun layoutOf(text: SemanticsNode): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single()
+    }
+
+    private fun assertLargeEnoughToTap() {
+        shownFields().forEach {
+            field(it.label).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        val isUnit = hasContentDescription(text(R.string.logging_weight_unit), substring = true)
+        val units = app.onAllNodes(isUnit)
+        repeat(units.fetchSemanticsNodes().size) {
+            units[it].assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+    }
+
     private class ShownField(val label: String, val number: String, val place: Rect)
 
     /** In the order of the screen: from the top to the bottom, and from left to right. */
@@ -198,6 +343,18 @@ class LogSupersetTest {
                 it.boundsInRoot
             )
         }.sortedWith(compareBy({ it.place.center.y }, { it.place.left }))
+    }
+
+    /** The fields of the first line have a 0. */
+    private fun lineOfEachField(): List<Int> {
+        val places = shownFields().map { it.place.center.y }
+        return places.map { places.distinct().indexOf(it) }
+    }
+
+    private fun assertNameInFrontOf(label: String, name: String) {
+        val field = shownFields().single { it.label == label }.place
+        val names = app.onAllNodes(hasText(name)).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertTrue(names.any { it.right <= field.left && it.center.y in field.top..field.bottom })
     }
 
     /** Compares the texts between the name of the Superset and each field of the first Set. */
@@ -234,11 +391,16 @@ class LogSupersetTest {
         }
     }
 
+    private fun weight(part: String) = "$part, " + text(R.string.logging_weight_of_set, 1)
+
     private fun reps(part: String) = "$part, " + text(R.string.logging_reps_of_set, 1)
 
     private fun field(label: String) = app.onNode(hasSetTextAction() and hasText(label))
 
     private fun tick() = app.onNode(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+
+    private fun unitOf(part: String) =
+        hasContentDescription("$part, " + text(R.string.logging_weight_unit))
 
     private val unit get() = hasContentDescription(text(R.string.logging_weight_unit))
 

@@ -3,6 +3,8 @@ package com.bigsky033.monkmode.gymlog.domain
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ValueColumnTest {
     private val parts = listOf(
@@ -22,6 +24,27 @@ class ValueColumnTest {
         )
 
         assertEquals(expected, exercise.columns)
+    }
+
+    @Test
+    fun `up to three values without cardio fit into one row, and one Part always does`() {
+        fun fits(vararg types: ExerciseType, sharedWeight: Boolean = false): Boolean {
+            val parts = types.mapIndexed { index, it -> partOf(it, WeightUnit.Kg, "Part $index") }
+            return newSuperset("Superset", parts, sharedWeight).fitsOneRow
+        }
+        val withWeight = ExerciseType.WeightAndReps
+        val reps = ExerciseType.Reps
+
+        assertTrue(fits(withWeight, withWeight, sharedWeight = true))
+        assertTrue(fits(withWeight, reps))
+        assertTrue(fits(reps, ExerciseType.Time, reps, ExerciseType.Done))
+        assertFalse(fits(withWeight, withWeight))
+        assertFalse(fits(withWeight, withWeight, withWeight, sharedWeight = true))
+        assertFalse(fits(reps, reps, reps, reps))
+        assertFalse(fits(ExerciseType.Cardio, ExerciseType.Done))
+        ExerciseType.entries.forEach {
+            assertTrue(newExercise("Exercise", it, WeightUnit.Kg).fitsOneRow)
+        }
     }
 
     @Test
