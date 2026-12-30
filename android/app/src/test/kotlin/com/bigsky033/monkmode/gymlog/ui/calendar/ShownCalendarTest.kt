@@ -418,6 +418,21 @@ class ShownCalendarTest {
             }
         }
 
+    @Test
+    fun `the month of the date is back when the user comes back after 5 minutes`() = onScreen {
+        listOf(4L to december, 5L to january).forEach { (minutes, month) ->
+            viewModel.goToToday().join()
+            viewModel.turnCalendar(-1)
+            waitFor { it.month == december }
+            viewModel.leave()
+            clock.time = clock.time.plusMinutes(minutes)
+
+            viewModel.comeToFront().join()
+            runCurrent()
+            assertEquals(month, waitFor { true }.month)
+        }
+    }
+
     private suspend fun restart(minutesLater: Long, test: suspend (CalendarViewModel) -> Unit) {
         viewModel.leave()
         clock.time = clock.time.plusMinutes(minutesLater)
