@@ -135,23 +135,28 @@ class WorkoutStore @Inject constructor(
     }
 
     private suspend fun insert(workout: Workout) {
-        val date = workout.date.toString()
-        val sets = workout.entries.flatMap { it.sets }
-        dao.insert(
-            WorkoutRow(date, workout.finished, changedAt = clock.millis(), note = workout.note),
-            workout.entries.mapIndexed { position, it ->
-                WorkoutEntryRow(it.id, date, position, it.exerciseId, it.note)
-            },
-            workout.entries.flatMap { entry ->
-                entry.sets.mapIndexed { position, it -> it.toRow(entry.id, position) }
-            },
-            sets.flatMap { set ->
-                set.values.mapIndexed { position, it -> it.toRow(set.id, position) }
-            }
-        )
+        dao.insert(workout, changedAt = clock.millis())
         // The Workout can be older than the weight of an Exercise, for example when an edit is taken back
-        dao.addMissingUnits(date = date)
+        dao.addMissingUnits(date = workout.date.toString())
     }
+}
+
+/** Adds the [workout] with everything that belongs to it. */
+internal suspend fun WorkoutDao.insert(workout: Workout, changedAt: Long) {
+    val date = workout.date.toString()
+    val sets = workout.entries.flatMap { it.sets }
+    insert(
+        WorkoutRow(date, workout.finished, changedAt, workout.note),
+        workout.entries.mapIndexed { position, it ->
+            WorkoutEntryRow(it.id, date, position, it.exerciseId, it.note)
+        },
+        workout.entries.flatMap { entry ->
+            entry.sets.mapIndexed { position, it -> it.toRow(entry.id, position) }
+        },
+        sets.flatMap { set ->
+            set.values.mapIndexed { position, it -> it.toRow(set.id, position) }
+        }
+    )
 }
 
 /**

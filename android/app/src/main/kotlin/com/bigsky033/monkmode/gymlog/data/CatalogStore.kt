@@ -37,10 +37,7 @@ class CatalogStore @Inject constructor(
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
-            unlessNameTaken(exercise) {
-                dao.insert(exercise.toRow())
-                insertDetails(exercise)
-            }
+            unlessNameTaken(exercise) { dao.insert(exercise) }
         }
     }
 
@@ -127,12 +124,18 @@ class CatalogStore @Inject constructor(
         dao.deleteNames(exercise.id)
         dao.deleteParts(exercise.id)
         dao.deleteTags(exercise.id)
-        insertDetails(exercise)
+        dao.insertDetails(exercise)
     }
-
-    private suspend fun insertDetails(exercise: Exercise) =
-        dao.insertDetails(exercise.toNameRows(), exercise.toPartRows(), exercise.toTagRows())
 }
+
+/** Adds the [exercise] with everything that belongs to it. */
+internal suspend fun ExerciseDao.insert(exercise: Exercise) {
+    insert(exercise.toRow())
+    insertDetails(exercise)
+}
+
+private suspend fun ExerciseDao.insertDetails(exercise: Exercise) =
+    insertDetails(exercise.toNameRows(), exercise.toPartRows(), exercise.toTagRows())
 
 sealed interface SaveResult {
     data object Saved : SaveResult
