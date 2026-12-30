@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.ExportFailedDialog
 import com.bigsky033.monkmode.app.ExportFailedViewModel
+import com.bigsky033.monkmode.app.ImportDialog
+import com.bigsky033.monkmode.app.ImportViewModel
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.MonkModeApp
 import com.bigsky033.monkmode.app.NotSavedDialog
@@ -42,7 +44,10 @@ import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
+import com.bigsky033.monkmode.gymlog.data.ImportProblem
+import com.bigsky033.monkmode.gymlog.data.ImportTestPhone
 import com.bigsky033.monkmode.gymlog.data.MergeResult
+import com.bigsky033.monkmode.gymlog.data.Replacement
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -58,6 +63,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -77,6 +83,9 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenContrastTest {
     @get:Rule
     val app = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     @Test
     fun `every tab is easy to read in the light theme`() = assertTabs(darkTheme = false)
@@ -148,6 +157,13 @@ class ScreenContrastTest {
     fun `the message about a failed export is easy to read in the dark theme`() =
         assertExportFailed(darkTheme = true)
 
+    @Test
+    fun `importing a Backup is easy to read in the light theme`() =
+        assertImporting(darkTheme = false)
+
+    @Test
+    fun `importing a Backup is easy to read in the dark theme`() = assertImporting(darkTheme = true)
+
     private fun assertTabs(darkTheme: Boolean) {
         show(darkTheme) { MonkModeApp() }
         waitFor(hasText(text(R.string.calendar_start_empty)))
@@ -173,7 +189,7 @@ class ScreenContrastTest {
     private fun assertLicenses(darkTheme: Boolean) {
         show(darkTheme) { MonkModeApp() }
         open(Tab.Settings)
-        app.onNodeWithText(text(R.string.licenses)).performClick()
+        app.onNodeWithText(text(R.string.licenses)).performScrollTo().performClick()
         val library = hasText("androidx.activity:activity".withLineBreaks())
         waitFor(library)
         assertEasyToRead()
@@ -475,6 +491,21 @@ class ScreenContrastTest {
         val viewModel = ExportFailedViewModel(files)
         show(darkTheme) { ExportFailedDialog(viewModel) }
         waitFor(hasText(text(R.string.export_failed)))
+        assertEasyToRead()
+    }
+
+    private fun assertImporting(darkTheme: Boolean) {
+        val phone = ImportTestPhone(folder.root)
+        val imports = phone.start()
+        val viewModel = ImportViewModel(imports)
+        show(darkTheme) { ImportDialog(viewModel) }
+        imports.read(phone.file(phone.log("Back squat")))
+        waitFor(hasText(text(R.string.import_question)))
+        assertEasyToRead()
+
+        imports.cancel(imports.step.value!!)
+        imports.report(Replacement.Import, ImportProblem.NotKept)
+        waitFor(hasText(text(R.string.import_failed)))
         assertEasyToRead()
     }
 
