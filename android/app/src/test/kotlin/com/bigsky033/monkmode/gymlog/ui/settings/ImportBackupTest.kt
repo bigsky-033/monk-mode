@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -29,6 +31,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.calendar.isDay
 import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import java.time.Instant
 import java.time.LocalDate
@@ -155,6 +158,31 @@ class ImportBackupTest {
         app.waitUntil(WAIT_LIMIT) { countSets() == 2 }
     }
 
+    @Test
+    @Config(qualifiers = "en")
+    fun `the dots of the calendar are those of the new data`() {
+        val today = LocalDate.now()
+        val other = today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1)
+        val hasDot = hasContentDescription("workout", substring = true)
+        openTab(R.string.tab_settings)
+        tap("Import backup")
+        answer(nextStarted(), backup("Back squat", other, isFinished = true))
+        answerDialog("Replace")
+        waitForMessage("Backup imported")
+        openTab(R.string.tab_calendar)
+        waitFor(app.activity.isDay(other) and hasDot)
+
+        openTab(R.string.tab_settings)
+        tap("Import backup")
+        answer(nextStarted(), backup("Wall sit", today, isFinished = true))
+        answerDialog("Replace")
+        waitForMessage("Backup imported")
+        openTab(R.string.tab_calendar)
+
+        waitFor(app.activity.isDay(today) and hasDot)
+        app.onNode(app.activity.isDay(other)).assert(hasDot.not())
+    }
+
     private fun countSets() = app.activity.openDatabaseOfApp().use { database ->
         database.prepare("SELECT COUNT(*) FROM workout_set").use {
             it.step()
@@ -208,11 +236,17 @@ class ImportBackupTest {
         waitFor(hasText("Backup imported"))
     }
 
-    /** With an Exercise of this name, and a Workout of today that has an empty Set of it. */
-    private fun backup(name: String): Uri {
+    /** With an Exercise of this name, and a Workout that has one Set of it. */
+    private fun backup(
+        name: String,
+        date: LocalDate = LocalDate.now(),
+        isFinished: Boolean = false
+    ): Uri {
         val exercise = newExercise(name, ExerciseType.Time, WeightUnit.Kg)
-        val entry = WorkoutEntry("e", exercise.id, listOf(WorkoutSet("s", listOf(PartValues()))))
-        val workout = SavedWorkout(Workout(LocalDate.now(), listOf(entry)), Instant.now())
+        val values = PartValues(seconds = 60.takeIf { isFinished })
+        val set = WorkoutSet("s", listOf(values), performed = isFinished)
+        val entry = WorkoutEntry("e", exercise.id, listOf(set))
+        val workout = SavedWorkout(Workout(date, listOf(entry), isFinished), Instant.now())
         val text = encodeBackup(Backup(listOf(exercise), listOf(workout)), OffsetDateTime.now())
         return documents.create("b.json").also { documents.file("b.json").writeText(text) }
     }
