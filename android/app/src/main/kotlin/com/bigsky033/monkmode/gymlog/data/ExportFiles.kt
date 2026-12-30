@@ -6,7 +6,9 @@ import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 import javax.inject.Inject
@@ -38,7 +40,10 @@ enum class ExportFailure {
     ReplacedFileLost,
 
     /** Something is there, but it is not the whole export. */
-    BrokenFileLeft
+    BrokenFileLeft,
+
+    /** There is no file to share. */
+    NotShared
 }
 
 /**
@@ -106,6 +111,28 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
 
             else -> ExportFailure.NotSaved
         }
+    }
+
+    /**
+     * Writes what [makeText] returns to a file with this [name] for the share menu, and returns its address. The files of
+     * earlier shares go away. Returns null when it fails, and then the user learns of it through [failure].
+     */
+    suspend fun share(name: String, makeText: suspend () -> String): Uri? = export {
+        val folder = File(context.cacheDir, "shared")
+        folder.deleteRecursively()
+        val text = runCatching { makeText() }.getOrElse {
+            report(ExportFailure.NotMade)
+            return@export null
+        }
+        runCatching {
+            check(folder.mkdirs()) { "There is no folder for it" }
+            val file = File(folder, name)
+            file.writeText(text)
+            FileProvider.getUriForFile(context, "${context.packageName}.shared", file)
+        }.onFailure {
+            folder.deleteRecursively()
+            report(ExportFailure.NotShared)
+        }.getOrNull()
     }
 
     /** Undispatched, so that the exports keep the order in which they were asked for. */

@@ -33,6 +33,20 @@
             </intent-filter>
         </activity>
 
+        <!--
+          For Android's share menu. Not exported, so another app can read a file only when the user picks that app,
+          and only this one file.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- Never runs. It only tells AppCompat to keep the chosen language on Android 12 and older. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
