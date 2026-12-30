@@ -1,0 +1,85 @@
+package com.bigsky033.monkmode.gymlog.ui.history
+
+import androidx.activity.compose.setContent
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.theme.MonkModeTheme
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.HistoryRow
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.SortOrder
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** What only the picture of a history shows. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+// With fewer pixels, no part of a thin number has its full color
+@Config(qualifiers = "en-w360dp-h640dp-xxhdpi")
+@RunWith(RobolectricTestRunner::class)
+class HistoryColorsTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    private val squat = newExercise("Back squat", WeightAndReps, Kg)
+    private val warmUp = PartValues(4_250, Kg, reps = 5)
+    private val heavy = PartValues(6_250, Kg, reps = 5)
+    private lateinit var colors: ColorScheme
+
+    @Test
+    fun `Warm-up Sets are grey`() {
+        show(squat, row(warmUp).copy(isWarmUp = true), row(heavy))
+
+        val grey = colorsOf("42.5 kg")
+        assertTrue(colors.onSurfaceVariant in grey)
+        assertTrue(colors.onBackground !in grey)
+        assertTrue(colors.onBackground in colorsOf("62.5 kg"))
+    }
+
+    private fun colorsOf(text: String): Set<Color> =
+        app.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap().colors()
+
+    private fun PixelMap.colors() =
+        (0 until width).flatMap { x -> (0 until height).map { y -> this[x, y] } }.toSet()
+
+    private fun row(vararg values: PartValues) = HistoryRow(
+        date = LocalDate.of(2027, 1, 4),
+        entryId = "entry",
+        noteOfEntry = "",
+        set = WorkoutSet("Set", values.toList(), performed = true)
+    )
+
+    private fun HistoryRow.copy(isWarmUp: Boolean) = copy(set = set.copy(warmUp = isWarmUp))
+
+    private fun show(exercise: Exercise, vararg rows: HistoryRow) {
+        val sorting = Sorting(column = null, SortOrder.Descending)
+        val widestTexts = widestTexts(rows.toList(), exercise.columns)
+        val state = HistoryState.Shown(exercise, rows.toList(), sorting, widestTexts)
+        app.runOnUiThread {
+            app.activity.setContent {
+                MonkModeTheme(darkTheme = false) {
+                    colors = MaterialTheme.colorScheme
+                    HistoryTable(state)
+                }
+            }
+        }
+        app.waitForIdle()
+    }
+}
