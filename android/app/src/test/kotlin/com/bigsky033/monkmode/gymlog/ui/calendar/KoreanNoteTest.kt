@@ -27,7 +27,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import org.robolectric.util.ReflectionHelpers.callInstanceMethod
 
@@ -36,7 +35,6 @@ import org.robolectric.util.ReflectionHelpers.callInstanceMethod
  * text in between, such as after saving it, would break the syllable.
  */
 @OptIn(ExperimentalTestApi::class)
-@Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
 class KoreanNoteTest {
     @get:Rule

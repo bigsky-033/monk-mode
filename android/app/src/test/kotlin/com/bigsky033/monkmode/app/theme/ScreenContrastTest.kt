@@ -70,7 +70,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 // With fewer pixels, no part of a thin letter has its full color
-@Config(qualifiers = "xxhdpi")
+@Config(qualifiers = "+xxhdpi")
 @RunWith(RobolectricTestRunner::class)
 class ScreenContrastTest {
     @get:Rule

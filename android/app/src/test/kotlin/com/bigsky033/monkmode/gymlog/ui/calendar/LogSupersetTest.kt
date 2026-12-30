@@ -81,7 +81,6 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Shows a Workout that has only a Superset, and compares what is typed with what is saved for each Part. */
 @OptIn(ExperimentalTestApi::class)
-@Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
 class LogSupersetTest {
     @get:Rule

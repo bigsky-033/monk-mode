@@ -59,8 +59,6 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database and clock. */
 @OptIn(ExperimentalTestApi::class)
-// The size of a small phone. The default is so low that entries are often out of view.
-@Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
 class LoggingTest {
     @get:Rule

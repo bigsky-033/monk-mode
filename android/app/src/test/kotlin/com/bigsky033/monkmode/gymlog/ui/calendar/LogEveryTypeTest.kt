@@ -50,7 +50,6 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database. */
 @OptIn(ExperimentalTestApi::class)
-@Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
 class LogEveryTypeTest {
     @get:Rule
