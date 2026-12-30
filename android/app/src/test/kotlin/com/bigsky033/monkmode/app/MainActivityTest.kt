@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.drawable.ColorDrawable
 import android.os.LocaleList
+import androidx.activity.BackEventCompat
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
@@ -25,6 +26,7 @@ import com.bigsky033.monkmode.gymlog.data.Theme
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -84,6 +86,32 @@ class MainActivityTest {
 
         pressBack()
         assertTrue(app.activity.isFinishing)
+    }
+
+    @Test
+    fun `the screen before is not in sight during a back gesture`() {
+        open("Exercises")
+        app.waitForIdle()
+        val before = picture()
+
+        val back = app.activity.onBackPressedDispatcher
+        app.runOnUiThread {
+            back.dispatchOnBackStarted(BackEventCompat(0f, 300f, 0f, BackEventCompat.EDGE_LEFT))
+            back.dispatchOnBackProgressed(
+                BackEventCompat(90f, 300f, 0.5f, BackEventCompat.EDGE_LEFT)
+            )
+        }
+        app.waitForIdle()
+        assertContentEquals(before, picture())
+
+        app.runOnUiThread { back.dispatchOnBackCancelled() }
+        assertOpen("Exercises")
+    }
+
+    /** The upper half, where the Calendar has its days. The other half changes a moment after the tap on a tab. */
+    private fun picture(): IntArray {
+        val pixels = app.onRoot().captureToImage().toPixelMap().buffer
+        return pixels.copyOf(pixels.size / 2)
     }
 
     @Test

@@ -3,9 +3,12 @@ package com.bigsky033.monkmode.app
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
@@ -20,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -30,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -73,7 +78,8 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
         // Each screen has its own saved state and ViewModels, as long as it is on the back stack
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator()
+            rememberViewModelStoreNavEntryDecorator(),
+            remember { opaque() }
         ),
         // Consumed, so that a screen does not add the space of the system bars a second time.
         // The keyboard covers the bottom bar, but not the screen.
@@ -125,6 +131,13 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
 
 /** Without a fade. The old screen would lie on top of the new one meanwhile, and take the taps. */
 private val AtOnce = EnterTransition.None togetherWith ExitTransition.None
+
+/** During a back gesture, the screen before is already there. It is only in sight when the gesture is done. */
+private fun opaque() = NavEntryDecorator<NavKey> { entry ->
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        entry.Content()
+    }
+}
 
 /** Calendar stays below the other tabs, so that Back leads to it before it leaves the app. */
 private fun NavBackStack<NavKey>.open(tab: Tab) {
