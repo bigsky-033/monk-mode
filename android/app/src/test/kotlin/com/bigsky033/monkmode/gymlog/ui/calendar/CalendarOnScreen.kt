@@ -1,0 +1,82 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.lifecycle.SavedStateHandle
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/** The Calendar tab with a database of its own, so that a test can start in the middle of a Workout. */
+class CalendarOnScreen(
+    private val app: AndroidComposeTestRule<*, out ComponentActivity>,
+    private vararg val exercises: Exercise
+) {
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val clock = TestClock()
+    private val catalog = CatalogStore(database, writes)
+    private val workouts = WorkoutStore(database, writes, clock)
+    val today: LocalDate = LocalDate.now(clock)
+
+    lateinit var viewModel: CalendarViewModel
+        private set
+
+    /** Shows [entries] in the Workout of today. The [others] are on other dates. */
+    fun show(vararg entries: WorkoutEntry, others: List<Workout> = emptyList()) {
+        runBlocking {
+            exercises.forEach { catalog.save(it).getOrThrow() }
+            // Yesterday. Otherwise one of them could be the Workout that is still going on.
+            val now = clock.time
+            clock.time = now.minusDays(1)
+            others.forEach { workout -> workouts.edit(workout.date) { workout }.getOrThrow() }
+            clock.time = now
+            workouts.edit(today) { Workout(today, entries.toList()) }.getOrThrow()
+        }
+        viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+        showAgain()
+        app.waitUntil(WAIT_LIMIT) {
+            // Only this lets the screen go on
+            app.waitForIdle()
+            viewModel.state.value !is CalendarState.Loading
+        }
+    }
+
+    /** Builds the screen anew, as Android does when the phone is turned. */
+    fun showAgain(theme: @Composable (@Composable () -> Unit) -> Unit = { it() }) =
+        app.runOnUiThread {
+            app.activity.setContent { theme { CalendarScreen(viewModel) } }
+        }
+
+    /** Shows another [date], also when a menu is open. */
+    fun goTo(date: LocalDate) {
+        app.runOnIdle { viewModel.goTo(date) }
+        app.waitUntil(WAIT_LIMIT) {
+            app.waitForIdle()
+            (viewModel.state.value as CalendarState.OfDate).date == date
+        }
+    }
+
+    /** The Workout of a [date], as soon as everything is saved. */
+    fun saved(date: LocalDate = today): Workout {
+        app.waitForIdle()
+        return runBlocking {
+            writes.run { }
+            checkNotNull(workouts.observe(date).first())
+        }
+    }
+
+    val savedSets: List<WorkoutSet> get() = saved().entries.flatMap { it.sets }
+}
