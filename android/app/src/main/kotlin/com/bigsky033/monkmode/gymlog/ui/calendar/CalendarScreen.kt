@@ -58,10 +58,11 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
         // Above the keyboard of a phone on its side, there is only room for one field
         val isLow = maxHeight < 200.dp
         (state as? CalendarState.OfDate)?.let {
-            Column {
-                if (!isLow) DayButtons(it.date, today, viewModel)
-                SelectedDate(it, today, viewModel)
-            }
+            CalendarAboveWorkout(
+                height = maxHeight,
+                calendar = { if (!isLow) DayButtons(it.date, today, viewModel) },
+                workout = { SelectedDate(it, today, viewModel) }
+            )
         }
         MessageBar(
             message = message,

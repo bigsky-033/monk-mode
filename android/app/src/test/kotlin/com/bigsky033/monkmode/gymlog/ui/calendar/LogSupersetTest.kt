@@ -18,13 +18,14 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -435,9 +436,12 @@ class LogSupersetTest {
         }
         tick().performScrollTo().performClick()
 
+        // With little room, the calendar and the Workout can scroll together, too
+        val hasField = hasAnyDescendant(hasSetTextAction())
+        val workout = app.onAllNodes(hasScrollAction() and hasField).onLast()
         listOf(seconds to swipeDown, minutes to swipeUp).forEach { (label, away) ->
             field(label).performScrollTo().performTextReplacement("")
-            repeat(3) { app.onAllNodes(hasScrollAction()).onFirst().performTouchInput(away) }
+            repeat(3) { workout.performTouchInput(away) }
             field(label).assertIsNotDisplayed()
 
             finish()

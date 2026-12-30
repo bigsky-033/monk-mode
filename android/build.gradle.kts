@@ -44,6 +44,7 @@ kover {
                     "Choice",
                     "DayButtons",
                     "CalendarCard",
+                    "CalendarAboveWorkout",
                     "MessageBar",
                     "ExerciseList",
                     "LoggingView",
