@@ -9,6 +9,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -26,10 +30,13 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -52,6 +59,10 @@ class HistoryScreenTest {
     private val workouts = WorkoutStore(database, writes, TestClock())
     private val monday = LocalDate.of(2027, 1, 4)
     private val squat = newExercise("Back squat", WeightAndReps, Kg)
+    private val superset = newSuperset(
+        "Leg extension + Back squat",
+        listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
+    )
 
     private fun showSquats() = show(
         squat,
@@ -117,10 +128,29 @@ class HistoryScreenTest {
         )
     }
 
+    @Test
+    fun `a wide table scrolls sideways with its names, and the date stays`() {
+        val values = arrayOf(PartValues(6_500, Lb, reps = 20), PartValues(6_250, Kg, reps = 5))
+        show(superset, monday to listOf(set(*values)))
+        assertRows(listOf("Jan 4, 2027", "65 lb", "20", "62.5 kg", "5", "출장지"))
+        val names = listOf("Leg extension\nWeight", "Back squat\nReps")
+        val placesBefore = (names + "65 lb").map(::left)
+        val dateBefore = left("Jan 4, 2027")
+
+        app.onRoot().performTouchInput { swipeLeft() }
+        app.waitForIdle()
+
+        val moved = placesBefore.zip((names + "65 lb").map(::left)) { before, now -> before - now }
+        assertTrue(moved.first() > 50, "$moved")
+        assertEquals(1, moved.distinct().size, "$moved")
+        assertEquals(dateBefore, left("Jan 4, 2027"))
+        assertEquals(dateBefore, left("Date"))
+    }
+
     private fun show(
         exercise: Exercise,
         vararg sets: Pair<LocalDate, List<WorkoutSet>>,
-        noteOfEntry: String
+        noteOfEntry: String = "출장지"
     ) {
         runBlocking {
             catalog.save(exercise).getOrThrow()
@@ -170,4 +200,7 @@ class HistoryScreenTest {
             rows().map { it.config[SemanticsProperties.ContentDescription].single() }
         )
     }
+
+    private fun left(text: String): Float =
+        app.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
 }

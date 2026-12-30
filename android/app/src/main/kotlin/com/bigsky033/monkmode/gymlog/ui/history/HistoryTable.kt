@@ -1,11 +1,14 @@
 package com.bigsky033.monkmode.gymlog.ui.history
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,13 +35,23 @@ import com.bigsky033.monkmode.gymlog.ui.calendar.ofPart
 import com.bigsky033.monkmode.gymlog.ui.calendar.spokenNumbers
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
-/** The rows of a history below the names of the columns. */
+/**
+ * The rows of a history below the names of the columns.
+ *
+ * What does not fit scrolls sideways, the names together with the rows. The date stays in place.
+ */
 @Composable
 fun HistoryTable(state: HistoryState.Shown) {
     val sideways = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widths = columnWidths(state, constraints.maxWidth)
-        Column {
+        Column(
+            Modifier
+                // Below the last row, a finger can move the table, too
+                .fillMaxHeight()
+                .horizontalScroll(sideways)
+                .width(with(LocalDensity.current) { widths.sum().toDp() })
+        ) {
             ColumnNames(state.exercise, widths, sideways)
             HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onBackground)
             val column = state.sorting.column
