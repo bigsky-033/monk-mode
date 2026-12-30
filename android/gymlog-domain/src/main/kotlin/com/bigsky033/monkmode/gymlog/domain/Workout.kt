@@ -19,7 +19,9 @@ data class WorkoutSet(
     val id: String,
     /** One for each [Part] of the Exercise, in the same order. */
     val values: List<PartValues>,
-    val performed: Boolean = false
+    val performed: Boolean = false,
+    /** Whether it was only preparation. */
+    val warmUp: Boolean = false
 )
 
 /** What was done of one [Part]. A value is null while its field is empty. */
@@ -70,16 +72,18 @@ fun Workout.add(exercise: Exercise): Workout {
     return copy(entries = entries + entry, finished = false)
 }
 
-/** Adds a Set to the entry, with the values of the one above. It is not performed yet. */
+/** Adds a Set to the entry, with the values of the one above. It is not performed yet, and no Warm-up Set. */
 fun Workout.addSet(entryId: String): Workout = copy(
     entries = entries.map { entry ->
         if (entry.id == entryId) {
-            entry.copy(sets = entry.sets + entry.sets.last().copy(id = newId(), performed = false))
+            entry.copy(sets = entry.sets + entry.sets.last().toDoAgain().copy(warmUp = false))
         } else {
             entry
         }
     }
 )
+
+private fun WorkoutSet.toDoAgain() = copy(id = newId(), performed = false)
 
 /** Ticks the Set of an entry with [exercise]. Without its required values it cannot be ticked, and nothing changes. */
 fun Workout.tick(setId: String, exercise: Exercise): Workout = changeSet(setId) {
@@ -108,7 +112,7 @@ fun Workout.changeValue(setId: String, column: ValueColumn, number: Int?): Worko
         }
     }
 
-private fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) = copy(
+internal fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) = copy(
     entries = entries.map { entry ->
         entry.copy(sets = entry.sets.map { if (it.id == id) change(it) else it })
     }
