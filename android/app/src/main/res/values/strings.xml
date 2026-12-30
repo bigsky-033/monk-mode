@@ -11,7 +11,9 @@
     <string name="back">Back</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
-    <string name="more">More</string>
+    <string name="menu">Menu</string>
+    <!-- Of an exercise or a set. For a screen reader -->
+    <string name="menu_of">%1$s menu</string>
     <string name="message">Message</string>
     <string name="undo">Undo</string>
     <string name="not_saved">Not saved</string>
@@ -65,9 +67,6 @@
         <item quantity="other">%1$d seconds</item>
     </plurals>
     <string name="logging_tick_of_set">Done: set %1$d</string>
-    <string name="logging_more_of_set">More for set %1$d</string>
-    <!-- With the name of an exercise -->
-    <string name="logging_more_of_entry">More for %1$s</string>
     <string name="logging_label">Label</string>
     <string name="logging_note">Note</string>
     <string name="logging_note_of_day">Note for the whole day</string>

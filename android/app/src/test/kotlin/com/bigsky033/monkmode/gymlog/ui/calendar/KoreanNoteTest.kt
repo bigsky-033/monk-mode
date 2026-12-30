@@ -54,18 +54,18 @@ class KoreanNoteTest {
         show()
         assertTyped(R.string.logging_note_of_day) { calendar.saved().note }
 
-        openMenu(text(R.string.logging_more_of_set, 1))
+        openMenu(text(R.string.menu_of, text(R.string.logging_set_number, 1)))
         assertTyped(R.string.logging_note) { calendar.savedSets.single().note }
         app.onNode(hasContentDescription(text(R.string.close))).performClick()
 
-        openMenu(text(R.string.logging_more_of_entry, "Back squat"))
+        openMenu(text(R.string.menu_of, "Back squat"))
         assertTyped(R.string.logging_note) { calendar.saved().entries.single().note }
     }
 
     @Test
     fun `no syllable breaks in a label that starts like one with another spelling`() {
         show(label = "벨 트")
-        openMenu(text(R.string.logging_more_of_set, 1))
+        openMenu(text(R.string.menu_of, text(R.string.logging_set_number, 1)))
         val keyboard = keyboardOf(R.string.logging_label)
 
         keyboard.type(steps.take(2), slowly = true)

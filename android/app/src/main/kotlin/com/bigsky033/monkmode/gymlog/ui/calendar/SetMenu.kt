@@ -30,9 +30,9 @@ import com.bigsky033.monkmode.gymlog.ui.SheetScope
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
-/** Opens the menu of a Set or an entry. A screen reader says the [label]. */
+/** Opens the menu of a Set or an entry with this [name]. */
 @Composable
-fun MenuButton(label: String, onClick: () -> Unit) {
+fun MenuButton(name: String, onClick: () -> Unit) {
     val focus = LocalFocusManager.current
     IconButton(
         onClick = {
@@ -42,7 +42,7 @@ fun MenuButton(label: String, onClick: () -> Unit) {
         },
         modifier = Modifier.size(48.dp)
     ) {
-        Icon(painterResource(R.drawable.more), label)
+        Icon(painterResource(R.drawable.more), stringResource(R.string.menu_of, name))
     }
 }
 

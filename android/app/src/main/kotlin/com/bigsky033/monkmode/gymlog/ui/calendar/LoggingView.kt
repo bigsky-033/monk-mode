@@ -237,7 +237,7 @@ private fun OpenEntry(
                     state,
                     Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
                 )
-                MenuButton(stringResource(R.string.logging_more_of_entry, state.exercise.name)) {
+                MenuButton(state.exercise.name) {
                     onMenu(state.entry.id)
                 }
             }
@@ -484,9 +484,7 @@ private fun SetRow(
             SetNumber(number, set.warmUp, onMark = { viewModel.markWarmUp(set.id, it) })
         },
         menu = {
-            MenuButton(ofSet(number, set.warmUp, R.string.logging_more_of_set, R.string.more)) {
-                onMenu(set.id)
-            }
+            MenuButton(setName(number, set.warmUp)) { onMenu(set.id) }
         },
         tick = {
             Tick(

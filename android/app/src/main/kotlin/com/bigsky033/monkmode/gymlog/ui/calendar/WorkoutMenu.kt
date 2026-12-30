@@ -28,7 +28,7 @@ fun WorkoutMenu(onDelete: () -> Unit) {
             focus.clearFocus()
             isOpen = true
         }) {
-            Icon(painterResource(R.drawable.more), stringResource(R.string.more))
+            Icon(painterResource(R.drawable.more), stringResource(R.string.menu))
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
             DropdownMenuItem(

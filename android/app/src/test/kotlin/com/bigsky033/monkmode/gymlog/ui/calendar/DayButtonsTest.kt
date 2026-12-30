@@ -198,17 +198,17 @@ class DayButtonsTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+en", fontScale = 2f)
     fun `every button fits next to a Workout in progress, in large English`() =
-        assertEverythingFits("Finish", "More", "Yesterday", "Today", "Previous day", "Next day")
+        assertEverythingFits("Finish", "Menu", "Yesterday", "Today", "Previous day", "Next day")
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+ko", fontScale = 2f)
     fun `every button fits next to a Workout in progress, in large Korean`() =
-        assertEverythingFits("완료", "더 보기", "어제", "오늘", "이전 날짜", "다음 날짜")
+        assertEverythingFits("완료", "메뉴", "어제", "오늘", "이전 날짜", "다음 날짜")
 
     private fun assertEverythingFits(
         finish: String,
-        more: String,
+        menu: String,
         distance: String,
         today: String,
         vararg arrows: String
@@ -220,7 +220,7 @@ class DayButtonsTest {
         val date = isHeading() and hasText("Leg Press").not()
         val rows = listOf(
             listOf(hasText(distance), hasText(today)) + arrows.map(::hasContentDescription),
-            listOf(date, hasText(finish), hasContentDescription(more))
+            listOf(date, hasText(finish), hasContentDescription(menu))
         )
 
         rows.forEach { row ->

@@ -151,7 +151,7 @@ class SetMenuTest {
         menu(3).assertDoesNotExist()
 
         app.onNode(hasText(text(R.string.undo))).performClick()
-        waitFor(hasContentDescription(text(R.string.logging_more_of_set, 3)))
+        waitFor(hasContentDescription(text(R.string.menu_of, text(R.string.logging_set_number, 3))))
         assertEquals(before, calendar.savedSets)
     }
 
@@ -295,8 +295,9 @@ class SetMenuTest {
     private val note
         get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_note)))
 
-    private fun menu(set: Int) =
-        app.onNode(hasContentDescription(text(R.string.logging_more_of_set, set)))
+    private fun menu(set: Int) = app.onNode(
+        hasContentDescription(text(R.string.menu_of, text(R.string.logging_set_number, set)))
+    )
 
     private fun openMenu(set: Int) {
         menu(set).performClick()

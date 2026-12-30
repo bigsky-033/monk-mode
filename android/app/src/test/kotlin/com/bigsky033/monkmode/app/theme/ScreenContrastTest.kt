@@ -265,10 +265,10 @@ class ScreenContrastTest {
         click(hasText(text(R.string.logging_add_set)))
 
         // The label of the second Set comes from the first one, and is offered there
-        click(hasContentDescription(text(R.string.logging_more_of_set, 1)))
+        click(hasContentDescription(text(R.string.menu_of, text(R.string.logging_set_number, 1))))
         write(R.string.logging_label, "와이드")
         closeMenu()
-        click(hasContentDescription(text(R.string.logging_more_of_set, 2)))
+        click(hasContentDescription(text(R.string.menu_of, text(R.string.logging_set_number, 2))))
         waitFor(hasText("와이드") and isNotSelected())
         assertEasyToRead()
         click(hasText("와이드") and isSelectable())
@@ -278,7 +278,7 @@ class ScreenContrastTest {
         assertEasyToRead()
         closeMenu()
 
-        click(hasContentDescription(text(R.string.logging_more_of_entry, "Back squat")))
+        click(hasContentDescription(text(R.string.menu_of, "Back squat")))
         write(R.string.logging_note, "천천히 내려가기")
         assertEasyToRead()
         closeMenu()
@@ -307,7 +307,7 @@ class ScreenContrastTest {
 
     /** With the Workout from [assertLogging]. */
     private fun assertFinishing() {
-        click(hasContentDescription(text(R.string.more)))
+        click(hasContentDescription(text(R.string.menu)))
         waitFor(hasText(text(R.string.workout_menu_delete)))
         assertEasyToRead()
         click(hasText(text(R.string.workout_menu_delete)))

@@ -123,7 +123,7 @@ class CalendarDateTest {
         waitFor("Finish")
         viewModel.stopAdding()
         val question = "Delete the workout of Monday, January 4?"
-        app.onNodeWithContentDescription("More").performClick()
+        app.onNodeWithContentDescription("Menu").performClick()
         waitFor("Delete workout")
         app.onNodeWithText("Delete workout").performClick()
         waitFor(question)

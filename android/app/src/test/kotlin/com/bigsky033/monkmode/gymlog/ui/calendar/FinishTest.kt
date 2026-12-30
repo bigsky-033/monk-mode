@@ -107,7 +107,7 @@ class FinishTest {
         app.onNode(tick(2)).assertDoesNotExist()
 
         settle()
-        node(hasContentDescription(text(R.string.more))).performClick()
+        node(hasContentDescription(text(R.string.menu))).performClick()
         delete.forEach { tap(it) }
         waitFor(hasText(deleted))
         waitFor(hasText(text(R.string.calendar_start_empty)))

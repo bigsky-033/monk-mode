@@ -51,7 +51,7 @@ class OpenEntryTest {
     @Test
     fun `the note of an entry is saved while it is typed, and only the open entry shows it`() {
         calendar.show(*entries)
-        val menu = hasContentDescription(text(R.string.logging_more_of_entry, "Hip thrust"))
+        val menu = hasContentDescription(text(R.string.menu_of, "Hip thrust"))
         app.onNode(menu).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
         val field = hasSetTextAction() and hasText(text(R.string.logging_note))
         waitFor(field)

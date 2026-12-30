@@ -51,7 +51,7 @@ class WriteNotesTest {
         tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
 
         // Android can end the app at any moment. Every text is still there then, and so is the menu it is typed into.
-        tap(hasContentDescription(text(R.string.logging_more_of_set, 1)))
+        tap(hasContentDescription(text(R.string.menu_of, text(R.string.logging_set_number, 1))))
         write(R.string.logging_label, "와이드")
         write(R.string.logging_note, "벨트 없이")
         restart()
@@ -59,7 +59,7 @@ class WriteNotesTest {
         field(text(R.string.logging_note)).assertTextContains("벨트 없이")
         close()
 
-        tap(hasContentDescription(text(R.string.logging_more_of_entry, "Back squat")))
+        tap(hasContentDescription(text(R.string.menu_of, "Back squat")))
         write(R.string.logging_note, "천천히 내려가기")
         restart()
         field(text(R.string.logging_note)).assertTextContains("천천히 내려가기")
