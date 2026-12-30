@@ -117,10 +117,13 @@ class CalendarViewModel @Inject constructor(
     /** Apart from [state], because it comes and goes by itself. */
     val message: StateFlow<Message?> = mutableMessage.asStateFlow()
 
-    /** Says it instead of the last [message]. The Undo of that one ends, and so nothing has to wait for it any more. */
-    private fun say(message: Message?) {
+    /**
+     * Says it instead of the last [message]. The Undo of that one ends, and so nothing has to wait for it any more, but
+     * for what the new one brings back.
+     */
+    private fun say(message: Message?, forUndo: List<Workout> = emptyList()) {
         mutableMessage.value = message
-        workouts.setForUndo(emptyList())
+        workouts.setForUndo(forUndo)
     }
 
     private fun entries(
@@ -139,7 +142,7 @@ class CalendarViewModel @Inject constructor(
 
     /**
      * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A date that
-     * the user has chosen stays for a short time.
+     * the user has chosen stays for a short time. Then it finishes the Workouts that the user has forgotten.
      *
      * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
      */
@@ -151,7 +154,28 @@ class CalendarViewModel @Inject constructor(
             if (shown.value?.save() == false) return@move
             val chosen = chosenDate.value?.takeIf { isBackSoon() }
             if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
-        }.join()
+        }
+        // First, because the one on screen is left alone. The user can have moved on meanwhile.
+        while (moving?.isActive == true) moving?.join()
+        workouts.finishForgotten(onScreen = shown.value?.date).onSuccess {
+            if (it.isNotEmpty()) offerToBringBack(it)
+        }
+    }
+
+    /**
+     * Says what has become of the [forgotten] Workouts. When Undo cannot be saved, it is offered again.
+     *
+     * Only now it tells which Exercises have to stay, although the Workouts have changed already. In between, nobody can
+     * have deleted one, because that takes several taps on another screen.
+     */
+    private fun offerToBringBack(forgotten: List<Workout>) {
+        val undo: () -> Unit = {
+            // Undispatched, so that it is in the queue before the app does anything else
+            viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                workouts.bringBack(forgotten).onFailure { offerToBringBack(forgotten) }
+            }
+        }
+        say(Message(forgottenText(forgotten), undo), forUndo = forgotten)
     }
 
     private fun isBackSoon(): Boolean {
@@ -346,8 +370,9 @@ class CalendarViewModel @Inject constructor(
         // The second of two quick taps finds nothing, and neither does one that comes after a change
         if (mutableMessage.value != message) return
         message.undo?.invoke()
-        // Only now, because until here the Exercises were used by nothing else
-        say(null)
+        // Only now, because until here the Exercises were used by nothing else. If it has failed by now, there is a new
+        // message already, and that one stays.
+        closeMessage(message)
     }
 
     fun closeMessage(message: Message) {
