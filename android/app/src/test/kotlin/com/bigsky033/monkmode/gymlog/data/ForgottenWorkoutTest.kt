@@ -7,10 +7,14 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeLabel
 import com.bigsky033.monkmode.gymlog.domain.changeNote
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
@@ -287,7 +291,10 @@ class ForgottenWorkoutTest {
         assertEquals(ticked(monday), saved(monday))
     }
 
-    /** Leg Press with a switched weight, one Set with a tick and one without, and Leg Curl without a tick. */
+    /**
+     * Leg Press with a switched weight, one Set with a tick and one without, and Leg Curl without a tick. Everything has
+     * a note, and Leg Press also has a label and a warm-up mark.
+     */
     private fun ticked(date: LocalDate): Workout = example.copy(
         date = date,
         entries = example.entries.map { entry ->
@@ -304,7 +311,15 @@ class ForgottenWorkoutTest {
         val set = entry.sets.single().id
         val (weight, reps) = legPress.columns
         it.changeValue(set, weight, 10_000).changeValue(set, reps, 8)
-            .switchUnit(entry.id, weight).tick(set, legPress).addSet(entry.id)
+            .switchUnit(entry.id, weight).tick(set, legPress)
+            .changeLabel(set, "와이드", emptyList()).markWarmUp(set, true).addSet(entry.id)
+    }.let {
+        val withNotes = it.entries.fold(it.changeNote("출장지 헬스장")) { workout, entry ->
+            workout.changeNoteOfEntry(entry.id, "천천히 내려가기")
+        }
+        it.entries.flatMap { entry -> entry.sets }.fold(withNotes) { workout, set ->
+            workout.changeNoteOfSet(set.id, "벨트 없이")
+        }
     }
 
     private suspend fun save(workout: Workout, time: LocalDateTime) {
