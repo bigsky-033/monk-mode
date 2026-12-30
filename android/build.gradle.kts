@@ -39,6 +39,7 @@ kover {
                     "TextInput",
                     "NameInput",
                     "NumberInput",
+                    "NoteInput",
                     "Keyboard",
                     "Choice",
                     "DayButtons",
@@ -52,7 +53,7 @@ kover {
                     "SpokenTime",
                     "SupersetInput",
                     "UnitChoice",
-                    "WorkoutMenu",
+                    "Menu",
                     "MonkModeApp",
                     "Theme"
                 ).forEach {

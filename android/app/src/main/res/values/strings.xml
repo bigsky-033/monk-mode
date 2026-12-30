@@ -64,6 +64,8 @@
         <item quantity="other">%1$d seconds</item>
     </plurals>
     <string name="logging_tick_of_set">Done: set %1$d</string>
+    <string name="logging_more_of_set">More for set %1$d</string>
+    <string name="logging_note">Note</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
     <string name="logging_weight_unit">Weight unit</string>
     <string name="logging_shared_weight">Shared weight</string>

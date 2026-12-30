@@ -34,9 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,6 +83,7 @@ import kotlinx.coroutines.launch
 /** The Workout in progress. One entry is open, and the others are one line. */
 @Composable
 fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
+    var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
@@ -90,7 +95,11 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
         ) {
             state.entries.forEach {
                 key(it.entry.id) {
-                    if (it.isOpen) OpenEntry(it, viewModel) else ClosedEntry(it, viewModel::open)
+                    if (it.isOpen) {
+                        OpenEntry(it, viewModel, onMenu = { id -> menuOf = id })
+                    } else {
+                        ClosedEntry(it, viewModel::open)
+                    }
                 }
             }
             OutlinedButton(
@@ -105,6 +114,14 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
     }
     if (state.isAdding) {
         PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
+    }
+    val hasMenu = state.entries.any { entry -> entry.entry.sets.any { it.id == menuOf } }
+    // Such as after midnight. The menu must not come back together with its Workout.
+    if (!hasMenu) menuOf = null
+    state.entries.forEach { entry ->
+        entry.entry.sets.find { it.id == menuOf }?.let {
+            SetMenu(entry, it, viewModel, onClose = { menuOf = null })
+        }
     }
 }
 
@@ -164,7 +181,11 @@ private fun Progress(state: EntryState) {
 }
 
 @Composable
-private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
+private fun OpenEntry(
+    state: EntryState,
+    viewModel: CalendarViewModel,
+    onMenu: (id: String) -> Unit
+) {
     val card = remember { BringIntoViewRequester() }
     val addSet = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
@@ -203,7 +224,8 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                     // Without it, the lines of the Sets would run into each other
                     val hasLines = !state.exercise.fitsOneRow
                     if (hasLines) HorizontalDivider(Modifier.padding(CardPadding, 3.dp))
-                    SetRow(number, set, columns, state, viewModel)
+                    SetRow(number, set, columns, state, viewModel, onMenu)
+                    Note(set.note)
                 }
             }
             // An Exercise that is just done is done once
@@ -358,7 +380,8 @@ private fun SetRow(
     set: WorkoutSet,
     columns: List<ValueColumn>,
     state: EntryState,
-    viewModel: CalendarViewModel
+    viewModel: CalendarViewModel,
+    onMenu: (setId: String) -> Unit
 ) {
     val inputs = columns.associateWith {
         key(it) {
@@ -410,6 +433,11 @@ private fun SetRow(
         exercise = state.exercise,
         modifier = Modifier.padding(vertical = 3.dp),
         number = { SetNumber(number, onMark = { viewModel.markWarmUp(set.id, it) }) },
+        menu = {
+            MenuButton(ofSet(number, R.string.logging_more_of_set, R.string.more)) {
+                onMenu(set.id)
+            }
+        },
         tick = {
             Tick(
                 isTicked = set.performed,
@@ -431,6 +459,18 @@ private fun SetRow(
             onDone = if (column == columns.last()) ::tick else null
         )
     }
+}
+
+/** Below its Set, and only when there is one. */
+@Composable
+private fun Note(note: String) {
+    if (note.isEmpty()) return
+    Text(
+        text = note,
+        modifier = Modifier.padding(start = NumberWidth, end = CardPadding, bottom = 6.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 /** For a screen reader, with the number of the Set. */
