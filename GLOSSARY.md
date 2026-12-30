@@ -44,6 +44,10 @@ _Avoid_: Setup note, description
 Everything trained on one calendar date. A date has at most one **Workout**.
 _Avoid_: Session, log, day
 
+**Finish**:
+To end a **Workout**. Only its **Performed Sets** stay, and it is then a finished **Workout**, for reading. Until then, and when it is edited again, it is a **Workout** in progress.
+_Avoid_: Complete, close, save
+
 **Workout Entry**:
 One **Exercise** as it appears in one **Workout**, with its **Sets** and a note for that day.
 _Avoid_: Workout exercise, item
