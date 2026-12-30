@@ -4,13 +4,17 @@ import android.content.Context
 import android.net.Uri
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.asInFile
 import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.io.File
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import kotlinx.coroutines.flow.filterIsInstance
@@ -36,11 +40,20 @@ class ImportTestPhone(folder: File) : AutoCloseable {
     /** Each one stands for the next start of the app. */
     fun start() = BackupImports(context, data, PreviousDataFiles(context, clock))
 
-    /** A gym log that differs from the one with another [name]. */
-    fun log(name: String): Backup {
+    /**
+     * A gym log that differs from the one with another [name]. Its Workout is in progress, and either has only a note, or
+     * one Set that [isDone].
+     */
+    fun log(name: String, daysAgo: Long = 0, isDone: Boolean = false): Backup {
         val exercise = newExercise(name, ExerciseType.WeightAndReps, WeightUnit.Kg)
-        val workout = Workout(clock.time.toLocalDate(), emptyList(), note = name)
-        return Backup(listOf(exercise), listOf(SavedWorkout(workout, clock.instant())))
+        val set = WorkoutSet("set", listOf(PartValues(6250, WeightUnit.Kg, 4)), performed = true)
+        val workout = Workout(
+            date = clock.time.toLocalDate().minusDays(daysAgo),
+            entries = listOf(WorkoutEntry("entry", exercise.id, listOf(set))).filter { isDone },
+            note = if (isDone) "" else name
+        )
+        val changedAt = clock.instant().minus(Duration.ofDays(daysAgo))
+        return Backup(listOf(exercise), listOf(SavedWorkout(workout, changedAt)))
     }
 
     /** What the user does in the app, without an import. */
