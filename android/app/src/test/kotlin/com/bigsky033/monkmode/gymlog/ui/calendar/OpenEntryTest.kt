@@ -40,6 +40,7 @@ class OpenEntryTest {
     val app = createAndroidComposeRule<MainActivity>()
 
     private val hipThrust = newExercise("Hip thrust", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        .copy(fixedNote = "벤치 낮은 쪽\n")
     private val airSquat = newExercise("Air squat", ExerciseType.Reps, WeightUnit.Kg)
     private val calendar by lazy { CalendarOnScreen(app, hipThrust, airSquat) }
     private val entries = listOf(hipThrust, airSquat).map {
@@ -68,6 +69,16 @@ class OpenEntryTest {
         app.onNode(menu).performClick()
         waitFor(field)
         app.onNode(field).assertTextContains("출장지\n헬스장")
+    }
+
+    @Test
+    fun `an open entry shows the Fixed Note of its Exercise`() {
+        calendar.show(*entries)
+
+        app.onNode(hasText("벤치 낮은 쪽")).assertExists()
+
+        app.onNode(hasText("Air squat")).performClick()
+        app.onNode(hasText("벤치 낮은 쪽")).assertDoesNotExist()
     }
 
     private fun waitFor(matcher: SemanticsMatcher) =

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -232,17 +233,9 @@ private fun OpenEntry(
                     onMenu(state.entry.id)
                 }
             }
-            if (state.entry.note.isNotEmpty()) {
-                Text(
-                    text = state.entry.note,
-                    modifier = Modifier.padding(
-                        start = CardPadding,
-                        end = CardPadding,
-                        bottom = 6.dp
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            val colors = MaterialTheme.colorScheme
+            EntryText(state.exercise.fixedNote.trim(), colors.onSurfaceVariant)
+            EntryText(state.entry.note, colors.onSurface)
             val columns = state.exercise.columns
             if (columns.isNotEmpty()) {
                 ColumnNames(state) {
@@ -276,6 +269,18 @@ private fun OpenEntry(
             }
         }
     }
+}
+
+/** Something to read before the Sets, if there is any. */
+@Composable
+private fun EntryText(text: String, color: Color) {
+    if (text.isEmpty()) return
+    Text(
+        text = text,
+        modifier = Modifier.padding(start = CardPadding, end = CardPadding, bottom = 6.dp),
+        color = color,
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 @Composable
