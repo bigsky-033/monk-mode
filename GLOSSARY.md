@@ -42,6 +42,10 @@ _Avoid_: Category, label
 A note that belongs to an **Exercise** and is shown every time it is performed, such as a machine position.
 _Avoid_: Setup note, description
 
+**Merge**:
+To move everything of one **Exercise** to another one and then remove the first. The other one keeps its main name, and the names of the removed one become its **Aliases**.
+_Avoid_: Combine, join, replace
+
 ### Training
 
 **Workout**:
