@@ -18,6 +18,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
@@ -141,6 +142,23 @@ class ForgottenViewModelTest {
             // Only yesterday's can go on
             state<CalendarState.Logging>(tuesday)
             assertEquals(ticked(monday), saved(monday))
+        }
+    }
+
+    @Test
+    fun `nothing is said about one with only a note, and it is still in progress on its date`() {
+        val noted = Workout(monday).add(legCurl).changeNote("출장지 헬스장")
+        test(noted, ticked(monday.minusDays(1))) {
+            open()
+
+            assertEquals(R.string.forgotten_finished, offered().text)
+            viewModel.closeMessage(offered())
+            leaveAndOpen()
+            assertNull(viewModel.message.value)
+
+            viewModel.goTo(monday).join()
+            state<CalendarState.Logging>(monday)
+            assertEquals(noted, saved(monday))
         }
     }
 

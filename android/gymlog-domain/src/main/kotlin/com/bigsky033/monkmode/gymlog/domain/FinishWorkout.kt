@@ -17,8 +17,19 @@ fun Workout.finish(): Workout {
     return copy(entries = performed.filter { it.sets.isNotEmpty() }, finished = true)
 }
 
-/** What stays of a Workout that the user has forgotten to finish. Null when nothing is ticked, so nothing was done. */
-fun Workout.finishForgotten(): Workout? = if (performedSets.isEmpty()) null else finish()
+/**
+ * What stays of a Workout that the user has forgotten to finish. Null when nothing is ticked, so nothing was done. But
+ * what the user has written must not get lost, so a Workout with a note stays as it is.
+ */
+fun Workout.finishForgotten(): Workout? = when {
+    performedSets.isNotEmpty() -> finish()
+    hasNote -> this
+    else -> null
+}
+
+private val Workout.hasNote: Boolean
+    get() = (entries.flatMap { it.sets.map(WorkoutSet::note) + it.note } + note)
+        .any { it.isNotEmpty() }
 
 private fun WorkoutSet.withoutOriginalWeight() =
     copy(values = values.map { it.copy(originalWeight = null) })

@@ -68,7 +68,7 @@ class WorkoutStore @Inject constructor(
 
     /**
      * Finishes every Workout that the user has forgotten to finish, or deletes it when nothing is ticked. Returns them
-     * as they were before. The one [onScreen] is not forgotten.
+     * as they were before. The one [onScreen] is not forgotten, and one with only a note stays as it is.
      *
      * It changes all of them or none. The same is true for [bringBack].
      */
@@ -78,7 +78,8 @@ class WorkoutStore @Inject constructor(
             val lastChange = clock.instant() - ForgottenAfter
             dao.findForgotten(LocalDate.now(clock).toString(), lastChange.toEpochMilli())
                 .map { it.toWorkout() }
-                .filter { it.date != onScreen }
+                // Also saving it as it is would count as a change
+                .filter { it.date != onScreen && it.finishForgotten() != it }
                 .onEach { replace(it.date, it.finishForgotten()) }
         }
     }

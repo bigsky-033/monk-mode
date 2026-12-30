@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
@@ -32,6 +33,7 @@ class ForgottenWorkoutTest {
     private val workouts = WorkoutStore(database, writes, clock)
 
     private val monday = LocalDate.of(2027, 1, 4)
+    private val sunday = monday.minusDays(1)
     private val tuesday = monday.plusDays(1)
     private val wednesday = monday.plusDays(2)
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
@@ -88,6 +90,29 @@ class ForgottenWorkoutTest {
         assertEquals(listOf(untouched, Workout(tuesday)), finishForgotten())
         assertEquals(null, saved(monday))
         assertEquals(null, saved(tuesday))
+    }
+
+    @Test
+    fun `one with only a note stays untouched, and the others are finished or deleted`() = runTest {
+        val noted = Workout(tuesday).add(legCurl).changeNote("출장지 헬스장")
+        val nothingTicked = Workout(sunday).add(legCurl)
+        save(nothingTicked, sunday.atTime(18, 0))
+        save(ticked(monday), monday.atTime(18, 0))
+        save(noted, tuesday.atTime(10, 0))
+        clock.time = wednesday.atTime(10, 0)
+
+        val forgotten = finishForgotten()
+
+        assertEquals(listOf(nothingTicked, ticked(monday)), forgotten)
+        assertEquals(null, saved(sunday))
+        assertEquals(ticked(monday).finish(), saved(monday))
+        assertEquals(noted, saved(tuesday))
+        // It would be Tuesday if that Workout had been saved again
+        assertEquals(wednesday, workouts.currentDate())
+
+        workouts.bringBack(forgotten).getOrThrow()
+        assertEquals(noted, saved(tuesday))
+        assertEquals(wednesday, workouts.currentDate())
     }
 
     @Test

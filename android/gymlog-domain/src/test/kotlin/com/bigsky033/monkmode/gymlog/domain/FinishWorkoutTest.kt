@@ -51,6 +51,25 @@ class FinishWorkoutTest {
     }
 
     @Test
+    fun `a forgotten Workout with only a note stays as it is, wherever the note is`() {
+        val workout = workoutOf(entry("a", set("1"), set("2")), entry("b", set("3")))
+        val notes = listOf<Workout.(String) -> Workout>(
+            { changeNoteOfSet("2", it) },
+            { changeNoteOfEntry("b", it) },
+            { changeNote(it) }
+        )
+        notes.forEach { write ->
+            val noted = workout.write("벨트 없이")
+            assertEquals(noted, noted.finishForgotten())
+
+            assertNull(workout.write(" \n ").finishForgotten())
+
+            val ticked = noted.changeSet("1") { it.copy(performed = true) }
+            assertEquals(ticked.finish(), ticked.finishForgotten())
+        }
+    }
+
+    @Test
     fun `Finish forgets the Original Weight, but keeps every other value`() {
         val values = PartValues(4_500, WeightUnit.Kg, 8, 720, 850, 400, originalWeight = 10_000)
         val switched = WorkoutSet("1", listOf(values), performed = true)

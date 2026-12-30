@@ -53,7 +53,7 @@ To end a **Workout**. Only its **Performed Sets** stay, and it is then a finishe
 _Avoid_: Complete, close, save
 
 **Forgotten Workout**:
-A **Workout** in progress on an earlier date that has not changed for 4 hours. The next time the app is opened, it is finished, or deleted when it has no **Performed Set**.
+A **Workout** in progress on an earlier date that has not changed for 4 hours. The next time the app is opened, it is finished, or deleted when it has neither a **Performed Set** nor a note. With only a note, it stays in progress.
 _Avoid_: Abandoned, stale, unfinished. Only on screen, where nobody should feel blamed, the app says "Earlier workout" and "지난 운동".
 
 **Workout Entry**:
