@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -27,12 +28,23 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import kotlinx.coroutines.delay
 
 private const val SHOWN_MILLIS = 2_200L
 private const val SHOWN_WITH_UNDO_MILLIS = 6_000L
+
+/** What a screen leaves empty at its end, so that a message does not hide its last button. Enough for two lines. */
+@Composable
+fun spaceForMessage(): Dp {
+    val style = MaterialTheme.typography.bodyLarge
+    // Android enlarges a small size more than a large one. A line grows with its letters, not with its own size.
+    val letters = with(LocalDensity.current) { style.fontSize.toDp() }
+    val line = letters * (style.lineHeight.value / style.fontSize.value)
+    return 40.dp + line * 2
+}
 
 /**
  * Shows the [message] in front of a screen, at its bottom. After a few seconds, it asks with [onTimeout] to take it away.

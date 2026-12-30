@@ -31,6 +31,7 @@ import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
+import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /** The [entries] of a finished Workout. It shows only what was done, and changes nothing. */
@@ -39,7 +40,7 @@ fun ReadingView(entries: List<EntryState>) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = spaceForMessage())
     ) {
         entries.forEach { FinishedEntry(it) }
     }

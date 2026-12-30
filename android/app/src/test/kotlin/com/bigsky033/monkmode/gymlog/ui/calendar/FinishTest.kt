@@ -1,0 +1,204 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.endAndRestart
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Runs the whole app, with its real database. */
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "w360dp-h640dp")
+@RunWith(RobolectricTestRunner::class)
+class FinishTest {
+    @get:Rule
+    val app = createEmptyComposeRule()
+
+    private var activity = Robolectric.buildActivity(MainActivity::class.java)
+
+    @Test
+    fun `a number that is still being typed counts, and Undo brings everything back`() {
+        startWith("Leg Press")
+        node(weight(1)).performTextInput("100")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.logging_add_set)
+        node(reps(1)).performClick()
+        node(reps(1)).performTextInput("12")
+        node(reps(1)).assertIsFocused()
+
+        tap(R.string.finish)
+
+        waitFor(hasText("100 × 12"))
+        waitUntilGone(tick(2))
+        tap(R.string.undo)
+        node(tick(1)).assertIsOn()
+        node(tick(2)).assertIsOff()
+        node(reps(1)).assert(hasText("12"))
+        node(reps(2)).assert(hasText("8"))
+    }
+
+    @Test
+    fun `without a tick, Finish says so and leaves everything as it is`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("12")
+
+        tap(R.string.finish)
+
+        waitFor(hasText(text(R.string.finish_nothing_ticked)))
+        node(reps(1)).assertIsNotFocused().assert(hasText("12"))
+        node(tick(1)).assertIsOff()
+    }
+
+    @Test
+    fun `a message does not hide the last button of the logging view`() {
+        startWithLongWorkout(isTicked = false)
+        tap(R.string.finish)
+        repeat(3) { scrollable().performTouchInput { swipeUp() } }
+
+        assertAboveMessage(hasText("+ " + text(R.string.logging_add_exercise)))
+    }
+
+    /** Each field can scroll, too. */
+    private fun scrollable() = app.onAllNodes(hasScrollAction()).onFirst()
+
+    /** Returns where the message starts. */
+    private fun assertAboveMessage(matcher: SemanticsMatcher): Float {
+        val message = node(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        val top = message.fetchSemanticsNode().boundsInRoot.top
+        val bottom = node(matcher).fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(bottom <= top, "It ends at $bottom, and the message starts at $top")
+        return top
+    }
+
+    /** 13 Sets with 8 reps. Only the first one has a tick. */
+    private fun startWithLongWorkout(isTicked: Boolean = true) {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        if (isTicked) node(tick(1)).performClick()
+        repeat(12) {
+            app.onNode(hasText(text(R.string.logging_add_set))).performScrollTo().performClick()
+        }
+    }
+
+    @Test
+    fun `the date and Finish stay on screen while a long Workout scrolls`() {
+        startWith("Leg Press")
+        repeat(12) {
+            app.onNode(hasText(text(R.string.logging_add_set))).performScrollTo().performClick()
+        }
+        listOf(1, 13).forEach {
+            app.onNode(tick(it)).performScrollTo().assertIsDisplayed()
+            app.onNode(isHeading() and hasText("Leg Press").not()).assertIsDisplayed()
+            app.onNode(hasText(text(R.string.finish))).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the second of two quick taps on Undo ticks nothing behind it`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        repeat(9) {
+            app.onNode(hasText(text(R.string.logging_add_set))).performScrollTo().performClick()
+        }
+        node(tick(1)).performScrollTo().performClick()
+        tap(R.string.finish)
+        waitFor(hasText(text(R.string.undo)))
+        app.mainClock.advanceTimeBy(1_000)
+        val place = node(hasText(text(R.string.undo))).fetchSemanticsNode().boundsInRoot.center
+
+        app.mainClock.autoAdvance = false
+        repeat(2) {
+            app.onRoot().performTouchInput { click(place) }
+            repeat(3) { app.mainClock.advanceTimeByFrame() }
+        }
+        app.mainClock.autoAdvance = true
+
+        node(tick(1)).assertIsOn()
+        (2..10).forEach { app.onNode(tick(it)).assertIsOff() }
+    }
+
+    @Test
+    fun `after a restart, a finished Workout is there for reading, without Undo`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.finish)
+        waitFor(hasText(text(R.string.undo)))
+
+        activity.recreate()
+        waitFor(hasText(text(R.string.undo)))
+
+        activity = activity.endAndRestart()
+        waitFor(hasText("Leg Press"))
+        app.onNode(hasText(text(R.string.undo))).assertDoesNotExist()
+        app.onNode(hasText(text(R.string.finish))).assertDoesNotExist()
+    }
+
+    private fun startWith(exercise: String) {
+        activity.setup()
+        tap(R.string.calendar_start_empty)
+        waitFor(hasText(text(R.string.exercises_search)))
+        app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
+            .performTextReplacement(exercise)
+        node(hasText(text(R.string.exercises_create, exercise))).performClick()
+        tap(R.string.create_exercise_create)
+        waitUntilGone(hasText(text(R.string.logging_add_exercise)))
+        waitFor(hasText(exercise))
+    }
+
+    private fun weight(set: Int) = field(R.string.logging_weight_of_set, set)
+
+    private fun reps(set: Int) = field(R.string.logging_reps_of_set, set)
+
+    private fun field(@StringRes label: Int, set: Int) =
+        hasSetTextAction() and hasText(text(label, set))
+
+    private fun tick(set: Int) = hasContentDescription(text(R.string.logging_tick_of_set, set))
+
+    private fun tap(@StringRes text: Int) {
+        node(hasText(text(text))).performClick()
+    }
+
+    private fun node(matcher: SemanticsMatcher) = waitFor(matcher).let { app.onNode(matcher) }
+
+    private fun waitFor(matcher: SemanticsMatcher) =
+        app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
+
+    private fun waitUntilGone(matcher: SemanticsMatcher) =
+        app.waitUntilDoesNotExist(matcher, WAIT_LIMIT)
+
+    private fun text(@StringRes id: Int, vararg arguments: Any) =
+        activity.get().getString(id, *arguments)
+}

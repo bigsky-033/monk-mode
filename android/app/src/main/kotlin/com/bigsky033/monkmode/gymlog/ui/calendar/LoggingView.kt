@@ -66,6 +66,7 @@ import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
+import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /** The Workout in progress. One entry is open, and the others are one line. */
@@ -78,7 +79,7 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 8.dp, end = 8.dp, bottom = 24.dp)
+                .padding(start = 8.dp, end = 8.dp, bottom = spaceForMessage())
         ) {
             state.entries.forEach {
                 key(it.entry.id) {
