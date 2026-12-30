@@ -11,8 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.MergeProblem
+import com.bigsky033.monkmode.gymlog.domain.isSuperset
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.ui.hasJustOpened
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
@@ -58,3 +62,38 @@ private fun Parts(removed: Exercise, into: Exercise) {
         names.forEach { (old, new) -> Text(stringResource(R.string.merge_part, old, new)) }
     }
 }
+
+/** Says that the [exercise] was not merged, and why. */
+@Composable
+fun MergeRefusedDialog(refusal: MergeResult.Refused, exercise: Exercise, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(onClose) { Text(stringResource(R.string.ok)) }
+        },
+        // Its button is almost where the one of the question was. A double tap there must not close this unread.
+        modifier = Modifier.ignoreTaps(hasJustOpened()),
+        title = { Text(stringResource(R.string.merge_refused)) },
+        text = {
+            Text(
+                when (refusal) {
+                    is MergeResult.DoesNotFit -> refusal.problem.text(exercise)
+                    MergeResult.WorkoutNotSaved -> stringResource(R.string.merge_not_saved)
+                }
+            )
+        },
+        properties = DialogProperties(dismissOnClickOutside = false)
+    )
+}
+
+/** Says why an [exercise] and another one do not fit together. It is the same for both of them. */
+@Composable
+fun MergeProblem.text(exercise: Exercise): String = stringResource(
+    when (this) {
+        MergeProblem.PartCount -> R.string.merge_other_part_count
+        MergeProblem.Types if exercise.isSuperset -> R.string.merge_other_part_types
+        MergeProblem.Types -> R.string.merge_other_type
+        MergeProblem.SharedWeight -> R.string.merge_other_shared_weight
+        MergeProblem.PartOrder -> R.string.merge_other_part_order
+    }
+)
