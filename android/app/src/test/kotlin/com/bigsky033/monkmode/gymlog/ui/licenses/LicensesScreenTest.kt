@@ -110,7 +110,7 @@ class LicensesScreenTest {
 
         app.mainClock.autoAdvance = false
         link.performClick()
-        // Reading the list takes real time. The clock of the screen is much slower here, so it still fades in.
+        // Reading the list takes real time. The clock of the screen is much slower here, so it is still a double tap.
         app.waitUntil(WAIT_LIMIT) {
             app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
             app.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty()
@@ -124,7 +124,7 @@ class LicensesScreenTest {
     @Test
     fun `goes back only one screen when Back is tapped twice`() {
         openLicenses()
-        // At once, and while the license fades out
+        // At once, and when the list is already there
         listOf(0, 10).forEach { framesBetween ->
             openProtobuf()
             val back = app.onNode(hasContentDescription(text(R.string.back)))
@@ -138,6 +138,29 @@ class LicensesScreenTest {
 
             app.onNode(isHeading() and hasText(text(R.string.licenses))).assertExists()
         }
+    }
+
+    @Test
+    fun `a tap on the list counts as soon as the user is back`() {
+        openLicenses()
+        openProtobuf()
+
+        // Otherwise it would be the second tap of a double tap
+        app.mainClock.advanceTimeBy(300)
+        val row = hasText(protobuf) and !isHeading()
+        app.mainClock.autoAdvance = false
+        pressBack()
+        val back = app.mainClock.currentTime
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeByFrame()
+            app.onAllNodes(isHeading() and hasText(protobuf)).fetchSemanticsNodes().isEmpty()
+        }
+        // It takes a few frames. A fade would take longer, and the license on top would get the tap.
+        assertTrue(app.mainClock.currentTime - back < 200)
+        app.onNode(row).performTouchInput { click() }
+        app.mainClock.autoAdvance = true
+
+        waitFor(isHeading() and hasText(protobuf))
     }
 
     @Test

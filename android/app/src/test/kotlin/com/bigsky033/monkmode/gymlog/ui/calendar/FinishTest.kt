@@ -276,7 +276,7 @@ class FinishTest {
     }
 
     @Test
-    fun `turning the phone while another tab opens does not save Undo`() {
+    fun `turning the phone right after another tab has opened does not save Undo`() {
         startWith("Leg Press")
         node(reps(1)).performTextInput("8")
         node(tick(1)).performClick()
@@ -285,9 +285,7 @@ class FinishTest {
 
         app.mainClock.autoAdvance = false
         app.onNode(isSelectable() and hasText(text(R.string.tab_exercises))).performClick()
-        // The Calendar is still there, and goes away slowly
         app.mainClock.advanceTimeBy(100)
-        app.onNode(hasText(text(R.string.workout_edit))).assertExists()
         activity.recreate()
         app.mainClock.autoAdvance = true
 

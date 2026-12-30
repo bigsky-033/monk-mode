@@ -1,5 +1,8 @@
 package com.bigsky033.monkmode.app
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -79,6 +82,9 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
             .consumeWindowInsets(innerPadding)
             .imePadding()
             .ignoreSecondTap(backStack.last()),
+        transitionSpec = { AtOnce },
+        popTransitionSpec = { AtOnce },
+        predictivePopTransitionSpec = { AtOnce },
         entryProvider = entryProvider {
             entry<Tab> { tab ->
                 when (tab) {
@@ -116,6 +122,9 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
         }
     )
 }
+
+/** Without a fade. The old screen would lie on top of the new one meanwhile, and take the taps. */
+private val AtOnce = EnterTransition.None togetherWith ExitTransition.None
 
 /** Calendar stays below the other tabs, so that Back leads to it before it leaves the app. */
 private fun NavBackStack<NavKey>.open(tab: Tab) {

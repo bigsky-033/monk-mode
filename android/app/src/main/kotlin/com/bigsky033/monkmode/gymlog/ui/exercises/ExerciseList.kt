@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.sortedTags
@@ -119,12 +118,7 @@ private fun Exercises(
             }
         }
         items(state.search.found, key = Exercise::id) { exercise ->
-            // Not while the screen fades in. It would take the second of two quick taps on Back.
-            ExerciseRow(
-                exercise,
-                onClick = dropUnlessResumed { onTap(exercise) },
-                whyNot = whyNot(exercise)
-            )
+            ExerciseRow(exercise, onClick = { onTap(exercise) }, whyNot = whyNot(exercise))
         }
         if (state.hasMoreWithoutTag) {
             item(key = "more") {

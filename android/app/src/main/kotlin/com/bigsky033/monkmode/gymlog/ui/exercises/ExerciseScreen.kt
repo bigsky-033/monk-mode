@@ -30,11 +30,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -111,13 +108,10 @@ private fun Page(
     onMerge: () -> Unit
 ) {
     val exercise = state.exercise
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    // The page fades in above the list, and would take the second of two quick taps there
-    val isFading = lifecycle != Lifecycle.State.RESUMED
     val hasSomethingMoved = hasJustChanged(exercise.aliases to exercise.hidden)
     Column(
         modifier = Modifier
-            .ignoreTaps(isFading || hasKeyboardJustClosed() || hasSomethingMoved)
+            .ignoreTaps(hasKeyboardJustClosed() || hasSomethingMoved)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),

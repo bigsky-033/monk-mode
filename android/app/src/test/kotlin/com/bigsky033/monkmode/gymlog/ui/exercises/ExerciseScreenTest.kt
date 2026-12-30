@@ -209,27 +209,6 @@ class ExerciseScreenTest {
         app.onNode(titleOf("Leg Press")).assertDoesNotExist()
     }
 
-    @Test
-    fun `changes nothing when it is opened with two quick taps`() {
-        openPageOf("Leg Press")
-        val add = hasText("+ " + text(R.string.exercise_add_alias))
-        val place = app.onNode(add).fetchSemanticsNode().boundsInRoot.center
-        tap(hasContentDescription(text(R.string.back)))
-        waitFor(rowOf("Leg Press"))
-
-        app.mainClock.autoAdvance = false
-        app.onNode(rowOf("Leg Press")).performClick()
-        app.waitUntil(WAIT_LIMIT) {
-            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
-            app.onAllNodes(add).fetchSemanticsNodes().isNotEmpty()
-        }
-        app.onRoot().performTouchInput { click(place) }
-        app.mainClock.autoAdvance = true
-
-        app.waitForIdle()
-        app.onNode(field(R.string.exercise_alias)).assertDoesNotExist()
-    }
-
     private fun removeButtonOf(alias: String) =
         hasContentDescription(text(R.string.exercise_remove_alias, alias))
 

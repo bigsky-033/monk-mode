@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.dropUnlessResumed
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.Library
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -41,9 +40,7 @@ fun LicensesScreen(
         libraries?.let { all ->
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 items(all, key = Library::name) { library ->
-                    // Not while the screen fades in. It lies above the last one already, and would take the second
-                    // of two quick taps there.
-                    LibraryRow(library, onClick = dropUnlessResumed { onOpen(library.name) })
+                    LibraryRow(library, onClick = { onOpen(library.name) })
                 }
             }
         }
