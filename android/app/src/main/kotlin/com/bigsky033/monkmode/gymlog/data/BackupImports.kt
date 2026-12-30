@@ -109,10 +109,24 @@ class BackupImports @Inject constructor(
 
     private val start = scope.launch {
         runCatching {
-            deleteUnfinished()
+            // Nobody knows whether one was going on when the database was lost
+            val wasLost = keepWhatIsLeft()
+            deleteUnfinished().takeUnless { wasLost }
         }.getOrNull()?.let { report(it, ImportProblem.Interrupted) }
         // If the database does not open, the screens are there anyway, and say so as they always do
         settle(runCatching { data.replacements() }.getOrDefault(0))
+    }
+
+    /**
+     * When the database was lost, the Previous Data is the only copy of the gym log. From now on it counts again, so nothing
+     * deletes it, and the next replacement has a number of its own. Returns whether this was so.
+     */
+    private suspend fun keepWhatIsLeft(): Boolean {
+        // This comes first, before the user can enter anything. Reading a copy can take seconds.
+        if (!data.isEmpty()) return false
+        val left = previous.findLeft(data.replacements()) ?: return false
+        data.countOnFrom(left)
+        return true
     }
 
     /** Only the database knows which ones have happened. If it does not say so, everything stays. */

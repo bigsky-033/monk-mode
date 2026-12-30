@@ -35,6 +35,19 @@ class GymLogData @Inject constructor(
     }
 
     /**
+     * Counts on from [number], for a database that was lost and starts from scratch. Its Previous Data still has the number
+     * from before.
+     */
+    suspend fun countOnFrom(number: Int) = writes.read {
+        database.useWriterConnection { it.executeSQL("$REPLACEMENTS = $number") }
+    }
+
+    /** Whether the database has nothing. Much faster than [readAll]. */
+    suspend fun isEmpty(): Boolean = writes.read {
+        database.useReaderConnection { it.readNumber(COUNT_FIRST_ONES) == 0 }
+    }
+
+    /**
      * Puts [new] in the place of everything that is there. [keep] first gets all of that, as from [readAll], and nothing
      * can change in between. It also gets the number that [replacements] will be, and that becomes true in the same moment
      * as the new data is there, also when the phone goes off meanwhile.
@@ -130,6 +143,9 @@ internal fun Backup.inOrder() =
  * belongs to its transaction, as a change to a table does.
  */
 private const val REPLACEMENTS = "PRAGMA application_id"
+
+private const val COUNT_FIRST_ONES =
+    "SELECT EXISTS (SELECT 1 FROM exercise) + EXISTS (SELECT 1 FROM workout)"
 
 private fun WorkoutEntry.withUnits(parts: List<Part>) = copy(
     sets = sets.map { set ->

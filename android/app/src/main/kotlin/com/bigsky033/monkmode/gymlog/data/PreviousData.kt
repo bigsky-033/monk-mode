@@ -74,9 +74,10 @@ class PreviousDataFiles @Inject constructor(
 
     private val File.number get() = nameWithoutExtension.toInt()
 
+    private val numbersOfData get() = all.filter { it.extension == "json" }.map { it.number }
+
     /** The number of the Previous Data after the replacement [last]. */
-    private fun numberOfData(last: Int) =
-        all.filter { it.extension == "json" }.map { it.number }.filter { it <= last }.maxOrNull()
+    private fun numberOfData(last: Int) = numbersOfData.filter { it <= last }.maxOrNull()
 
     /** Null when they are not there, or damaged. Nothing that counts may depend on them. */
     private fun readNotes(number: Int) =
@@ -145,6 +146,15 @@ class PreviousDataFiles @Inject constructor(
         write(it)
         it.waitUntilStored()
     }
+
+    /**
+     * The number of the newest data that can be read, when there is some, but none counts after the replacement [last]. Next
+     * to an empty gym log, that one is all that is left: an empty gym log never becomes Previous Data, so the database was
+     * lost, or it has never got what the user has entered.
+     */
+    fun findLeft(last: Int): Int? = numbersOfData.sortedDescending()
+        .takeIf { numberOfData(last) == null }
+        ?.firstOrNull { readData(it) != null }
 
     /**
      * Deletes what belongs to a replacement after the [last] one, because that has not happened. Returns what it would have
