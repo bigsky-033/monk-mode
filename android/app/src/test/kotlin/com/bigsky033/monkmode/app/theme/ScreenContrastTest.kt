@@ -40,6 +40,7 @@ import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -311,8 +312,8 @@ class ScreenContrastTest {
 
     /** An empty field has only a name for screen readers, which nobody sees. */
     private fun fillFields(count: Int) {
-        waitFor(hasSetTextAction(), count)
-        repeat(count) { app.onAllNodes(hasSetTextAction())[it].performTextInput("12") }
+        waitFor(isNumberField(), count)
+        repeat(count) { app.onAllNodes(isNumberField())[it].performTextInput("12") }
     }
 
     private fun nameParts(vararg names: String) = names.forEachIndexed { index, name ->

@@ -36,6 +36,7 @@ import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.connectKeyboard
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import com.bigsky033.monkmode.gymlog.ui.exercises.label
+import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -434,7 +435,7 @@ class LogEveryTypeTest {
 
     /** Compares the fields of a [set] with their labels and their numbers, in the order on screen. */
     private fun assertFields(vararg expected: Pair<Int, String>, set: Int = 1) {
-        val fields = app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
+        val fields = app.onAllNodes(isNumberField()).fetchSemanticsNodes()
             // The middle, because a field with a time below its number can be higher than the others
             .sortedWith(
                 compareBy({ it.positionInRoot.y + it.size.height / 2 }, { it.positionInRoot.x })

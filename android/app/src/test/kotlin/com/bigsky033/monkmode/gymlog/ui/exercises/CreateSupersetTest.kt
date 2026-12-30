@@ -32,6 +32,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
+import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -235,7 +236,7 @@ class CreateSupersetTest {
 
     private fun shownNumbers(): List<String> {
         app.waitForIdle()
-        return app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
+        return app.onAllNodes(isNumberField()).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.EditableText].text }
     }
 

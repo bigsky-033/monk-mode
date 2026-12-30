@@ -65,6 +65,7 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -505,7 +506,7 @@ class LogSupersetTest {
     /** In the order of the screen: from the top to the bottom, and from left to right. */
     private fun shownFields(): List<ShownField> {
         app.waitForIdle()
-        return app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().map {
+        return app.onAllNodes(isNumberField()).fetchSemanticsNodes().map {
             ShownField(
                 it.config[SemanticsProperties.Text].first().text,
                 it.config[SemanticsProperties.EditableText].text,
