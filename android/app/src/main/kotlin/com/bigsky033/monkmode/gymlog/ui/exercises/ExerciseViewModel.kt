@@ -36,10 +36,9 @@ sealed interface ExerciseState {
         val fixedNote: String,
         val isUsed: Boolean
     ) : ExerciseState {
-        /** The Exercise Types to choose from. Empty when the type is fixed. */
+        /** The Exercise Types to choose from. Empty when the type is fixed, as it always is in a Superset. */
         val types: List<ExerciseType>
             get() {
-                // The Parts of a Superset come with #14
                 val type = exercise.parts.singleOrNull()?.type ?: return emptyList()
                 return ExerciseType.entries.filter { !isUsed || type.canBecome(it) }
                     .takeIf { it.size > 1 }.orEmpty()

@@ -94,6 +94,7 @@
     <string name="exercise_show_named_again">Show “%1$s” again</string>
     <string name="create_exercise_type">Exercise type</string>
     <string name="create_exercise_unit">Default unit</string>
+    <string name="exercise_parts">Parts</string>
     <string name="exercise_unit_of_part">Default unit of %1$s</string>
     <string name="create_exercise_part_name">Name of part %1$d</string>
     <string name="create_exercise_part_name_taken">Another part already has this name.</string>

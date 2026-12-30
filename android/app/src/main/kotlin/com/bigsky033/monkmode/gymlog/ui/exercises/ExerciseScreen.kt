@@ -36,10 +36,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.defaultUnitOf
 import com.bigsky033.monkmode.gymlog.domain.hasTag
+import com.bigsky033.monkmode.gymlog.domain.isSuperset
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.ui.ChipShape
 import com.bigsky033.monkmode.gymlog.ui.Choice
@@ -162,6 +164,7 @@ private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewMod
     val label = stringResource(R.string.create_exercise_type)
     if (state.types.isEmpty()) {
         Section(label) { Text(state.exercise.typeText()) }
+        if (state.exercise.isSuperset) Parts(state.exercise)
         return
     }
     var isAsking by rememberSaveable { mutableStateOf(false) }
@@ -184,6 +187,15 @@ private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewMod
             onConfirm = { viewModel.changeType(ExerciseType.WeightAndReps, it) },
             onClose = { isAsking = false }
         )
+    }
+}
+
+/** They can only be chosen when the Superset is created. */
+@Composable
+private fun Parts(superset: Exercise) {
+    Section(stringResource(R.string.exercise_parts)) {
+        superset.parts.forEach { Text(it.name + " · " + stringResource(it.type.label)) }
+        if (superset.sharedWeight) Text(stringResource(R.string.create_exercise_same_weight))
     }
 }
 

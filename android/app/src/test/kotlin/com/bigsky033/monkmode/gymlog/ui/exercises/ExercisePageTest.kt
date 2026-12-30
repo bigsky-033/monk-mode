@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.ui.exercises
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -108,6 +109,7 @@ class ExercisePageTest {
         val parts = names.map { partOf(ExerciseType.WeightAndReps, WeightUnit.Kg, it) }
         showUsed(newSuperset("Pullover + Shrug", parts))
         waitFor("Default unit of Pullover")
+        app.onNodeWithText("Same weight for all parts").assertDoesNotExist()
         app.onAllNodes(hasText("lb"))[1].performScrollTo().performClick()
 
         app.waitUntilExactlyOneExists(hasText("lb") and isSelected(), WAIT_LIMIT)
@@ -121,6 +123,12 @@ class ExercisePageTest {
         val parts = names.map { partOf(ExerciseType.WeightAndReps, WeightUnit.Kg, it) }
         showUsed(newSuperset("Curls", parts, sharedWeight = true))
         waitFor("Default unit")
+        listOf(
+            "Superset",
+            "Preacher · Weight + reps",
+            "Hammer · Weight + reps",
+            "Same weight for all parts"
+        ).forEach { app.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
 
         app.onNodeWithText("lb").performScrollTo().performClick()
 

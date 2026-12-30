@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.isSuperset
 
 @get:StringRes
 val ExerciseType.label: Int
@@ -17,6 +18,7 @@ val ExerciseType.label: Int
         ExerciseType.Done -> R.string.exercise_type_done
     }
 
-/** The Exercise Types of all its Parts. */
+/** Its Exercise Type. The ones of a Superset are on its page, because a row of the list has no room for them. */
 @Composable
-fun Exercise.typeText(): String = parts.map { stringResource(it.type.label) }.joinToString()
+fun Exercise.typeText(): String =
+    stringResource(if (isSuperset) R.string.exercise_type_superset else parts.single().type.label)

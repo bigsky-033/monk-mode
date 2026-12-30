@@ -113,8 +113,8 @@ class CreateSupersetTest {
         assertEquals(listOf("9"), shownNumbers())
         openPicker()
         search("Box jump")
-        val found = hasText("Box jump", substring = true) and hasText("Reps", substring = true)
-        app.waitUntil(WAIT_LIMIT) { app.onAllNodes(found).fetchSemanticsNodes().size >= 2 }
+        waitFor(hasText("Box jump") and hasText("Reps"))
+        waitFor(hasText("Box jump + Burpee") and hasText("Superset"))
     }
 
     @Test
