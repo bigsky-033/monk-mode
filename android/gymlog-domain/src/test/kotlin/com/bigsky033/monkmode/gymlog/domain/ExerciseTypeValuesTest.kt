@@ -49,7 +49,8 @@ class ExerciseTypeValuesTest {
 
     @Test
     fun `with several Parts, each one needs its own values`() {
-        val exercise = Exercise("a", "Air squat + Wall sit", listOf(Part(Reps), Part(Time)))
+        val parts = listOf(Part(Reps, null, "Air squat"), Part(Time, null, "Wall sit"))
+        val exercise = newSuperset("Air squat + Wall sit", parts)
         fun isTicked(first: PartValues, second: PartValues) =
             workoutOf(listOf(first, second)).tick("1", exercise).set.performed
 
@@ -132,8 +133,6 @@ class ExerciseTypeValuesTest {
 
         assertEquals(listOf(cardio, cardio), sets.map { it.values.single() })
     }
-
-    private fun Part(type: ExerciseType) = Part(type, defaultUnit = null)
 
     private fun exercise(type: ExerciseType) = newExercise(type.name, type, WeightUnit.Kg)
 

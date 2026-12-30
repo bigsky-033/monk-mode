@@ -177,7 +177,10 @@ class EditExerciseTest {
                 val result = catalog.edit(exercise.id) { it.changeType(new, WeightUnit.Kg) }
                 assertTrue(result.isFailure, "$old to $new")
             }
-            val twoParts = catalog.edit(exercise.id) { it.copy(parts = it.parts + it.parts) }
+            val twoParts = catalog.edit(exercise.id) {
+                val part = it.parts.single()
+                it.copy(parts = listOf(part.copy(name = "a"), part.copy(name = "b")))
+            }
             assertTrue(twoParts.isFailure)
             assertTrue(exercise in exercises())
         }

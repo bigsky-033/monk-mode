@@ -20,7 +20,22 @@ data class Exercise(
     init {
         require(names.all(::isName)) { "An Exercise needs a name, and an Alias is one" }
         require(tags.all(::isName)) { "A Tag needs a word" }
+        if (isSuperset) {
+            require(parts.all { isName(it.name) }) { "Each Part of a Superset needs a name" }
+            require(repeatedName(parts.map { it.name }) == null) { "Two Parts have the same name" }
+        }
     }
+}
+
+val Exercise.isSuperset: Boolean get() = parts.size > 1
+
+/**
+ * The place of the first name that is there already, further ahead. Null when all are different. On screen, only the
+ * name says which number is for which [Part].
+ */
+fun repeatedName(names: List<String>): Int? {
+    val keys = names.map(::nameKey)
+    return keys.indices.find { keys.indexOf(keys[it]) < it }
 }
 
 /** One movement inside an [Exercise]. */
@@ -64,6 +79,12 @@ fun newExercise(name: String, type: ExerciseType, unit: WeightUnit) = Exercise(
     parts = listOf(partOf(type, unit))
 )
 
+/** A Superset that is not in the catalog yet. Each of its [parts] needs its own name. */
+fun newSuperset(name: String, parts: List<Part>): Exercise {
+    require(parts.size > 1) { "A Superset has two or more Parts" }
+    return Exercise(UUID.randomUUID().toString(), name.trim(), parts)
+}
+
 /** Gives the Exercise another [name], and forgets the old one. If the new name was an Alias, it is none any more. */
 fun Exercise.rename(name: String): Exercise = copy(
     name = name.trim(),
@@ -83,9 +104,6 @@ fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
 fun Exercise.changeDefaultUnit(unit: WeightUnit): Exercise =
     copy(parts = parts.map { if (it.type.hasWeight) it.copy(defaultUnit = unit) else it })
 
-private fun partOf(type: ExerciseType, unit: WeightUnit) = Part(
-    type,
-    unit.takeIf {
-        type.hasWeight
-    }
-)
+/** The [unit] only matters for a [type] with a weight, and the [name] only in a Superset. */
+fun partOf(type: ExerciseType, unit: WeightUnit, name: String = "") =
+    Part(type, unit.takeIf { type.hasWeight }, name.trim())

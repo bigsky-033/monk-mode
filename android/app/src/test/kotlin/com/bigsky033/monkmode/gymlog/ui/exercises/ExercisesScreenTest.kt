@@ -192,7 +192,10 @@ class ExercisesScreenTest {
     @Test
     @Config(qualifiers = "en")
     fun `a Superset shows the Exercise Types of all its Parts`() {
-        val parts = listOf(Part(ExerciseType.Reps, null), Part(ExerciseType.Time, null))
+        val parts = listOf(
+            Part(ExerciseType.Reps, null, "Pull-up"),
+            Part(ExerciseType.Time, null, "Plank")
+        )
         showOnly(Exercise("1", "Pull-up + Plank", parts))
 
         app.onNodeWithText("Reps, Time").assertIsDisplayed()

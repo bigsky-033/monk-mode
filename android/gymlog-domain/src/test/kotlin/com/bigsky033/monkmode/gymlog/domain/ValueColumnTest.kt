@@ -6,9 +6,9 @@ import kotlin.test.assertEquals
 
 class ValueColumnTest {
     private val parts = listOf(
-        Part(ExerciseType.WeightAndReps, WeightUnit.Lb),
-        Part(ExerciseType.Done, null),
-        Part(ExerciseType.WeightAndReps, WeightUnit.Kg)
+        Part(ExerciseType.WeightAndReps, WeightUnit.Lb, "Pullover"),
+        Part(ExerciseType.Done, null, "Stretching"),
+        Part(ExerciseType.WeightAndReps, WeightUnit.Kg, "Shrug")
     )
     private val exercise = Exercise("a", "Pullover + Stretching + Shrug", parts)
 

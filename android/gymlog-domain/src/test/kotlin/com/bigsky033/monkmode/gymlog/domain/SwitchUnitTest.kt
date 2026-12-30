@@ -183,8 +183,8 @@ class SwitchUnitTest {
     @Test
     fun `with two weights in a Set, each one switches on its own`() {
         val parts = listOf(
-            Part(ExerciseType.WeightAndReps, Lb),
-            Part(ExerciseType.WeightAndReps, Kg)
+            Part(ExerciseType.WeightAndReps, Lb, "Pullover"),
+            Part(ExerciseType.WeightAndReps, Kg, "Shrug")
         )
         val (firstWeight, _, secondWeight) = Exercise("a", "Pullover + Shrug", parts).columns
         val values = listOf(PartValues(10_000, Lb, reps = 8), PartValues(2_000, Kg, reps = 10))

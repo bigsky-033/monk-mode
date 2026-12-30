@@ -3,7 +3,10 @@ package com.bigsky033.monkmode.gymlog.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ExerciseTest {
     @Test
@@ -65,13 +68,59 @@ class ExerciseTest {
 
     @Test
     fun `a Superset cannot lose its Parts to a new type`() {
-        val plank = newExercise("Plank + Curl", ExerciseType.Time, WeightUnit.Kg)
-        val superset = plank.copy(parts = plank.parts + plank.parts)
+        val superset = newSuperset("Box jump + Burpee", parts("Box jump", "Burpee"))
 
         assertFailsWith<IllegalArgumentException> {
             superset.changeType(ExerciseType.Reps, WeightUnit.Kg)
         }
     }
+
+    @Test
+    fun `a new Superset has its Parts, without spaces around the names`() {
+        val parts = listOf(
+            partOf(ExerciseType.WeightAndReps, WeightUnit.Lb, " Leg extension "),
+            partOf(ExerciseType.Reps, WeightUnit.Lb, "Air squat"),
+            partOf(ExerciseType.WeightAndReps, WeightUnit.Kg, "Back squat")
+        )
+
+        val superset = newSuperset(" Squat day ", parts)
+
+        assertEquals("Squat day", superset.name)
+        assertEquals(
+            listOf(
+                Part(ExerciseType.WeightAndReps, WeightUnit.Lb, "Leg extension"),
+                Part(ExerciseType.Reps, null, "Air squat"),
+                Part(ExerciseType.WeightAndReps, WeightUnit.Kg, "Back squat")
+            ),
+            superset.parts
+        )
+        assertTrue(superset.isSuperset)
+        assertFalse(newExercise("Wall sit", ExerciseType.Time, WeightUnit.Kg).isSuperset)
+    }
+
+    @Test
+    fun `a Superset needs two Parts, and each one its own name`() {
+        listOf(
+            parts("Box jump"),
+            parts("Box jump", ""),
+            parts(" ", "Burpee"),
+            parts("Box jump", "Burpee", "box JUMP ")
+        ).forEach {
+            assertFailsWith<IllegalArgumentException>("$it") {
+                newSuperset("Box jump + Burpee", it)
+            }
+        }
+    }
+
+    @Test
+    fun `knows the first name that is there twice`() {
+        assertNull(repeatedName(listOf("Box jump", "Burpee", "Air squat")))
+        assertEquals(2, repeatedName(listOf("박스 점프", "버피", "박스점프", "버피")))
+        assertEquals(1, repeatedName(listOf("", "", "Burpee")))
+    }
+
+    private fun parts(vararg names: String) =
+        names.map { partOf(ExerciseType.Time, WeightUnit.Kg, it) }
 
     @Test
     fun `a new name replaces the old one, and the Aliases stay`() {
