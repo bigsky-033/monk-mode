@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import android.system.OsConstants
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +19,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class SaveFileTest {
@@ -54,7 +56,9 @@ class SaveFileTest {
     fun `a new file that is not complete is no success, and goes away`() = runTest {
         val troubles = listOf<(Boolean) -> Unit>(
             { documents.isReadOnly = it },
-            { documents.isFull = it }
+            { documents.isFull = it },
+            { documents.failsAfter = if (it) 1_000 else null },
+            { documents.failsOnClose = it }
         )
         troubles.forEachIndexed { number, hasTrouble ->
             hasTrouble(true)
@@ -67,6 +71,20 @@ class SaveFileTest {
             files.clear(ExportFailure.NotSaved)
             hasTrouble(false)
         }
+    }
+
+    @Test
+    @Config(shadows = [SlowDisk::class])
+    fun `a disk that finds out later that it is full is no success either`() = runTest {
+        SlowDisk.problem = OsConstants.ENOSPC
+        assertFalse(files.save(documents.create("a.json")) { text })
+        assertEquals(ExportFailure.NotSaved, files.failure.value)
+        assertFalse(documents.file("a.json").exists())
+
+        // Not a disk at all
+        SlowDisk.problem = OsConstants.EINVAL
+        assertTrue(files.save(documents.create("a.json")) { text })
+        assertEquals(text, documents.file("a.json").readText())
     }
 
     @Test

@@ -9,7 +9,10 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
+import java.io.OutputStream
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The other app behind Android's file dialog. It keeps its files in a folder of the computer, and a test can tell it to
@@ -24,6 +27,12 @@ class TestDocuments : DocumentsProvider() {
     /** Whether it has no space left. Linux has a file for this, and every write to it fails. */
     var isFull = false
 
+    /** After how many bytes writing fails, if it does. What came before is in the file. */
+    var failsAfter: Int? = null
+
+    /** Whether it only says at the end that something went wrong. */
+    var failsOnClose = false
+
     /** Whether the content is not there when somebody reads it again. */
     var isForgetful = false
 
@@ -34,7 +43,27 @@ class TestDocuments : DocumentsProvider() {
     /** What the file dialog answers with. The file exists by then. */
     fun create(name: String): Uri {
         file(name).createNewFile()
-        return DocumentsContract.buildDocumentUri(AUTHORITY, name)
+        val address = DocumentsContract.buildDocumentUri(AUTHORITY, name)
+        if (failsAfter != null || failsOnClose) {
+            shadowOf(context!!.contentResolver)
+                .registerOutputStreamSupplier(address) { UnreliableStream(file(name)) }
+        }
+        return address
+    }
+
+    private inner class UnreliableStream(file: File) : OutputStream() {
+        private val stream = file.outputStream()
+        private var taken = 0
+
+        override fun write(byte: Int) {
+            if (taken++ == failsAfter) throw IOException("Broken by the test")
+            stream.write(byte)
+        }
+
+        override fun close() {
+            stream.close()
+            if (failsOnClose) throw IOException("Broken by the test")
+        }
     }
 
     override fun openDocument(
