@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.app
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -49,58 +50,64 @@ fun MonkModeApp() {
             )
         }
     ) { innerPadding ->
-        NavDisplay(
-            backStack = backStack,
-            // Each screen has its own saved state and ViewModels, as long as it is on the back stack
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator()
-            ),
-            // Consumed, so that a screen does not add the space of the system bars a second time.
-            // The keyboard covers the bottom bar, but not the screen.
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
-            entryProvider = entryProvider {
-                entry<Tab> { tab ->
-                    when (tab) {
-                        Tab.Calendar -> CalendarScreen()
-
-                        Tab.Routines -> RoutinesScreen()
-
-                        Tab.Exercises ->
-                            ExercisesScreen(onOpen = {
-                                backStack.open(ExerciseDetails(it.id), from = tab)
-                            })
-
-                        Tab.Settings ->
-                            SettingsScreen(onOpenLicenses = {
-                                backStack.open(Licenses, from = tab)
-                            })
-                    }
-                }
-                entry<ExerciseDetails> { details ->
-                    ExerciseScreen(
-                        details.id,
-                        onMerged = { backStack.replace(details, with = ExerciseDetails(it)) },
-                        onBack = { backStack.close(details) }
-                    )
-                }
-                entry<Licenses> { licenses ->
-                    LicensesScreen(
-                        onOpen = { backStack.open(License(it), from = licenses) },
-                        onBack = { backStack.close(licenses) }
-                    )
-                }
-                entry<License> { license ->
-                    LicenseScreen(license.library, onBack = { backStack.close(license) })
-                }
-            }
-        )
+        Screens(backStack, innerPadding)
     }
     NotSavedDialog()
     ExportFailedDialog()
+}
+
+/** The open screen. The others on the [backStack] keep their state. */
+@Composable
+private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues) {
+    NavDisplay(
+        backStack = backStack,
+        // Each screen has its own saved state and ViewModels, as long as it is on the back stack
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        // Consumed, so that a screen does not add the space of the system bars a second time.
+        // The keyboard covers the bottom bar, but not the screen.
+        modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .imePadding(),
+        entryProvider = entryProvider {
+            entry<Tab> { tab ->
+                when (tab) {
+                    Tab.Calendar -> CalendarScreen()
+
+                    Tab.Routines -> RoutinesScreen()
+
+                    Tab.Exercises ->
+                        ExercisesScreen(onOpen = {
+                            backStack.open(ExerciseDetails(it.id), from = tab)
+                        })
+
+                    Tab.Settings ->
+                        SettingsScreen(onOpenLicenses = {
+                            backStack.open(Licenses, from = tab)
+                        })
+                }
+            }
+            entry<ExerciseDetails> { details ->
+                ExerciseScreen(
+                    details.id,
+                    onMerged = { backStack.replace(details, with = ExerciseDetails(it)) },
+                    onBack = { backStack.close(details) }
+                )
+            }
+            entry<Licenses> { licenses ->
+                LicensesScreen(
+                    onOpen = { backStack.open(License(it), from = licenses) },
+                    onBack = { backStack.close(licenses) }
+                )
+            }
+            entry<License> { license ->
+                LicenseScreen(license.library, onBack = { backStack.close(license) })
+            }
+        }
+    )
 }
 
 /** Calendar stays below the other tabs, so that Back leads to it before it leaves the app. */
