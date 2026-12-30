@@ -50,17 +50,12 @@ class CatalogStore @Inject constructor(
      */
     suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
-            val before = checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
+            val before = get(id)
             val after = change(before).also { require(it.id == id) }
             if (after == before) return@withWriteTransaction SaveResult.Saved
             if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
             unlessNameTaken(after) {
-                // Not deleted and inserted again, because the Workouts refer to it
-                dao.update(after.toRow())
-                dao.deleteNames(id)
-                dao.deleteParts(id)
-                dao.deleteTags(id)
-                insertDetails(after)
+                update(after)
                 database.workouts().addMissingUnits(exerciseId = id)
             }
         }
@@ -89,6 +84,18 @@ class CatalogStore @Inject constructor(
         if (owner != null) return SaveResult.NameTaken(owner)
         write()
         return SaveResult.Saved
+    }
+
+    private suspend fun get(id: String) =
+        checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
+
+    /** Not deleted and inserted again, because the Workouts refer to it. */
+    private suspend fun update(exercise: Exercise) {
+        dao.update(exercise.toRow())
+        dao.deleteNames(exercise.id)
+        dao.deleteParts(exercise.id)
+        dao.deleteTags(exercise.id)
+        insertDetails(exercise)
     }
 
     private suspend fun insertDetails(exercise: Exercise) =
