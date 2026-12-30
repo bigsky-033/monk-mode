@@ -11,7 +11,11 @@
 !.env.example
 *.jks
 *.keystore
+*.p12
+*.pfx
 keystore.properties
+# The folder with the key for releases. It belongs outside of the repository.
+monk-mode-key/
 
 # Android / Gradle
 .gradle/
