@@ -22,6 +22,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -42,6 +43,9 @@ enum class ExportFailure {
 
     /** Something is there, but it is not the whole export. */
     BrokenFileLeft,
+
+    /** The app was ended before the user knew how the last save went. */
+    Interrupted,
 
     /** There is no file to share. */
     NotShared
@@ -71,6 +75,21 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     /** Why the last export has failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<ExportFailure?> = mutableFailure.asStateFlow()
 
+    /**
+     * An empty file that is there from the start of a save until it has worked, or until the user knows that it has not.
+     * So the app can still say it after Android has ended it. Not in Android's own backup, because it means nothing on
+     * another phone.
+     */
+    private val marker by lazy { File(context.noBackupFilesDir, "unfinished-save") }
+
+    init {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            inTurn {
+                if (marker.exists()) mutableFailure.compareAndSet(null, ExportFailure.Interrupted)
+            }
+        }
+    }
+
     /** The user knows that the file was saved. */
     fun clearSaved() {
         mutableIsSaved.value = false
@@ -83,7 +102,11 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: ExportFailure) {
-        mutableFailure.compareAndSet(failure, null)
+        if (!mutableFailure.compareAndSet(failure, null)) return
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            // The next save can have failed by then
+            inTurn { if (mutableFailure.value == null) marker.delete() }
+        }
     }
 
     /**
@@ -94,7 +117,9 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
         val problem = export(tell = ::tellIfSaved) {
             // From an earlier save. It must not look like the result of this one.
             clearSaved()
-            write(to, makeText)
+            // Without free space, this fails, too. But the chosen place can be somewhere else.
+            runCatching { marker.createNewFile() }
+            write(to, makeText).also { if (it == null) marker.delete() }
         }
         return problem == null
     }
