@@ -52,6 +52,7 @@ kover {
                     "BackupRow",
                     "ExportRow",
                     "LinkRow",
+                    "TimeText",
                     "SetLayout",
                     "SetNumber",
                     "SpokenTime",

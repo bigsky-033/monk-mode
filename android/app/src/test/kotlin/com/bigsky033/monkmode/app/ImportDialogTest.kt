@@ -1,0 +1,102 @@
+package com.bigsky033.monkmode.app
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.waitUntilDoesNotExist
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import com.bigsky033.monkmode.gymlog.data.BackupImports
+import com.bigsky033.monkmode.gymlog.data.ImportTestPhone
+import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en")
+class ImportDialogTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private lateinit var phone: ImportTestPhone
+    private lateinit var imports: BackupImports
+
+    @BeforeTest
+    fun start() {
+        phone = ImportTestPhone(folder.root)
+        imports = phone.start()
+        val viewModel = ImportViewModel(imports)
+        app.runOnUiThread { app.activity.setContent { ImportDialog(viewModel) } }
+    }
+
+    @Test
+    fun `shows both sides, and what becomes of the current data`() {
+        import(phone.log("Back squat"))
+        waitFor("In the file")
+        waitFor("1 exercise, 1 workout")
+        waitFor("May 14, 2030")
+        waitFor("As of May 14, 2030, 7:00 PM")
+        waitFor("In the app now")
+        waitFor("0 exercises, 0 workouts")
+        // There is nothing to keep
+        app.onNodeWithText("The app keeps", substring = true).assertDoesNotExist()
+        answer("Replace")
+
+        runBlocking { phone.edit("Wall sit") }
+        phone.clock.time = phone.clock.time.plusDays(1)
+        import(phone.log("Elliptical"))
+        waitFor("2 exercises, 1 workout")
+        waitFor(KEEPS_NOW)
+        answer("Replace")
+
+        imports.readPreviousData()
+        waitFor("To restore")
+        waitFor("As of May 15, 2030, 7:00 PM")
+        waitFor(KEEPS_NOW)
+        answer("Cancel")
+    }
+
+    @Test
+    fun `shows the first and the last date`() {
+        val one = phone.log("Back squat")
+        phone.clock.time = phone.clock.time.plusMonths(1)
+        val other = phone.log("Wall sit")
+
+        import(Backup(one.exercises + other.exercises, one.workouts + other.workouts))
+
+        waitFor("2 exercises, 2 workouts")
+        waitFor("May 14, 2030 – Jun 14, 2030")
+    }
+
+    private fun import(backup: Backup) = imports.read(phone.file(backup))
+
+    private fun waitFor(text: String, substring: Boolean = false) =
+        app.waitUntilExactlyOneExists(hasText(text, substring), WAIT_LIMIT)
+
+    private fun answer(button: String) {
+        waitFor(button)
+        // Until then, it does not react to a double tap
+        app.mainClock.advanceTimeBy(1_000)
+        app.onNodeWithText(button).performClick()
+        app.waitUntilDoesNotExist(hasText(button), WAIT_LIMIT)
+        app.waitUntil(WAIT_LIMIT) { imports.step.value == null }
+    }
+
+    private companion object {
+        const val KEEPS_NOW =
+            "The app keeps the current data, so you can go back to it in Settings."
+    }
+}

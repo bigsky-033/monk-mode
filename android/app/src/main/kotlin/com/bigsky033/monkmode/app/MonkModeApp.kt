@@ -38,7 +38,7 @@ import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
 import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
 
-/** The bottom bar, the open screen above it, and the messages about a failed write or export on top. */
+/** The bottom bar, the open screen above it, and what concerns the whole app on top, such as a failed write. */
 @Composable
 fun MonkModeApp() {
     val backStack = rememberNavBackStack(Tab.Calendar)
@@ -54,6 +54,7 @@ fun MonkModeApp() {
     }
     NotSavedDialog()
     ExportFailedDialog()
+    ImportDialog()
 }
 
 /** The open screen. The others on the [backStack] keep their state. */

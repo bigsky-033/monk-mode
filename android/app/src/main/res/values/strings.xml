@@ -229,6 +229,32 @@
     <string name="export_interrupted">The app was closed while it was saving the last file. That file may be incomplete. First save again, then delete the incomplete file.</string>
     <string name="export_not_shared">The file to share could not be created. Make sure the phone has free space, then try again.</string>
 
+    <!-- With a date and a time. The data is as it was then -->
+    <string name="import_as_of">As of %1$s</string>
+    <string name="import_time_pattern">MMM d, yyyy, h:mm a</string>
+    <string name="import_date_pattern">MMM d, yyyy</string>
+    <string name="import_reading">Reading the data…</string>
+    <string name="import_question">Replace all data?</string>
+    <string name="import_from_file">In the file</string>
+    <string name="import_from_before">To restore</string>
+    <string name="import_in_app">In the app now</string>
+    <!-- The number of exercises, then the number of workouts -->
+    <string name="import_content" translatable="false">%1$s, %2$s</string>
+    <plurals name="import_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="import_workouts">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <!-- The dates of the first and the last workout -->
+    <string name="import_dates">%1$s – %2$s</string>
+    <string name="import_keeps_now">The app keeps the current data, so you can go back to it in Settings.</string>
+    <string name="import_keeps_older">You have not changed the current data since it was imported, so the app does not keep it.</string>
+    <string name="import_replace">Replace</string>
+    <string name="import_replacing">Replacing the data…</string>
+
     <string name="licenses">Open source licenses</string>
     <string name="license">License</string>
 </resources>
