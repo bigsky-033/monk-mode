@@ -26,6 +26,7 @@ import com.bigsky033.monkmode.gymlog.domain.isSameLabel
 import com.bigsky033.monkmode.gymlog.domain.setNumbers
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.Sheet
+import com.bigsky033.monkmode.gymlog.ui.SheetScope
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
@@ -45,42 +46,46 @@ fun MenuButton(label: String, onClick: () -> Unit) {
     }
 }
 
-/**
- * What only some Sets have, or is rarely done with one. Every change counts at once, so it does not matter how the user
- * closes it.
- */
+/** The sheet of a menu. Every change in it has to count at once, so it does not matter how the user closes it. */
 @Composable
-fun SetMenu(state: EntryState, set: WorkoutSet, viewModel: CalendarViewModel, onClose: () -> Unit) {
-    val number = state.entry.setNumbers[state.entry.sets.indexOf(set)]
-    // Several Sets can have the same values, but not the same number
-    Sheet("${state.exercise.name} · ${setName(number)}", onClose) {
+fun MenuSheet(title: String, onClose: () -> Unit, content: @Composable SheetScope.() -> Unit) =
+    Sheet(title, onClose) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OptionChip(
-                text = stringResource(R.string.logging_warm_up_set),
-                isSelected = set.warmUp,
-                onClick = { viewModel.markWarmUp(set.id, !set.warmUp) }
-            )
-            LabelInput(state.exercise.id, set, viewModel)
-            NoteInput(
-                note = set.note,
-                label = stringResource(R.string.logging_note),
-                onChange = { viewModel.changeNoteOfSet(set.id, it) }
-            )
-            OutlinedButton(
-                onClick = {
-                    slideOut {
-                        onClose()
-                        viewModel.deleteSet(set.id)
-                    }
+            content()
+        }
+    }
+
+/** What only some Sets have, or is rarely done with one. */
+@Composable
+fun SetMenu(state: EntryState, set: WorkoutSet, viewModel: CalendarViewModel, onClose: () -> Unit) {
+    val number = state.entry.setNumbers[state.entry.sets.indexOf(set)]
+    // Several Sets can have the same values, but not the same number
+    MenuSheet("${state.exercise.name} · ${setName(number)}", onClose) {
+        OptionChip(
+            text = stringResource(R.string.logging_warm_up_set),
+            isSelected = set.warmUp,
+            onClick = { viewModel.markWarmUp(set.id, !set.warmUp) }
+        )
+        LabelInput(state.exercise.id, set, viewModel)
+        NoteInput(
+            note = set.note,
+            label = stringResource(R.string.logging_note),
+            onChange = { viewModel.changeNoteOfSet(set.id, it) }
+        )
+        OutlinedButton(
+            onClick = {
+                slideOut {
+                    onClose()
+                    viewModel.deleteSet(set.id)
                 }
-            ) {
-                Text(stringResource(R.string.logging_delete_set))
             }
+        ) {
+            Text(stringResource(R.string.logging_delete_set))
         }
     }
 }
