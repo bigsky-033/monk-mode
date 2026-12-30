@@ -158,7 +158,8 @@ fun LoggingMenu(
     if (state == null) return onClose()
     val set = state.entry.sets.find { it.id == id }
     if (set == null) {
-        EntryMenu(state, viewModel, onClose)
+        val place = entries.indexOf(state) + 1
+        EntryMenu(state, place, entries.size, viewModel, onClose)
     } else {
         SetMenu(state, set, viewModel, onClose)
     }
