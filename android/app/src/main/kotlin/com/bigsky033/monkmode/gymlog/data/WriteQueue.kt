@@ -30,11 +30,8 @@ class WriteQueue @Inject constructor() {
     /** Why the last write failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
 
-    /**
-     * The Workout on screen, as long as it is not saved. After a failed write, that can take a while. [WorkoutStore]
-     * keeps it here for [CatalogStore]: its Exercises are used, but the database does not know that.
-     */
-    internal val unsavedWorkout = MutableStateFlow<Workout?>(null)
+    /** [WorkoutStore] keeps them here for [CatalogStore]. In one value, so that nobody sees half of a change. */
+    internal val unsavedWorkouts = MutableStateFlow(UnsavedWorkouts())
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: Throwable) {
@@ -58,6 +55,21 @@ class WriteQueue @Inject constructor() {
                 turn.withLock { runCatching { write() } }.onFailure { mutableFailure.value = it }
             }
             .await()
+    }
+}
+
+/**
+ * What may still be saved, although the database does not have it. So its Exercises are used, but the database does not
+ * know that.
+ */
+internal data class UnsavedWorkouts(
+    /** The Workout on screen. After a failed write, it can take a while until it is saved. */
+    val onScreen: Workout? = null,
+    /** What Undo would bring back, as long as it is offered. */
+    val forUndo: Workout? = null
+) {
+    fun use(exerciseId: String) = listOfNotNull(onScreen, forUndo).any { workout ->
+        workout.entries.any { it.exerciseId == exerciseId }
     }
 }
 

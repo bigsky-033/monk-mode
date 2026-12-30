@@ -100,6 +100,12 @@ class CalendarViewModel @Inject constructor(
     /** Apart from [state], because it comes and goes by itself. */
     val message: StateFlow<Message?> = mutableMessage.asStateFlow()
 
+    /** Says it instead of the last [message]. The Undo of that one ends, and so nothing has to wait for it any more. */
+    private fun say(message: Message?) {
+        mutableMessage.value = message
+        workouts.setForUndo(null)
+    }
+
     private fun entries(
         workout: Workout,
         exercises: List<Exercise>,
@@ -129,17 +135,19 @@ class CalendarViewModel @Inject constructor(
     /**
      * The user goes to another screen or app. It is the last chance to save what could not be saved before.
      *
-     * Undo ends here. On another screen, the user can delete an Exercise that only the earlier Workout has, and then
-     * nothing could bring that one back.
+     * Undo ends here. As long as it is offered, the Exercises that it brings back count as used on every screen.
      */
     fun leave() {
         isInFront = false
-        mutableMessage.value = null
+        say(null)
         saveAgain()
     }
 
-    /** What is still not saved is lost now. So it must not hold on to its Exercises any more. */
-    override fun onCleared() = workouts.setUnsaved(null)
+    /** What is still not saved is lost now, and so is Undo. They must not hold on to their Exercises any more. */
+    override fun onCleared() {
+        workouts.setUnsaved(null)
+        say(null)
+    }
 
     /** Does something only after a failed write. Every change does the same by itself. */
     private fun saveAgain() {
@@ -175,7 +183,7 @@ class CalendarViewModel @Inject constructor(
     fun startEmpty() {
         if (starting?.isActive == true) return
         // The Undo of a deleted Workout would take away the new one
-        mutableMessage.value = null
+        say(null)
         starting = viewModelScope.launch {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
@@ -258,8 +266,8 @@ class CalendarViewModel @Inject constructor(
         val ticked = workout.performedSets
         val isNumberMissing = ticked.any { showMissing[it.id]?.invoke() == true }
         when {
-            ticked.isEmpty() -> mutableMessage.value = Message(R.string.finish_nothing_ticked)
-            isNumberMissing -> mutableMessage.value = Message(R.string.finish_number_missing)
+            ticked.isEmpty() -> say(Message(R.string.finish_nothing_ticked))
+            isNumberMissing -> say(Message(R.string.finish_number_missing))
             else -> replaceWithUndo(workout.finish(), R.string.finish_done)
         }
         return !isNumberMissing
@@ -277,11 +285,14 @@ class CalendarViewModel @Inject constructor(
 
     fun undo(message: Message) {
         // The second of two quick taps finds nothing, and neither does one that comes after a change
-        if (mutableMessage.compareAndSet(message, null)) message.undo?.invoke()
+        if (mutableMessage.value != message) return
+        message.undo?.invoke()
+        // Only now, because until here the Exercises were used by nothing else
+        say(null)
     }
 
     fun closeMessage(message: Message) {
-        mutableMessage.compareAndSet(message, null)
+        if (mutableMessage.value == message) say(null)
     }
 
     /** Changes the Workout in progress. Right after Finish, a quick tap can still come from the logging view. */
@@ -292,7 +303,7 @@ class CalendarViewModel @Inject constructor(
         val before = shown.value?.workout?.value
         val after = shown.value?.change(change)
         // Its Undo would take away this change, too
-        if (after != before) mutableMessage.value = null
+        if (after != before) say(null)
         return after
     }
 
@@ -302,6 +313,7 @@ class CalendarViewModel @Inject constructor(
         val before = shown.workout.value
         if (after == before) return
         isAdding.value = false
+        workouts.setForUndo(before)
         shown.replace(after)
         mutableMessage.value = Message(text, undo = { shown.replace(before) })
     }

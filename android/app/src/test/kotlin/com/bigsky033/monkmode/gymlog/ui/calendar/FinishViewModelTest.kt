@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
@@ -16,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
@@ -209,6 +211,52 @@ class FinishViewModelTest {
             viewModel.leave()
             assertNull(viewModel.message.value)
         }
+
+    @Test
+    fun `whatever Undo would bring back stays as it is, for as long as Undo is offered`() =
+        onScreen(workout) {
+            // Leg Curl has no tick. So after Finish, only Undo knows of it.
+            viewModel.finish()
+            assertEquals(workout.finish(), saved())
+
+            assertEquals(Result.success(false), catalog.delete(legCurl.id))
+            val asTime = catalog.edit(legCurl.id) {
+                it.changeType(ExerciseType.Time, WeightUnit.Kg)
+            }
+            assertTrue(asTime.isFailure)
+
+            viewModel.undo(offered())
+            assertEquals(workout, saved())
+            assertEquals("Leg Curl", logging().entries.last().exercise.name)
+        }
+
+    @Test
+    fun `its Exercises are free again when the time of Undo is over`() =
+        assertFreeAfter { closeMessage(offered()) }
+
+    @Test
+    fun `its Exercises are free again when the user leaves`() = assertFreeAfter { leave() }
+
+    @Test
+    fun `its Exercises are free again after the next change`() = assertFreeAfter { add(legPress) }
+
+    @Test
+    fun `its Exercises are free again when Android ends the screen`() = assertFreeAfter {
+        ViewModelStore().also { it.put("calendar", this) }.clear()
+    }
+
+    private fun assertFreeAfter(end: CalendarViewModel.() -> Unit) = onScreen(workout) {
+        viewModel.finish()
+        saved()
+        assertTrue(catalog.observeIsUsed(legCurl.id).first())
+
+        viewModel.end()
+
+        saved()
+        assertFalse(catalog.observeIsUsed(legCurl.id).first())
+        assertTrue(catalog.observeIsUsed(legPress.id).first())
+        assertEquals(Result.success(true), catalog.delete(legCurl.id))
+    }
 
     @Test
     fun `an open search does not wait behind the reading view`() = onScreen(workout) {

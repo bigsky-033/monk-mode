@@ -4,7 +4,6 @@ import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
-import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -23,15 +22,13 @@ class CatalogStore @Inject constructor(
         all.map { it.toExercise() }
     }
 
-    /** Whether a Workout uses the Exercise with this [id]. One that is on screen counts, even if it is not saved. */
+    /** Whether a Workout uses the Exercise with this [id]. One that may still be saved counts, too. */
     fun observeIsUsed(id: String): Flow<Boolean> =
-        combine(dao.observeIsUsed(id), writes.unsavedWorkout) { isSaved, unsaved ->
-            isSaved || unsaved.uses(id)
+        combine(dao.observeIsUsed(id), writes.unsavedWorkouts) { isSaved, unsaved ->
+            isSaved || unsaved.use(id)
         }
 
-    private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsavedWorkout.value.uses(id)
-
-    private fun Workout?.uses(id: String) = this != null && entries.any { it.exerciseId == id }
+    private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsavedWorkouts.value.use(id)
 
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run {

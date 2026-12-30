@@ -11,6 +11,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /** A Workout that has not changed for this long is not going on any more. */
 private val ForgottenAfter = Duration.ofHours(4)
@@ -64,7 +65,15 @@ class WorkoutStore @Inject constructor(
      * nobody can delete an Exercise that it has, or change its type. Otherwise it could never be saved.
      */
     fun setUnsaved(workout: Workout?) {
-        writes.unsavedWorkout.value = workout
+        writes.unsavedWorkouts.update { it.copy(onScreen = workout) }
+    }
+
+    /**
+     * The same for a [workout] that Undo would bring back. It has to be told before the Workout changes, and to stay
+     * until Undo is not offered any more. Then Undo can always save what it brings back.
+     */
+    fun setForUndo(workout: Workout?) {
+        writes.unsavedWorkouts.update { it.copy(forUndo = workout) }
     }
 
     private suspend fun insert(workout: Workout) {
