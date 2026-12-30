@@ -112,6 +112,10 @@ _Avoid_: Goal, plan
 A complete copy of the gym log that can be imported to restore it.
 _Avoid_: Export, dump
 
+**Previous Data**:
+The gym log as it was before the last import, or before the last restore. The app keeps it so that the user can go back.
+_Avoid_: Safety copy, old Backup
+
 **Table Export**:
 A flat table of **Performed Sets** for reading or sharing elsewhere. It cannot be imported.
 _Avoid_: Backup

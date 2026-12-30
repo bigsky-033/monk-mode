@@ -110,7 +110,19 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
 - If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
 - **Import** replaces everything. It shows what the file contains and asks first. A file that is damaged, or made by a newer app version, is refused with a clear message, and nothing changes.
-- Before importing, the app keeps one copy of the current data. Settings then offers "Restore data from before the import".
+- **Before the question,** the app reads and checks the whole file. The question shows the number of Exercises and Workouts, the first and the last date, and when the file was made, next to what is in the app now. The user can cancel until the data is being replaced.
+- **What is refused:** a file whose content the app could not keep exactly, down to a number with too many decimals. Nothing is corrected or left out. A field that the app does not know is ignored. Until there are Routines, a file with one, or with a Target, counts as one from a newer version. Each reason has its own message, and every message says that nothing has changed.
+- **A Backup from the app itself** can always be imported, also an empty one.
+- Before importing, the app keeps one copy of the current data, the Previous Data. Settings then offers "Restore data from before the import", with the time of the copy. Without Previous Data, this row is not there.
+- **Only what is stored counts.** If the app cannot store the copy and read it back, it imports nothing. An import that fails or is refused leaves the older copy as it is.
+- **A second import** replaces the copy. But when the user has changed nothing since the last import, the older copy stays: the data in the app is still in a file, and whoever chose the wrong file first can still go back. Finishing a Forgotten Workout, or deleting it, is no change, because the app does that by itself.
+- **When there is an older copy,** the question shows from when it is, how much it has, and whether it stays or will be deleted.
+- **A restore** asks, too. The data from before the restore becomes the copy, and the row is called "Undo the restore".
+- An empty gym log is never kept as a copy. So if there is a copy, but the app starts with an empty gym log and knows of no import, its database was lost. The copy then stays, and Settings offers it.
+- **A change that could not be saved** is part of the copy. After the import, it is gone from the screen. If the import fails, it stays there.
+- After an import or a restore, the user stays in Settings, and all other screens start anew.
+- If the app is ended before the data is replaced, nothing has changed, and the next start says so. A question that is still open is gone then.
+- An import and an export never run at the same time.
 - Settings are not part of a Backup.
 - Android's own backup to the user's Google account stays on, but only when the phone can encrypt it with the screen lock.
 
