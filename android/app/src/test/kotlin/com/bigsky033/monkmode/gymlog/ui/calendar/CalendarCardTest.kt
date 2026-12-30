@@ -2,22 +2,32 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -36,6 +46,7 @@ import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -141,6 +152,58 @@ class CalendarCardTest {
         waitFor(now)
         tap(hasText(january))
         waitFor(hasText(january) and inMonth)
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a screen reader says for each day what can be seen, in English`() = assertSays(
+        "Friday, January 1, 2027",
+        "Saturday, January 2, 2027, workout",
+        "Sunday, January 3, 2027",
+        "Monday, January 4, 2027, today, workout"
+    )
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `a screen reader says for each day what can be seen, in Korean`() = assertSays(
+        "2027년 1월 1일 금요일",
+        "2027년 1월 2일 토요일, 운동 기록 있음",
+        "2027년 1월 3일 일요일",
+        "2027년 1월 4일 월요일, 오늘, 운동 기록 있음"
+    )
+
+    private fun assertSays(friday: String, saturday: String, sunday: String, monday: String) {
+        listOf(this.monday, this.sunday.minusDays(1)).forEach {
+            save(Workout(it).add(legPress).copy(finished = true))
+        }
+        showCalendar()
+        waitFor(hasContentDescription(monday) and isSelected())
+        tap(hasContentDescription(sunday))
+        waitFor(hasContentDescription(sunday) and isSelected())
+        // It says nothing about being selected for all the others
+        listOf(friday, saturday, monday).forEach {
+            app.onNode(hasContentDescription(it) and hasClickAction()).assert(isSelectable().not())
+        }
+    }
+
+    @Test
+    fun `the second tap of a double tap selects nothing where the days have changed`() {
+        showCalendar()
+        // At the edge of January. In December, another date is at its place.
+        val date = LocalDate.of(2026, 12, 30)
+        waitFor(isDay(date))
+        val place = app.onNode(isDay(date)).fetchSemanticsNode().boundsInRoot.center
+        app.mainClock.autoAdvance = false
+        app.onRoot().performTouchInput { click(place) }
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeByFrame()
+            app.onAllNodes(isDay(date.withDayOfMonth(15))).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        app.onRoot().performTouchInput { click(place) }
+        app.mainClock.autoAdvance = true
+        app.waitForIdle()
+        app.onNode(isDay(date)).assert(isSelected())
     }
 
     @Test
@@ -252,6 +315,23 @@ class CalendarCardTest {
             assertTrue(places.all { it.left >= 0 && it.right <= 360 && it.width >= 48 }, "$places")
             assertTrue(places.all { it.height >= 48 || row[0] == title }, "$places")
         }
+        assertNotCut(hasText("2026", substring = true))
+        date.week.forEach { assertNotCut(hasAnyAncestor(isDay(it))) }
+    }
+
+    /** Neither at an edge nor inside a word. */
+    private fun assertNotCut(text: SemanticsMatcher) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        val isText = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+        app.onNode(isText and text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val lines = (0 until layout.lineCount).map {
+            layout.layoutInput.text.substring(layout.getLineStart(it), layout.getLineEnd(it))
+        }
+        // The width says nothing, because Compose compares it with the room and not with the text
+        assertFalse(layout.didOverflowHeight, "$lines")
+        assertTrue(lines.dropLast(1).all { it.endsWith(' ') }, "$lines")
     }
 
     @Test
