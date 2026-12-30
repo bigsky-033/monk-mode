@@ -39,6 +39,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,6 +94,7 @@ fun LoggingView(
     onMenu: (id: String) -> Unit
 ) {
     val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
+    val openCard = rememberOpenCard(state.entries)
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
     ) {
@@ -100,10 +103,15 @@ fun LoggingView(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 8.dp, end = 8.dp, bottom = spaceForMessage())
         ) {
-            state.entries.forEachIndexed { index, it ->
+            state.entries.forEach {
                 key(it.entry.id) {
                     if (it.isOpen) {
-                        OpenEntry(it, index, viewModel, onMenu)
+                        OpenEntry(
+                            state = it,
+                            viewModel = viewModel,
+                            onMenu = onMenu,
+                            modifier = Modifier.bringIntoViewRequester(openCard)
+                        )
                     } else {
                         ClosedEntry(it, viewModel::open)
                     }
@@ -192,6 +200,27 @@ fun SwapSheet(
     }
 }
 
+/**
+ * Brings the open one of the [entries] into view when it has opened or moved, or when the entry that was open above it
+ * has closed. Nothing moves when the user only comes back from another screen.
+ *
+ * It belongs to the view and not to the entry, like the scroll position. So Android restores both of them together.
+ */
+@Composable
+private fun rememberOpenCard(entries: List<EntryState>): BringIntoViewRequester {
+    val card = remember { BringIntoViewRequester() }
+    val index = entries.indexOfFirst { it.isOpen }
+    val id = entries.getOrNull(index)?.entry?.id
+    // With the phone turned, the same scroll position shows something else
+    val place = Triple(id, index, LocalWindowInfo.current.containerSize.width)
+    var placeBefore by rememberSaveable { mutableStateOf<Triple<String?, Int, Int>?>(null) }
+    LaunchedEffect(id, index) {
+        if (place != placeBefore) card.bringIntoView()
+        placeBefore = place
+    }
+    return card
+}
+
 /** Room for the next row and "Add set". */
 private val SpaceBelowField = 110.dp
 
@@ -250,20 +279,15 @@ private fun Progress(state: EntryState) {
 @Composable
 private fun OpenEntry(
     state: EntryState,
-    index: Int,
     viewModel: CalendarViewModel,
-    onMenu: (id: String) -> Unit
+    onMenu: (id: String) -> Unit,
+    modifier: Modifier
 ) {
-    val card = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
     var isCardOnScreen by remember { mutableStateOf(false) }
-    LaunchedEffect(index) {
-        isCardOnScreen = true
-        // It has moved, or the entry that was open above has just closed. So this one is somewhere else now.
-        card.bringIntoView()
-    }
+    LaunchedEffect(Unit) { isCardOnScreen = true }
     Surface(
-        modifier = Modifier.bringIntoViewRequester(card).padding(vertical = 8.dp),
+        modifier = modifier.padding(vertical = 8.dp),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceBright,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
