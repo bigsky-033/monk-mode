@@ -84,6 +84,7 @@ private fun SelectedDate(
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
+    var swapOf by rememberSaveable { mutableStateOf<String?>(null) }
     val isLogging = state is CalendarState.Logging
     Column(Modifier.ignoreTaps(isNew)) {
         // The same one for every date. Otherwise a screen reader would not notice that it has changed.
@@ -129,12 +130,15 @@ private fun SelectedDate(
             }
         }
     }
+    val entries = (state as? CalendarState.Logging)?.entries.orEmpty()
     LoggingMenu(
-        entries = (state as? CalendarState.Logging)?.entries.orEmpty(),
+        entries = entries,
         id = menuOf,
         viewModel = viewModel,
+        onSwap = { swapOf = it },
         onClose = { menuOf = null }
     )
+    SwapSheet(entries, swapOf, viewModel, onClose = { swapOf = null })
     if (askedDate != null) {
         DeleteWorkoutDialog(
             date = dateText(state.date),

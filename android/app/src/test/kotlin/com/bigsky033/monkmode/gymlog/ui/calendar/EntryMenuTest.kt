@@ -30,6 +30,7 @@ import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
@@ -41,7 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Moving and removing an entry on screen. */
+/** Moving, removing and swapping an entry on screen. */
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
@@ -139,6 +140,51 @@ class EntryMenuTest {
         assertEquals(before, calendar.saved())
     }
 
+    @Test
+    fun `the search for a swap ends when another date is shown, and does not come back`() {
+        val tomorrow = calendar.today.plusDays(1)
+        calendar.show(*entries, others = listOf(Workout(tomorrow)))
+        openSearch(airSquat)
+
+        calendar.goTo(tomorrow)
+        app.onNode(search).assertDoesNotExist()
+
+        calendar.goTo(calendar.today)
+        app.onNode(menuOf(airSquat)).assertExists()
+        app.onNode(search).assertDoesNotExist()
+        assertOrder(airSquat, hipThrust, wallSit)
+    }
+
+    @Test
+    fun `after a restart, the search for a swap is only there on the same date`() {
+        val tomorrow = calendar.today.plusDays(1)
+        calendar.show(others = listOf(Workout(tomorrow, entries.toList())))
+        // So the logging view is not there when the app starts on this date
+        app.runOnIdle { calendar.viewModel.delete(calendar.today) }
+        calendar.goTo(tomorrow)
+        openSearch(airSquat)
+        app.onNode(search).performTextInput("스쿼트")
+
+        // The date that the user has chosen stays for 5 minutes
+        calendar.endAndRestart(minutes = 4)
+        app.onNode(search and hasText("스쿼트")).assertExists()
+
+        calendar.endAndRestart(minutes = 6)
+        waitFor(hasText(text(R.string.calendar_start_empty)))
+        app.onNode(search).assertDoesNotExist()
+        calendar.goTo(tomorrow)
+        app.onNode(menuOf(airSquat)).assertExists()
+        app.onNode(search).assertDoesNotExist()
+
+        // The search for another entry starts anew
+        app.runOnIdle { calendar.viewModel.open("Entry of Hip thrust") }
+        waitFor(menuOf(hipThrust))
+        // Right after the view has changed, it ignores taps
+        app.mainClock.advanceTimeBy(1_000)
+        openSearch(hipThrust)
+        app.onNode(search and hasText("스쿼트")).assertDoesNotExist()
+    }
+
     /** Also what a screen reader says after each move. */
     private fun assertPlace(exercise: Exercise, place: Int) {
         val said = exercise.name + ", " + text(R.string.logging_place, place, 3)
@@ -168,6 +214,16 @@ class EntryMenuTest {
             hasSetTextAction() and hasText(text(R.string.logging_note)) and
                 hasAnyAncestor(isDialog())
         )
+
+    private val search
+        get() = hasSetTextAction() and hasText(text(R.string.exercises_search))
+
+    /** For a swap of the entry with this [exercise], which is open. */
+    private fun openSearch(exercise: Exercise) {
+        openMenu(exercise)
+        action(R.string.logging_swap).performClick()
+        waitFor(search)
+    }
 
     private fun action(@StringRes text: Int) = app.onNode(hasText(text(text)))
 

@@ -148,6 +148,7 @@ fun LoggingMenu(
     entries: List<EntryState>,
     id: String?,
     viewModel: CalendarViewModel,
+    onSwap: (entryId: String) -> Unit,
     onClose: () -> Unit
 ) {
     if (id == null) return
@@ -159,9 +160,34 @@ fun LoggingMenu(
     val set = state.entry.sets.find { it.id == id }
     if (set == null) {
         val place = entries.indexOf(state) + 1
-        EntryMenu(state, place, entries.size, viewModel, onClose)
+        EntryMenu(state, place, entries.size, viewModel, onSwap = { onSwap(id) }, onClose)
     } else {
         SetMenu(state, set, viewModel, onClose)
+    }
+}
+
+/** Chooses the Exercise that comes instead of the entry with this [id]. Every date needs it, for the same reason. */
+@Composable
+fun SwapSheet(
+    entries: List<EntryState>,
+    id: String?,
+    viewModel: CalendarViewModel,
+    onClose: () -> Unit
+) {
+    if (id == null) return
+    var isPicked by remember { mutableStateOf(false) }
+    // Another date is shown now, as for a menu. After the swap the entry can be gone, too, but the sheet still moves out.
+    if (!isPicked && entries.none { it.entry.id == id }) return onClose()
+    // Like each date, each entry has a search of its own
+    key(id) {
+        PickExerciseSheet(
+            title = stringResource(R.string.logging_swap),
+            onPick = {
+                isPicked = true
+                viewModel.swap(id, it)
+            },
+            onClose = onClose
+        )
     }
 }
 

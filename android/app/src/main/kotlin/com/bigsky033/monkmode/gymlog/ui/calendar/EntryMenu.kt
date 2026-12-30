@@ -30,6 +30,7 @@ fun EntryMenu(
     place: Int,
     count: Int,
     viewModel: CalendarViewModel,
+    onSwap: () -> Unit,
     onClose: () -> Unit
 ) {
     val id = state.entry.id
@@ -40,6 +41,12 @@ fun EntryMenu(
             onChange = { viewModel.changeNoteOfEntry(id, it) }
         )
         Column {
+            MenuAction(stringResource(R.string.logging_swap)) {
+                slideOut {
+                    onClose()
+                    onSwap()
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     MenuAction(stringResource(R.string.logging_move_up), isEnabled = place > 1) {
