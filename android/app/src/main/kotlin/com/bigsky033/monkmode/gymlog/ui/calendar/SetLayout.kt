@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -24,6 +25,12 @@ import com.bigsky033.monkmode.gymlog.domain.fitsOneRow
 internal val TickSize = 48.dp
 private val Gap = Arrangement.spacedBy(6.dp)
 
+/** From the edge of the card, so that the number is large enough to tap without taking room from the fields. */
+internal val NumberWidth = 48.dp
+
+/** Between the edge of the card and everything else in it. */
+internal val CardPadding = 8.dp
+
 /**
  * Places the [number] of a Set, a field for each column of the [exercise], and the [tick]. The names above the fields
  * use it too, so that each one is above its own field.
@@ -37,11 +44,11 @@ fun SetLayout(
     field: @Composable (ValueColumn, Modifier) -> Unit
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.padding(end = CardPadding),
         horizontalArrangement = Gap,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.width(40.dp), Alignment.Center) { number() }
+        Box(Modifier.width(NumberWidth), Alignment.Center) { number() }
         if (exercise.fitsOneRow) {
             val columns = exercise.columns
             columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }

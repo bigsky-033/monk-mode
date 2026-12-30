@@ -66,6 +66,7 @@ import com.bigsky033.monkmode.gymlog.domain.fitsOneRow
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
+import com.bigsky033.monkmode.gymlog.domain.setNumbers
 import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
@@ -179,9 +180,9 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
         color = MaterialTheme.colorScheme.surfaceBright,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)) {
+        Column(Modifier.padding(vertical = 4.dp)) {
             Row(
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.padding(horizontal = CardPadding).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ExerciseName(
@@ -197,12 +198,12 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                     viewModel.switchUnit(state.entry.id, it)
                 }
             }
-            state.entry.sets.forEachIndexed { index, set ->
+            state.entry.sets.zip(state.entry.setNumbers).forEach { (set, number) ->
                 key(set.id) {
                     // Without it, the lines of the Sets would run into each other
                     val hasLines = !state.exercise.fitsOneRow
-                    if (hasLines) HorizontalDivider(Modifier.padding(vertical = 3.dp))
-                    SetRow(index + 1, set, columns, state, viewModel)
+                    if (hasLines) HorizontalDivider(Modifier.padding(CardPadding, 3.dp))
+                    SetRow(number, set, columns, state, viewModel)
                 }
             }
             // An Exercise that is just done is done once
@@ -212,7 +213,9 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                         focus.clearFocus()
                         viewModel.addSet(state.entry.id)
                     },
-                    modifier = Modifier.bringIntoViewRequester(addSet)
+                    modifier = Modifier
+                        .padding(horizontal = CardPadding)
+                        .bringIntoViewRequester(addSet)
                 ) {
                     Text(stringResource(R.string.logging_add_set))
                 }
@@ -348,9 +351,10 @@ private fun ColumnName(name: String, modifier: Modifier = Modifier, spokenName: 
     )
 }
 
+/** A Warm-up Set has no [number]. */
 @Composable
 private fun SetRow(
-    number: Int,
+    number: Int?,
     set: WorkoutSet,
     columns: List<ValueColumn>,
     state: EntryState,
@@ -405,23 +409,17 @@ private fun SetRow(
     SetLayout(
         exercise = state.exercise,
         modifier = Modifier.padding(vertical = 3.dp),
-        number = {
-            Text(
-                text = "$number",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
+        number = { SetNumber(number, onMark = { viewModel.markWarmUp(set.id, it) }) },
         tick = {
             Tick(
                 isTicked = set.performed,
-                label = stringResource(R.string.logging_tick_of_set, number),
+                label = ofSet(number, R.string.logging_tick_of_set, R.string.logging_tick),
                 onChange = { isTicked -> if (isTicked) tick() else untick() }
             )
         }
     ) { column, modifier ->
         val text = inputs.getValue(column)
-        val label = stringResource(column.type.labelInSet, number)
+        val label = ofSet(number, column.type.labelInSet, column.type.labelInWarmUp)
         NumberInput(
             text = text,
             label = ofPart(state.exercise.partNameOf(column), withUnit(label, state, set, column)),
@@ -446,6 +444,10 @@ private val ValueType.labelInSet: Int
         ValueType.Speed -> R.string.logging_speed_of_set
         ValueType.Incline -> R.string.logging_incline_of_set
     }
+
+@get:StringRes
+private val ValueType.labelInWarmUp: Int
+    get() = if (this == ValueType.Weight) R.string.logging_weight else spokenColumnName
 
 /** Null for a value without a unit, and for a weight that the user has left out. */
 private fun WorkoutSet.shownUnitOf(column: ValueColumn): WeightUnit? = unitOf(column).takeIf {

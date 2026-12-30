@@ -48,6 +48,7 @@ kover {
                     "PartName",
                     "ReadingView",
                     "SetLayout",
+                    "SetNumber",
                     "SpokenTime",
                     "SupersetInput",
                     "UnitChoice",

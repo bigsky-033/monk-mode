@@ -16,6 +16,7 @@ import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.performedSets
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
@@ -310,6 +311,10 @@ class CalendarViewModel @Inject constructor(
 
     fun addSet(entryId: String) {
         change { it.addSet(entryId) }
+    }
+
+    fun markWarmUp(setId: String, warmUp: Boolean) {
+        change { it.markWarmUp(setId, warmUp) }
     }
 
     /** Switches the Sets without a tick. No number may have the focus, because it would stay as it is on screen. */

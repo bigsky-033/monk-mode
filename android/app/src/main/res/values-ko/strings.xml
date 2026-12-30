@@ -37,6 +37,11 @@
     <string name="logging_minutes_of_set">%1$d세트 시간, 분</string>
     <string name="logging_speed_of_set">%1$d세트 속도, 시속 킬로미터</string>
     <string name="logging_incline_of_set">%1$d세트 경사, 퍼센트</string>
+    <string name="logging_of_warm_up">워밍업 세트: %1$s</string>
+    <string name="logging_weight">무게</string>
+    <string name="logging_tick">완료</string>
+    <string name="logging_set_number">%1$d세트</string>
+    <string name="logging_warm_up_set">워밍업 세트</string>
     <string name="logging_seconds_spoken">시간, 초</string>
     <string name="logging_minutes_spoken">시간, 분</string>
     <string name="logging_speed_spoken">속도, 시속 킬로미터</string>
@@ -53,6 +58,8 @@
     <string name="logging_shared_weight">공통 무게</string>
     <string name="logging_switch_to_kg">킬로그램으로 변경</string>
     <string name="logging_switch_to_lb">파운드로 변경</string>
+    <string name="logging_mark_warm_up">워밍업 세트로 표시</string>
+    <string name="logging_unmark_warm_up">워밍업 표시 해제</string>
     <string name="unit_kg">킬로그램</string>
     <string name="unit_lb">파운드</string>
 
