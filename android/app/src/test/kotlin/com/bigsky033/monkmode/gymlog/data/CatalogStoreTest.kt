@@ -36,11 +36,11 @@ class CatalogStoreTest {
     @Test
     fun `reads the Parts in their order`() = runTest {
         val parts = listOf(
-            Part(ExerciseType.WeightAndReps, WeightUnit.Kg),
-            Part(ExerciseType.Reps, null),
-            Part(ExerciseType.WeightAndReps, WeightUnit.Lb)
+            Part(ExerciseType.WeightAndReps, WeightUnit.Kg, "Shrug"),
+            Part(ExerciseType.Reps, null, "Burpee"),
+            Part(ExerciseType.WeightAndReps, WeightUnit.Lb, "Pullover")
         )
-        catalog.save(Exercise(id = "1", name = "Row + Push-up + Curl", parts))
+        catalog.save(Exercise(id = "1", name = "Shrug + Burpee + Pullover", parts))
 
         assertEquals(parts, catalog.observeAll().first().single().parts)
     }

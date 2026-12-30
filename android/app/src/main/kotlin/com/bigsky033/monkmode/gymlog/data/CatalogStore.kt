@@ -100,7 +100,7 @@ sealed interface SaveResult {
 private fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
-    parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit) },
+    parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit, it.name) },
     aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name },
     tags = tags.map { it.tag }.toSet(),
     fixedNote = exercise.fixedNote,
@@ -114,7 +114,7 @@ private fun Exercise.toNameRows() = names.mapIndexed { position, name ->
 }
 
 private fun Exercise.toPartRows() = parts.mapIndexed { position, part ->
-    ExercisePartRow(id, position, type = part.type, defaultUnit = part.defaultUnit)
+    ExercisePartRow(id, position, part.name, part.type, part.defaultUnit)
 }
 
 private fun Exercise.toTagRows() = tags.map { ExerciseTagRow(id, it) }

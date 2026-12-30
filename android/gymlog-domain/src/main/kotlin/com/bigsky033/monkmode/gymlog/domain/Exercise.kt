@@ -23,8 +23,14 @@ data class Exercise(
     }
 }
 
-/** One movement inside an [Exercise]. [defaultUnit] is null when its type has no weight. */
-data class Part(val type: ExerciseType, val defaultUnit: WeightUnit?)
+/** One movement inside an [Exercise]. */
+data class Part(
+    val type: ExerciseType,
+    /** Null when the [type] has no weight. */
+    val defaultUnit: WeightUnit?,
+    /** Empty when it is the only one, because then the Exercise has the name. */
+    val name: String = ""
+)
 
 /** What a [Part] is measured by. */
 enum class ExerciseType(vararg values: ValueType) {
