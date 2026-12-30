@@ -99,6 +99,38 @@ class DayButtonsTest {
 
     @Test
     @Config(qualifiers = "+en")
+    fun `says in English how far away the date is`() = assertDistances(
+        -1L to "Yesterday",
+        -7L to "7 days ago",
+        1L to "Tomorrow",
+        7L to "In 7 days"
+    )
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `says in Korean how far away the date is`() = assertDistances(
+        -1L to "어제",
+        -7L to "7일 전",
+        1L to "내일",
+        7L to "7일 후"
+    )
+
+    @Test
+    @Config(qualifiers = "+fr")
+    fun `says it in English on a phone in any other language`() =
+        assertDistances(-1L to "Yesterday")
+
+    private fun assertDistances(vararg texts: Pair<Long, String>) {
+        val viewModel = showCalendar()
+        waitFor(isHeading())
+        texts.forEach { (days, text) ->
+            app.runOnUiThread { viewModel.goTo(monday.plusDays(days)) }
+            waitFor(hasText(text))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
     fun `a number that is being typed is there again when the user comes back`() {
         save(Workout(monday).add(legPress))
         showCalendar()
@@ -144,17 +176,18 @@ class DayButtonsTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+en", fontScale = 2f)
     fun `every button fits next to a Workout in progress, in large English`() =
-        assertEverythingFits("Finish", "More", "Today", "Previous day", "Next day")
+        assertEverythingFits("Finish", "More", "Yesterday", "Today", "Previous day", "Next day")
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+ko", fontScale = 2f)
     fun `every button fits next to a Workout in progress, in large Korean`() =
-        assertEverythingFits("완료", "더 보기", "오늘", "이전 날짜", "다음 날짜")
+        assertEverythingFits("완료", "더 보기", "어제", "오늘", "이전 날짜", "다음 날짜")
 
     private fun assertEverythingFits(
         finish: String,
         more: String,
+        distance: String,
         today: String,
         vararg arrows: String
     ) {
@@ -164,7 +197,7 @@ class DayButtonsTest {
         waitFor(hasText(finish))
         val date = isHeading() and hasText("Leg Press").not()
         val rows = listOf(
-            listOf(hasText(today)) + arrows.map(::hasContentDescription),
+            listOf(hasText(distance), hasText(today)) + arrows.map(::hasContentDescription),
             listOf(date, hasText(finish), hasContentDescription(more))
         )
 
@@ -205,10 +238,11 @@ class DayButtonsTest {
         workouts.edit(workout.date) { workout }.getOrThrow()
     }
 
-    private fun showCalendar() {
+    private fun showCalendar(): CalendarViewModel {
         val catalog = CatalogStore(database, writes)
         val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
         activity.setup().get().setContent { CalendarScreen(viewModel) }
+        return viewModel
     }
 
     private fun tap(matcher: SemanticsMatcher) {
