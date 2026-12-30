@@ -93,7 +93,17 @@ private fun SelectedDate(
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     var swapOf by rememberSaveable { mutableStateOf<String?>(null) }
     val isLogging = state is CalendarState.Logging
-    Column {
+    Column(
+        // An accident between two Sets would be worse than no swipe at all
+        if (isLogging) {
+            Modifier
+        } else {
+            Modifier.onSwipe(
+                onLeft = viewModel::goToNextWorkout,
+                onRight = viewModel::goToPreviousWorkout
+            )
+        }
+    ) {
         // Such as after Finish: the second tap of a double tap would land on something else
         Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
             // The same one for every date. Otherwise a screen reader would not notice that it has changed.

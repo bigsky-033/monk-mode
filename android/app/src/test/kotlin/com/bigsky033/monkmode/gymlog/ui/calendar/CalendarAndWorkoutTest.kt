@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -26,6 +28,7 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +92,50 @@ class CalendarAndWorkoutTest {
         app.onRoot().performTouchInput { click(nextPlace) }
         waitFor(december)
         assertEquals(nextPlace, app.onNode(next).fetchSemanticsNode().boundsInRoot.center)
+    }
+
+    @Test
+    fun `a swipe on a finished Workout leads to the one before or after`() {
+        showFinished()
+        goTo(sunday)
+
+        app.onNodeWithText("Leg Press", substring = true).performTouchInput {
+            swipeRight(startX = 0f, endX = 200f)
+        }
+        waitFor(december)
+        app.onNode(isHeading() and hasText("December", substring = true))
+            .performTouchInput { swipeLeft(startX = 200f, endX = 0f) }
+        waitFor(sunday)
+        // Not on the calendar
+        app.onNode(app.activity.isDay(sunday)).performTouchInput {
+            swipeRight(startX = center.x, endX = center.x + 200)
+        }
+        app.waitForIdle()
+        waitFor(sunday)
+    }
+
+    @Test
+    fun `no swipe leads away from a Workout in progress`() {
+        showFinished()
+        listOf(isHeading() and hasText("Leg Press"), isNumberField()).forEach {
+            app.onAllNodes(it)[0].performTouchInput {
+                swipeRight(startX = 0f, endX = 300f)
+                swipeLeft(startX = 300f, endX = 0f)
+            }
+        }
+        app.waitForIdle()
+
+        waitFor(calendar.today)
+    }
+
+    @Test
+    fun `a swipe on Start empty starts nothing`() {
+        showFinished()
+        goTo(sunday.minusDays(1))
+        app.onNodeWithText(text(R.string.calendar_start_empty))
+            .performTouchInput { swipeLeft(startX = 200f, endX = 50f) }
+
+        waitFor(sunday)
     }
 
     @Test
