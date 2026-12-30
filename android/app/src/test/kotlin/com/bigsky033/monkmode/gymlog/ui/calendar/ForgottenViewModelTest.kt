@@ -22,6 +22,7 @@ import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import com.bigsky033.monkmode.gymlog.ui.Message
@@ -184,7 +185,6 @@ class ForgottenViewModelTest {
     fun `the message goes away in the same cases as every other one`() = test(ticked(monday)) {
         listOf(
             { viewModel.leave() },
-            { viewModel.goTo(monday.minusDays(1)) },
             { viewModel.startEmpty() },
             { viewModel.closeMessage(offered()) }
         ).forEach { doNext ->
@@ -200,6 +200,50 @@ class ForgottenViewModelTest {
             viewModel.undo(undo)
             assertEquals(ticked(monday).finish(), saved(monday))
         }
+    }
+
+    @Test
+    fun `the user can go there to look, and then still bring it back`() = test(ticked(monday)) {
+        open()
+        viewModel.goTo(monday).join()
+        state<CalendarState.Reading>(monday)
+        assertEquals(Result.success(false), catalog.delete(legCurl.id))
+
+        viewModel.undo(offered())
+
+        val entries = state<CalendarState.Logging>(monday).entries
+        assertEquals(ticked(monday).entries, entries.map { it.entry })
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun `one that was deleted opens like any other when the user looks at its date`() {
+        val nothingTicked = Workout(monday).add(legCurl)
+        test(nothingTicked) {
+            open()
+            viewModel.goTo(monday).join()
+            state<CalendarState.NoWorkout>(monday)
+
+            viewModel.undo(offered())
+
+            // It can open a moment after it is there
+            val open = EntryState(nothingTicked.entries.single(), legCurl, isOpen = true)
+            viewModel.state.first { it == CalendarState.Logging(monday, listOf(open), false) }
+        }
+    }
+
+    @Test
+    fun `Undo ends when the user changes something there`() = test(ticked(monday)) {
+        open()
+        val undo = offered()
+        viewModel.goTo(monday).join()
+        state<CalendarState.Reading>(monday)
+
+        viewModel.edit()
+
+        assertNull(viewModel.message.value)
+        viewModel.undo(undo)
+        assertEquals(ticked(monday).finish().reopen(), saved(monday))
     }
 
     @Test

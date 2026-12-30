@@ -162,6 +162,9 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
+    /** The last one about forgotten Workouts. */
+    private var forgottenMessage: Message? = null
+
     /**
      * Says what has become of the [forgotten] Workouts. When Undo cannot be saved, it is offered again.
      *
@@ -172,10 +175,16 @@ class CalendarViewModel @Inject constructor(
         val undo: () -> Unit = {
             // Undispatched, so that it is in the queue before the app does anything else
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                workouts.bringBack(forgotten).onFailure { offerToBringBack(forgotten) }
+                workouts.bringBack(forgotten)
+                    .onSuccess {
+                        // The user may have gone there to look
+                        forgotten.find { it.date == shown.value?.date }?.let(::openAnEntry)
+                    }
+                    .onFailure { offerToBringBack(forgotten) }
             }
         }
-        say(Message(forgottenText(forgotten), undo), forUndo = forgotten)
+        forgottenMessage = Message(forgottenText(forgotten), undo)
+        say(forgottenMessage, forUndo = forgotten)
     }
 
     private fun isBackSoon(): Boolean {
@@ -186,8 +195,8 @@ class CalendarViewModel @Inject constructor(
 
     /** Shows another [date], because the user wants to see it. */
     fun goTo(date: LocalDate): Job {
-        // Its Undo is for the date so far
-        say(null)
+        // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
+        if (mutableMessage.value != forgottenMessage) say(null)
         return move { choose(date) }
     }
 
