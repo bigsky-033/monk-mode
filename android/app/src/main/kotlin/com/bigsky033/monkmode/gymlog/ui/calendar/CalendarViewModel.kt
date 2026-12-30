@@ -91,7 +91,8 @@ class CalendarViewModel @Inject constructor(
     catalog: CatalogStore,
     private val clock: Clock
 ) : ViewModel() {
-    private val isAdding = saved.getMutableStateFlow("adding", false)
+    /** The date for which the user is choosing an Exercise to add. */
+    private val addingTo = saved.getMutableStateFlow<LocalDate?>("addingTo", null)
     private val openEntryId = saved.getMutableStateFlow<String?>("openEntry", null)
 
     /** The date on screen when the user has gone there. Null when the app has chosen it, and always for today. */
@@ -111,9 +112,10 @@ class CalendarViewModel @Inject constructor(
                 shown.workout,
                 catalog.observeAll(),
                 openEntryId,
-                isAdding
-            ) { workout, exercises, openEntryId, isAdding ->
+                addingTo
+            ) { workout, exercises, openEntryId, addingTo ->
                 val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
+                val isAdding = addingTo == shown.date
                 when {
                     workout == null -> CalendarState.NoWorkout(shown.date)
                     workout.finished -> CalendarState.Reading(shown.date, entries, workout.note)
@@ -263,8 +265,8 @@ class CalendarViewModel @Inject constructor(
         if (shown.value?.save() == false) return false
         mutableToday.value = LocalDate.now(clock)
         if (next != null) {
-            // The search was open for the old date. After a restart, there is none, and it opens again.
-            if (shown.value != null) isAdding.value = false
+            // The search was open for another date. After a restart on the same one, it opens again.
+            if (addingTo.value != date) addingTo.value = null
             following?.cancel()
             openAnEntry(next.workout.value)
             shown.value = next
@@ -306,12 +308,12 @@ class CalendarViewModel @Inject constructor(
     }
 
     fun startAdding() {
-        isAdding.value = true
+        addingTo.value = shown.value?.date
         saveAgain()
     }
 
     fun stopAdding() {
-        isAdding.value = false
+        addingTo.value = null
     }
 
     /** Adds an entry, and opens it. */
@@ -470,7 +472,7 @@ class CalendarViewModel @Inject constructor(
         val shown = shown.value ?: return
         val before = shown.workout.value
         if (after == before) return
-        isAdding.value = false
+        addingTo.value = null
         workouts.setForUndo(listOfNotNull(before))
         shown.replace(after)
         mutableMessage.value = Message(text, undo = { shown.replace(before) })

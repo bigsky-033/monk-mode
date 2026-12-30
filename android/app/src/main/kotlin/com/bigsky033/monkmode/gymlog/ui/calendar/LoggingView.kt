@@ -128,7 +128,10 @@ fun LoggingView(
         }
     }
     if (state.isAdding) {
-        PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
+        // After a restart on another date, the search of that one would still have the old text without the key
+        key(state.date) {
+            PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
+        }
     }
 }
 

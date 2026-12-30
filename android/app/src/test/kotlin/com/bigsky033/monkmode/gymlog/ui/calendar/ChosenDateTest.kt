@@ -153,6 +153,31 @@ class ChosenDateTest {
     }
 
     @Test
+    fun `after a restart, the search is only open on the date it was for`() = onScreen(workout) {
+        goTo(sunday)
+        viewModel.startEmpty()
+        assertEquals(true, state<CalendarState.Logging>(sunday).isAdding)
+
+        suspend fun restart(minutesLater: Long, test: suspend (CalendarViewModel) -> Unit) {
+            viewModel.leave()
+            clock.time = clock.time.plusMinutes(minutesLater)
+            val restarted = CalendarViewModel(saved, workouts, catalog, clock)
+            restarted.comeToFront().join()
+            test(restarted)
+            restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
+        }
+        suspend fun CalendarViewModel.logging(date: LocalDate) =
+            state.first { it is CalendarState.Logging && it.date == date } as CalendarState.Logging
+
+        restart(minutesLater = 4) { assertEquals(true, it.logging(sunday).isAdding) }
+        restart(minutesLater = 6) {
+            assertEquals(false, it.logging(monday).isAdding)
+            it.goTo(sunday).join()
+            assertEquals(false, it.logging(sunday).isAdding)
+        }
+    }
+
+    @Test
     fun `whoever goes back to today sees the new day after midnight`() = onScreen {
         clock.time = monday.atTime(23, 58)
         goTo(sunday)
