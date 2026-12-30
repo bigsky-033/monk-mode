@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -233,7 +234,19 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
         )
         when {
             column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
-            partName != null -> PartName(partName, modifier, spokenName)
+
+            // As in the mockup, a number without a unit is reps
+            partName != null && column.type == ValueType.Reps ->
+                PartName(partName, modifier, spokenName)
+
+            // Somebody who thinks of two minutes would type a 2 below the name alone
+            partName != null ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                    PartName(partName, spokenName = spokenName)
+                    val unit = stringResource(column.type.columnName)
+                    ColumnName(unit, Modifier.semantics { hideFromAccessibility() })
+                }
+
             else -> ColumnName(stringResource(column.type.columnName), modifier, spokenName)
         }
     }

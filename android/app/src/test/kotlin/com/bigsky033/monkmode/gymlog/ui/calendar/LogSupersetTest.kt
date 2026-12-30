@@ -160,6 +160,7 @@ class LogSupersetTest {
             partOf(Time, Kg, "Wall sit")
         )
         show(newSuperset("Air squat + Burpee + Wall sit", parts))
+        assertNames("Air squat", "Burpee", "Wall sit " + text(R.string.logging_seconds))
         val wallSit = "Wall sit, " + text(R.string.logging_seconds_of_set, 1)
         field(reps("Air squat")).performTextInput("25")
 
