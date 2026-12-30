@@ -13,7 +13,11 @@ data class CalendarDays(
     val isMonth: Boolean,
     val weeks: List<List<CalendarDay>>,
     /** Whether today is not selected, or in another month than the one on screen. */
-    val offersToday: Boolean
+    val offersToday: Boolean,
+    /** The date of the last Workout before the selected date. */
+    val previousWorkout: LocalDate?,
+    /** The date of the first Workout after the selected date. */
+    val nextWorkout: LocalDate?
 )
 
 data class CalendarDay(
@@ -29,7 +33,7 @@ data class CalendarDay(
 fun calendarDays(
     selected: LocalDate,
     today: LocalDate,
-    workoutDates: Collection<LocalDate>,
+    workoutDates: List<LocalDate>,
     isMonth: Boolean,
     month: YearMonth = YearMonth.from(selected)
 ): CalendarDays {
@@ -49,6 +53,13 @@ fun calendarDays(
                 )
             }
         },
-        offersToday = selected != today || shown != YearMonth.from(today)
+        offersToday = selected != today || shown != YearMonth.from(today),
+        previousWorkout = workoutDates.lastBefore(selected),
+        nextWorkout = workoutDates.firstAfter(selected)
     )
 }
+
+/** For dates in their order, like [firstAfter]. */
+fun List<LocalDate>.lastBefore(date: LocalDate): LocalDate? = lastOrNull { it < date }
+
+fun List<LocalDate>.firstAfter(date: LocalDate): LocalDate? = firstOrNull { it > date }

@@ -204,6 +204,26 @@ class ShownCalendarTest {
         }
 
     @Test
+    fun `goes from Workout to Workout, and stays at the first and the last one`() {
+        val dates = listOf(8L, 5L, 1L).map(sunday::minusDays)
+        onScreen(*dates.map { ticked(it).finish() }.toTypedArray()) {
+            waitFor { it.selected == monday && it.nextWorkout == null }
+            // Two quick taps, although the first date is not on screen yet
+            repeat(2) { viewModel.goToPreviousWorkout() }
+            waitFor { it.selected == dates[1] }
+            repeat(3) { viewModel.goToPreviousWorkout() }
+            waitFor { it.selected == dates[0] && it.previousWorkout == null }
+
+            repeat(2) { viewModel.goToNextWorkout() }
+            waitFor { it.selected == dates[2] }
+            viewModel.goToNextWorkout()
+            runCurrent()
+            writes.run { }
+            assertEquals(dates[2], waitFor { true }.selected)
+        }
+    }
+
+    @Test
     fun `nothing in the calendar moves while the Workout on screen cannot be saved`() =
         onScreen(ticked(monday)) {
             execute(

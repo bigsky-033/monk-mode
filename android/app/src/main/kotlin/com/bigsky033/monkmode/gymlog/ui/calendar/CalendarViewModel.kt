@@ -275,6 +275,17 @@ class CalendarViewModel @Inject constructor(
 
     fun goToToday(): Job = goTo(LocalDate.now(clock), onShown = ::resetCalendar)
 
+    /** Shows the last Workout before the date on screen, if there is one. */
+    fun goToPreviousWorkout() = goToWorkout { lastBefore(it) }
+
+    /** Shows the first Workout after the date on screen, if there is one. */
+    fun goToNextWorkout() = goToWorkout { firstAfter(it) }
+
+    private fun goToWorkout(find: List<LocalDate>.(from: LocalDate) -> LocalDate?) {
+        val from = latestDate ?: return
+        workoutDates.value?.find(from)?.let(::goTo)
+    }
+
     /** False when the date on screen has to stay. Then the calendar stays as it is, too. */
     private suspend fun choose(date: LocalDate): Boolean {
         if (!show(date)) return false

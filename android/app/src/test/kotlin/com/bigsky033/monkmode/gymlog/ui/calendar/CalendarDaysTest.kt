@@ -66,6 +66,20 @@ class CalendarDaysTest {
         assertTrue(offersToday(yesterday, isMonth = false, january))
     }
 
+    @Test
+    fun `knows the Workouts before and after the selected date, however far away`() {
+        val dates = listOf(LocalDate.of(2025, 6, 2), newYearsEve, today, LocalDate.of(2027, 3, 1))
+        fun around(selected: LocalDate) = calendarDays(selected, today, dates, isMonth = true).let {
+            it.previousWorkout to it.nextWorkout
+        }
+
+        assertEquals(null to dates[1], around(dates[0]))
+        assertEquals(dates[0] to dates[2], around(dates[1]))
+        // This one has no Workout itself
+        assertEquals(dates[1] to dates[2], around(yesterday))
+        assertEquals(dates[2] to null, around(dates[3]))
+    }
+
     private val CalendarDays.days get() = weeks.flatten()
 
     private fun CalendarDays.datesThat(match: (CalendarDay) -> Boolean) =
