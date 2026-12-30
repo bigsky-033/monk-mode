@@ -17,6 +17,9 @@ fun Workout.finish(): Workout {
     return copy(entries = performed.filter { it.sets.isNotEmpty() }, finished = true)
 }
 
+/** What stays of a Workout that the user has forgotten to finish. Null when nothing is ticked, so nothing was done. */
+fun Workout.finishForgotten(): Workout? = if (performedSets.isEmpty()) null else finish()
+
 private fun WorkoutSet.withoutOriginalWeight() =
     copy(values = values.map { it.copy(originalWeight = null) })
 

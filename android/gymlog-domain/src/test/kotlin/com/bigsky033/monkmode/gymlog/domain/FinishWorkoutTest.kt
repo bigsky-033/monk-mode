@@ -4,6 +4,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FinishWorkoutTest {
@@ -33,6 +34,19 @@ class FinishWorkoutTest {
         listOf(workoutOf(), workoutOf(entry("a", set("1"), set("2")))).forEach {
             assertEquals(it, it.finish())
             assertFalse(it.finish().finished)
+        }
+    }
+
+    @Test
+    fun `a forgotten Workout is finished in the same way, but nothing stays without a tick`() {
+        val ticked = workoutOf(
+            entry("a", set("1", performed = true), set("2")),
+            entry("b", set("3"))
+        )
+        assertEquals(ticked.finish(), ticked.finishForgotten())
+
+        listOf(workoutOf(), workoutOf(entry("a", set("1"), set("2")))).forEach {
+            assertNull(it.finishForgotten())
         }
     }
 
