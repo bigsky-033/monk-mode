@@ -69,6 +69,8 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 
 If your SDK is in another place, [In a terminal](#in-a-terminal) says how to find it.
 
+The first release: [create the key](#create-the-key), [save it](#save-the-key-in-your-password-manager), [make the release](#make-the-release), [install it](#install-it-with-a-cable) and [publish it](#publish-the-release). Every later one: [raise the version](#raise-the-version), then make, install and publish it in the same way.
+
 ### Create the key
 
 You do this only once, before the very first release.
@@ -153,6 +155,100 @@ base64 -d | cmp - ~/monk-mode-key/key.p12 && echo "The copy is good"
 **On another computer**, do not create a new key. Make the folder with `mkdir -m 700 ~/monk-mode-key`, and put both files back into it: `key.p12`, and `password.txt` with nothing but the password. If you have saved the key as text, `base64 -d > ~/monk-mode-key/key.p12` makes the file again. Paste the text in the same way as above.
 
 If you want to keep the folder in another place, set the environment variable `MONK_MODE_KEY` to its path before you make a release. It must be outside of this repository, because the repository is public.
+
+### Raise the version
+
+The first release is version 0.1, so skip this part. Every later release needs a higher version, because the phone refuses a lower one.
+
+1. Get the newest code, and make a branch:
+
+   ```sh
+   git switch main && git pull --tags && git switch -c raise-version
+   ```
+
+2. Open `app/build.gradle.kts` and raise `versionCode` by one. The name of the version follows by itself: `2` becomes version 0.2.
+3. Push the change. GitHub takes it into `main` only after its checks, so it goes through the branch first:
+
+   ```sh
+   git commit -am "Raise the version" && git push -u origin raise-version
+   ```
+
+4. Wait until the checks are green. That takes about ten minutes. You see them on GitHub under Actions.
+5. Put it into `main`, and remove the branch:
+
+   ```sh
+   git push origin raise-version:main && git switch main && git pull &&
+     git branch -d raise-version && git push origin --delete raise-version
+   ```
+
+### Make the release
+
+```sh
+git switch main && git pull --tags && ./gradlew makeRelease
+```
+
+This runs all checks first, which can take some minutes. At the end, you should see:
+
+```
+Version 0.1 is ready for the phone:
+  …/android/app/build/release/monk-mode-0.1.apk
+It is signed with your key. Everybody can read these two:
+  Name: CN=Monk Mode
+  SHA-256 fingerprint: 5D:02:B7:…
+```
+
+The fingerprint says which key has signed the app. After the first release, save it in your password manager, next to the key. **It must be the same for every release.**
+
+If something is missing, such as the key, or if a file is not committed, the build stops after a few seconds and says what to do. Only the file in `app/build/release/` is for your phone. The other APKs in the `build` folders are not signed, or are the test app.
+
+### Install it with a cable
+
+This is the best way: when something goes wrong, you see the reason. It works the same for the first release and for updates.
+
+Prepare the phone once:
+
+1. In the Settings of the phone, open About phone, and tap Build number seven times. On a Samsung phone, it is under About phone > Software information. Now there is a new entry in the Settings, called Developer options. On some phones, it is under System.
+2. Open Developer options, and turn on USB debugging. This lets a computer install apps through the cable. On a Samsung phone, first turn off Security and privacy > Auto Blocker, which stops this.
+3. Connect the phone to the computer, and unlock it. When it asks "Allow USB debugging?", tap Allow.
+
+Then, for every release:
+
+1. If the app is already on the phone, save a Backup and copy it off the phone.
+2. Install the release:
+
+   ```sh
+   "$ANDROID_HOME/platform-tools/adb" install -r app/build/release/monk-mode-*.apk
+   ```
+
+   You should see `Success`. With `-r`, the app is replaced and keeps its data.
+
+3. Open the app, and look whether your last Workouts are there.
+4. If you like, turn off USB debugging until the next release, and turn Auto Blocker on again.
+
+### Install it with a download
+
+1. [Publish the release](#publish-the-release) first.
+2. If the app is already on the phone, save a Backup and copy it off the phone.
+3. On a Samsung phone, turn off Security and privacy > Auto Blocker until the app is installed. It stops downloaded apps, too.
+4. On the phone, open the [releases](https://github.com/bigsky-033/monk-mode/releases) in the browser, and download the APK. If Chrome says "File might be harmful", tap Download anyway. Then open the file.
+5. The first time, the phone says "Permission required". Tap Settings, turn on "Allow from this source" for the browser, go back, and open the APK again. The phone may also warn you about unknown apps. Tap Continue, because you have made this one yourself.
+6. Tap Install or Update. An update keeps the data.
+7. Google Play Protect may say that it does not know the app. Tap Scan app, or More details > Install without scanning.
+
+Google plans to make this harder: from 2027, phones should only take downloaded apps from [developers it has checked](https://developer.android.com/developer-verification/guides/faq), or after you have changed a setting and waited for a day. The cable will still work.
+
+### Publish the release
+
+The APK contains no training data, so everybody may download it. This needs the [GitHub CLI](https://cli.github.com/). Put your version into the first line:
+
+```sh
+version=0.1
+gh release create "v$version" "app/build/release/monk-mode-$version.apk" \
+  --title "Monk Mode $version" --generate-notes --target "$(git rev-parse HEAD)"
+git fetch --tags
+```
+
+You should see the address of the new release. Do this for every release that you install: from the tag `v0.1`, the build knows that this version is taken.
 
 ## Where things are
 
