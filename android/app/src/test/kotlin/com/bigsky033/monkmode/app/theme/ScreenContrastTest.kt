@@ -30,7 +30,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
-import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -99,6 +99,12 @@ class ScreenContrastTest {
 
     @Test
     fun `logging a Workout is easy to read in the dark theme`() = assertLogging(darkTheme = true)
+
+    @Test
+    fun `a Superset is easy to read in the light theme`() = assertSuperset(darkTheme = false)
+
+    @Test
+    fun `a Superset is easy to read in the dark theme`() = assertSuperset(darkTheme = true)
 
     @Test
     fun `the message about a failed write is easy to read in the light theme`() =
@@ -257,6 +263,59 @@ class ScreenContrastTest {
         app.onNode(matcher).performSemanticsAction(SemanticsActions.OnClick)
     }
 
+    private fun assertSuperset(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        tap(hasText(text(R.string.calendar_start_empty)))
+        createSuperset("Curls") {
+            // The second name is refused first
+            nameParts("Preacher", "Preacher")
+            click(hasText(text(R.string.create_exercise_create)))
+            waitFor(hasText(text(R.string.create_exercise_part_name_taken)))
+            assertEasyToRead()
+            nameParts("Preacher", "Hammer")
+        }
+        fillFields(count = 3)
+        assertEasyToRead()
+
+        tap(hasText(text(R.string.logging_add_exercise_button)))
+        createSuperset("Squats") {
+            nameParts("Leg extension", "Back squat")
+            click(hasText(text(R.string.create_exercise_same_weight)))
+            assertEasyToRead()
+        }
+        waitFor(hasText("Back squat"), count = 2)
+        fillFields(count = 4)
+        assertEasyToRead()
+
+        open(Tab.Exercises)
+        tap(hasText("Curls") and hasText(text(R.string.exercise_type_superset)))
+        waitFor(hasText("Hammer · ", substring = true))
+        assertEasyToRead()
+    }
+
+    private fun createSuperset(name: String, fillIn: () -> Unit) {
+        val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
+        waitFor(search)
+        app.onNode(search).performTextReplacement(name)
+        tap(hasText(text(R.string.exercises_create, name)))
+        click(hasText(text(R.string.exercise_type_superset)))
+        fillIn()
+        click(hasText(text(R.string.create_exercise_create)))
+        val addExercise = hasText(text(R.string.logging_add_exercise))
+        app.waitUntilDoesNotExist(addExercise, WAIT_LIMIT)
+    }
+
+    /** An empty field has only a name for screen readers, which nobody sees. */
+    private fun fillFields(count: Int) {
+        waitFor(hasSetTextAction(), count)
+        repeat(count) { app.onAllNodes(hasSetTextAction())[it].performTextInput("12") }
+    }
+
+    private fun nameParts(vararg names: String) = names.forEachIndexed { index, name ->
+        val label = text(R.string.create_exercise_part_name, index + 1)
+        app.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(name)
+    }
+
     private fun typeInFirstSet(@StringRes vararg labels: Int) = labels.forEach {
         val field = hasSetTextAction() and hasText(text(it, 1))
         waitFor(field)
@@ -321,8 +380,8 @@ class ScreenContrastTest {
         app.onNode(hasText(text(tab.label)) and isSelectable()).performClick()
     }
 
-    private fun waitFor(matcher: SemanticsMatcher) =
-        app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
+    private fun waitFor(matcher: SemanticsMatcher, count: Int = 1) =
+        app.waitUntilNodeCount(matcher, count, WAIT_LIMIT)
 
     private fun text(@StringRes id: Int, vararg arguments: Any) =
         app.activity.getString(id, *arguments)
