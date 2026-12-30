@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -218,17 +219,42 @@ class CalendarCardTest {
         val date = LocalDate.of(2026, 12, 30)
         waitFor(isDay(date))
         val place = app.onNode(isDay(date)).fetchSemanticsNode().boundsInRoot.center
+        doubleTap(place, until = isDay(date.withDayOfMonth(15)))
+
+        app.onNode(isDay(date)).assert(isSelected())
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "+en", fontScale = 1.3f)
+    fun `the second tap of a double tap on Today does not switch the view`() {
+        val viewModel = showCalendar()
+        waitFor(isDay(monday) and isSelected())
+        app.runOnUiThread { viewModel.goTo(sunday) }
+        waitFor(isDay(sunday) and isSelected())
+        settle()
+        // Without the button, there is room for the long name of the month
+        waitFor(hasText("Jan 2027"))
+        val long = hasText("January 2027") and hasClickAction()
+        val button = app.onNode(hasText("Today")).fetchSemanticsNode().boundsInRoot
+        val place = button.centerLeft + Offset(8f, 0f)
+        doubleTap(place, until = long)
+
+        assertTrue(place in app.onNode(long).fetchSemanticsNode().boundsInRoot)
+        app.onNode(long).assert(hasStateDescription("Month view"))
+    }
+
+    /** The second tap comes as soon as [until] is on screen. */
+    private fun doubleTap(place: Offset, until: SemanticsMatcher) {
         app.mainClock.autoAdvance = false
         app.onRoot().performTouchInput { click(place) }
         app.waitUntil(WAIT_LIMIT) {
             app.mainClock.advanceTimeByFrame()
-            app.onAllNodes(isDay(date.withDayOfMonth(15))).fetchSemanticsNodes().isNotEmpty()
+            app.onAllNodes(until).fetchSemanticsNodes().isNotEmpty()
         }
-
         app.onRoot().performTouchInput { click(place) }
         app.mainClock.autoAdvance = true
         app.waitForIdle()
-        app.onNode(isDay(date)).assert(isSelected())
     }
 
     @Test

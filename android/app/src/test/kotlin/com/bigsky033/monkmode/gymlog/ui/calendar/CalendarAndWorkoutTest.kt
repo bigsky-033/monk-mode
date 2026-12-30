@@ -27,12 +27,16 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -93,6 +97,29 @@ class CalendarAndWorkoutTest {
         app.onRoot().performTouchInput { click(nextPlace) }
         waitFor(december)
         assertEquals(nextPlace, app.onNode(next).fetchSemanticsNode().boundsInRoot.center)
+    }
+
+    @Test
+    fun `the second tap of a double tap on Finish does not lead to another date`() {
+        val entry = Workout(calendar.today).add(legPress).let {
+            val set = it.entries.single().sets.single().id
+            legPress.columns.fold(it) { workout, column -> workout.changeValue(set, column, 100) }
+                .tick(set, legPress)
+        }.entries.single()
+        calendar.show(entry, others = listOf(finished(sunday)))
+        // With the month on screen already, the title stays in its place, and an arrow comes where Finish was
+        app.runOnIdle { calendar.viewModel.switchCalendar() }
+        app.waitUntilExactlyOneExists(app.activity.isDay(sunday), WAIT_LIMIT)
+        app.mainClock.advanceTimeBy(1_000)
+        val finish = app.onNodeWithText(text(R.string.finish)).fetchSemanticsNode().boundsInRoot
+        val place = finish.centerRight - Offset(12f, 0f)
+        app.onRoot().performTouchInput { click(place) }
+        val arrow = hasContentDescription(text(R.string.calendar_previous_workout))
+        app.waitUntilExactlyOneExists(arrow, WAIT_LIMIT)
+        app.onRoot().performTouchInput { click(place) }
+
+        waitFor(calendar.today)
+        assertTrue(place in app.onNode(arrow).fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
