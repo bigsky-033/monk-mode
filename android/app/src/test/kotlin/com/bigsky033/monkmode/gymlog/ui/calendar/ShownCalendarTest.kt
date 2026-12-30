@@ -373,6 +373,24 @@ class ShownCalendarTest {
         }
 
     @Test
+    fun `after a move that was not possible, the next one starts at the date on screen`() {
+        val dates = listOf(sunday.minusDays(9), sunday.minusDays(2), monday)
+        onScreen(*dates.map { ticked(it) }.toTypedArray()) {
+            goTo(monday)
+            waitFor { it.selected == monday }
+            refuseWorkouts()
+            viewModel.changeNote(monday, "x")
+            goTo(dates[1])
+            allowWorkouts()
+            assertEquals(monday, waitFor { true }.selected)
+
+            viewModel.goToPreviousWorkout()
+            waitFor { it.selected != monday }
+            assertEquals(dates[1], waitFor { true }.selected)
+        }
+    }
+
+    @Test
     fun `a tap on the date that is selected already keeps Undo`() = onScreen(ticked(monday)) {
         viewModel.finish()
         val undo = assertNotNull(viewModel.message.value)
