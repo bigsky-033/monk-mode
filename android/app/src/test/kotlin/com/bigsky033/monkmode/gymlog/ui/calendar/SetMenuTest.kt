@@ -98,6 +98,28 @@ class SetMenuTest {
     }
 
     @Test
+    fun `after a restart, the menu is only there on the same date, and does not wait for it`() {
+        val tomorrow = calendar.today.plusDays(1)
+        val other = Workout(tomorrow, listOf(entry(22, id = "b")))
+        calendar.show(others = listOf(other))
+        // So the logging view is not there when the app starts on this date
+        app.runOnIdle { calendar.viewModel.delete(calendar.today) }
+        calendar.goTo(tomorrow)
+        openMenu(1)
+
+        // The date that the user has chosen stays for 5 minutes
+        calendar.endAndRestart(minutes = 4)
+        note.assertExists()
+
+        calendar.endAndRestart(minutes = 6)
+        waitFor(hasText(text(R.string.calendar_start_empty)))
+        note.assertDoesNotExist()
+        calendar.goTo(tomorrow)
+        menu(1).assertExists()
+        note.assertDoesNotExist()
+    }
+
+    @Test
     fun `a note is saved while it is typed, and stands below its Set`() {
         calendar.show(entry(25, 22))
 

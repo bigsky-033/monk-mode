@@ -39,7 +39,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,10 +83,13 @@ import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 import kotlinx.coroutines.launch
 
-/** The Workout in progress. One entry is open, and the others are one line. */
+/** The Workout in progress. One entry is open, and the others are one line. It asks for a [LoggingMenu] with [onMenu]. */
 @Composable
-fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
-    var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
+fun LoggingView(
+    state: CalendarState.Logging,
+    viewModel: CalendarViewModel,
+    onMenu: (id: String) -> Unit
+) {
     val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
@@ -100,7 +102,7 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
             state.entries.forEach {
                 key(it.entry.id) {
                     if (it.isOpen) {
-                        OpenEntry(it, viewModel, onMenu = { id -> menuOf = id })
+                        OpenEntry(it, viewModel, onMenu)
                     } else {
                         ClosedEntry(it, viewModel::open)
                     }
@@ -128,12 +130,14 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
     if (state.isAdding) {
         PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
     }
-    Menu(state.entries, menuOf, viewModel, onClose = { menuOf = null })
 }
 
-/** The menu of the entry or the Set with this [id]. */
+/**
+ * The menu of the entry or the Set with this [id]. Every date needs it, also one without [entries]: a menu that was open
+ * when Android has ended the app must end there, too. Otherwise it would come back together with its Workout.
+ */
 @Composable
-private fun Menu(
+fun LoggingMenu(
     entries: List<EntryState>,
     id: String?,
     viewModel: CalendarViewModel,
@@ -143,7 +147,7 @@ private fun Menu(
     val state = entries.find { state ->
         state.entry.id == id || state.entry.sets.any { it.id == id }
     }
-    // Such as after midnight. The menu must not come back together with its Workout.
+    // Another date is shown now, such as after midnight
     if (state == null) return onClose()
     val set = state.entry.sets.find { it.id == id }
     if (set == null) {

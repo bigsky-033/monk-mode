@@ -3,8 +3,12 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -16,6 +20,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -31,6 +36,10 @@ class CalendarOnScreen(
     private val workouts = WorkoutStore(database, writes, clock)
     val today: LocalDate = LocalDate.now(clock)
 
+    /** What Android keeps when it ends the app: of the ViewModel, and of the screen. */
+    private val savedState = SavedStateHandle()
+    private var savedScreen = SaveableStateRegistry(restoredValues = null) { true }
+
     lateinit var viewModel: CalendarViewModel
         private set
 
@@ -45,7 +54,11 @@ class CalendarOnScreen(
             clock.time = now
             workouts.edit(today) { Workout(today, entries.toList()) }.getOrThrow()
         }
-        viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+        start()
+    }
+
+    private fun start() {
+        viewModel = CalendarViewModel(savedState, workouts, catalog, clock)
         showAgain()
         app.waitUntil(WAIT_LIMIT) {
             // Only this lets the screen go on
@@ -54,10 +67,27 @@ class CalendarOnScreen(
         }
     }
 
+    /** The user leaves the app and Android ends it. They come back after this many [minutes]. */
+    fun endAndRestart(minutes: Long) {
+        app.runOnIdle {
+            viewModel.leave()
+            savedScreen = SaveableStateRegistry(savedScreen.performSave()) { true }
+            app.activity.setContent { }
+        }
+        app.waitForIdle()
+        viewModel.viewModelScope.cancel()
+        clock.time = clock.time.plusMinutes(minutes)
+        start()
+    }
+
     /** Builds the screen anew, as Android does when the phone is turned. */
     fun showAgain(theme: @Composable (@Composable () -> Unit) -> Unit = { it() }) =
         app.runOnUiThread {
-            app.activity.setContent { theme { CalendarScreen(viewModel) } }
+            app.activity.setContent {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides savedScreen) {
+                    theme { CalendarScreen(viewModel) }
+                }
+            }
         }
 
     /** Shows another [date], also when a menu is open. */

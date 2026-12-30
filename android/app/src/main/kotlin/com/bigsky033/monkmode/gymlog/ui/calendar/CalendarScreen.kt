@@ -83,6 +83,7 @@ private fun SelectedDate(
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
+    var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     val isLogging = state is CalendarState.Logging
     Column(Modifier.ignoreTaps(isNew)) {
         // The same one for every date. Otherwise a screen reader would not notice that it has changed.
@@ -114,7 +115,7 @@ private fun SelectedDate(
                     )
                 }
 
-            is CalendarState.Logging -> LoggingView(state, viewModel)
+            is CalendarState.Logging -> LoggingView(state, viewModel, onMenu = { menuOf = it })
 
             // Without the key, it would be scrolled as far as the one of the date before
             is CalendarState.Reading -> key(state.date) {
@@ -127,6 +128,12 @@ private fun SelectedDate(
             }
         }
     }
+    LoggingMenu(
+        entries = (state as? CalendarState.Logging)?.entries.orEmpty(),
+        id = menuOf,
+        viewModel = viewModel,
+        onClose = { menuOf = null }
+    )
     if (askedDate != null) {
         DeleteWorkoutDialog(
             date = dateText(state.date),
