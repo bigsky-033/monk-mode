@@ -3,7 +3,9 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -154,6 +157,80 @@ class LogEveryTypeTest {
         app.runOnIdle { activity.get().connectKeyboard(info) }
         assertEquals(InputType.TYPE_CLASS_NUMBER, info.inputType and InputType.TYPE_MASK_CLASS)
         return info.inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a time shows its minutes and seconds while it is typed, in English`() = assertTimes(
+        minuteTime = "12 minutes 18 seconds",
+        secondTimes = listOf("1 minute", "1 minute 1 second", "2 minutes 10 seconds")
+    )
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `a time shows its minutes and seconds while it is typed, in Korean`() = assertTimes(
+        minuteTime = "12분 18초",
+        secondTimes = listOf("1분", "1분 1초", "2분 10초")
+    )
+
+    private fun assertTimes(minuteTime: String, secondTimes: List<String>) {
+        startWith("Elliptical", ExerciseType.Cardio)
+        field(speed).performTextInput("12.3")
+        assertTime(speed, null)
+        field(minutes).performTextInput("12")
+        assertTime(minutes, null)
+        // The last 0 is not accepted
+        listOf(".", "3", "0").forEach { field(minutes).performTextInput(it) }
+        assertNumber(minutes, "12.3")
+        assertTime(minutes, "12:18", minuteTime)
+        tick.performClick()
+        tick.assertIsOn()
+        assertTime(minutes, "12:18", minuteTime)
+        // The Set still has the old number, but it is not on screen
+        field(minutes).performTextReplacement("")
+        assertTime(minutes, null)
+
+        add("Wall sit", ExerciseType.Time)
+        val seconds = R.string.logging_seconds_of_set
+        field(seconds).performTextInput("45")
+        assertTime(seconds, null)
+        listOf("60" to "1:00", "61" to "1:01", "130" to "2:10").zip(secondTimes)
+            .forEach { (typedAndShown, spoken) ->
+                val (typed, shown) = typedAndShown
+                field(seconds).performTextReplacement(typed)
+                assertTime(seconds, shown, spoken)
+            }
+    }
+
+    /** Below the number, a [shown] time that a screen reader calls [spoken]. */
+    private fun assertTime(@StringRes label: Int, shown: String?, spoken: String? = null) {
+        app.waitForIdle()
+        val field = field(label).fetchSemanticsNode().config
+        val texts = field[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOfNotNull(text(label, 1), shown), texts)
+        val descriptions = field.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        assertEquals(listOfNotNull(spoken), descriptions)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the longest time fits below its number with the largest text`() {
+        startWith("Elliptical", ExerciseType.Cardio)
+        listOf("12.3" to "12:18", "120.5" to "120:30", "9999.9" to "9999:54").forEach {
+            val (typed, shown) = it
+            field(minutes).performTextReplacement(typed)
+
+            val time = app.onNode(hasText(shown), useUnmergedTree = true)
+            val texts = mutableListOf<TextLayoutResult>()
+            time.fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action?.invoke(texts)
+            val field = field(minutes).fetchSemanticsNode().size.width
+            val space = field - with(app.density) { 8.dp.toPx() }
+            val needed = texts.single().multiParagraph.intrinsics.maxIntrinsicWidth
+            assertTrue(needed <= space, "$shown needs $needed of $space")
+            assertEquals(1, texts.single().lineCount)
+        }
     }
 
     @Test
@@ -358,12 +435,15 @@ class LogEveryTypeTest {
     /** Compares the fields of a [set] with their labels and their numbers, in the order on screen. */
     private fun assertFields(vararg expected: Pair<Int, String>, set: Int = 1) {
         val fields = app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
-            .sortedWith(compareBy({ it.positionInRoot.y }, { it.positionInRoot.x }))
+            // The middle, because a field with a time below its number can be higher than the others
+            .sortedWith(
+                compareBy({ it.positionInRoot.y + it.size.height / 2 }, { it.positionInRoot.x })
+            )
             .map {
                 it.config[SemanticsProperties.Text] to
                     it.config[SemanticsProperties.EditableText]
             }
-            .map { (label, number) -> label.joinToString { it.text } to number.text }
+            .map { (texts, number) -> texts.first().text to number.text }
         val inSet = fields.drop(fields.size - expected.size)
         assertEquals(expected.map { (label, number) -> text(label, set) to number }, inSet)
         if (set == 1) assertEquals(expected.size, fields.size)

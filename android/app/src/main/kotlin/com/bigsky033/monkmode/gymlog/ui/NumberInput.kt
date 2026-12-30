@@ -132,7 +132,7 @@ fun NumberInput(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         field()
-                        if (smallText != null) TextBelowNumber(smallText)
+                        if (smallText != null) TextBelowNumber(smallText, space)
                     }
                 }
             }
@@ -141,23 +141,25 @@ fun NumberInput(
 }
 
 @Composable
-private fun TextBelowNumber(smallText: SmallText) {
+private fun TextBelowNumber(smallText: SmallText, space: Int) {
+    val style = MaterialTheme.typography.bodySmall
+        .copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.03.em)
     Text(
         text = smallText.text,
         modifier = Modifier.semantics { contentDescription = smallText.spokenText },
         color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.SemiBold,
-        style = MaterialTheme.typography.bodySmall
+        softWrap = false,
+        style = style.copy(fontSize = fittingSize(smallText.text, style, space))
     )
 }
 
 /**
- * The size of [style], or a smaller one when the number needs more than the [space] of the field. With a large text
- * size, it would lose its first digit, and `102.25` would look like `02.25`.
+ * The size of [style], or a smaller one when the [text] needs more than the [space] of the field. With a large text
+ * size, a number would lose its first digit, and `102.25` would look like `02.25`.
  */
 @Composable
-private fun fittingSize(number: CharSequence, style: TextStyle, space: Int): TextUnit {
-    val needed = rememberTextMeasurer().measure("$number", style).size.width
+private fun fittingSize(text: CharSequence, style: TextStyle, space: Int): TextUnit {
+    val needed = rememberTextMeasurer().measure("$text", style).size.width
     if (space == 0 || needed <= space) return style.fontSize
     // In pixels, because Android enlarges a small text more than a big one
     return with(LocalDensity.current) { (style.fontSize.toPx() * space / needed).toSp() }

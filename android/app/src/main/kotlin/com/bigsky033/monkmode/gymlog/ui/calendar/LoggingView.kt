@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,11 +57,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
+import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
@@ -422,15 +425,26 @@ private fun ValueInput(
     val otherUnit = values.unit.takeIf {
         type == ValueType.Weight && it != columnUnit && (values.weight != null || !set.performed)
     }
+    // Of what is on screen, so that it changes with every key
+    val time = type.parse(text.text.text.toString())?.let(type::minutesAndSeconds)
     NumberInput(
         text = text,
         label = stringResource(label, number),
         modifier = modifier,
         isDone = set.performed,
         hasDecimals = type.hasDecimals,
-        smallText = otherUnit?.let { SmallText(it.symbol, stringResource(it.spokenName)) },
+        smallText = otherUnit?.let { SmallText(it.symbol, stringResource(it.spokenName)) }
+            ?: time?.let { SmallText(it.text, it.spokenText()) },
         onDone = onDone
     )
+}
+
+@Composable
+private fun MinutesAndSeconds.spokenText(): String {
+    val parts = listOf(R.plurals.spoken_minutes to minutes, R.plurals.spoken_seconds to seconds)
+    return parts.filter { (_, number) -> number > 0 }
+        .map { (words, number) -> pluralStringResource(words, number, number) }
+        .joinToString(" ")
 }
 
 @Composable

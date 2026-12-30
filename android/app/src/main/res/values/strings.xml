@@ -38,6 +38,14 @@
     <string name="logging_minutes_spoken">Time, minutes</string>
     <string name="logging_speed_spoken">Speed, kilometers per hour</string>
     <string name="logging_incline_spoken">Incline, percent</string>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="spoken_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
     <string name="logging_tick_of_set">Done: set %1$d</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
     <string name="logging_weight_unit">Weight unit</string>
