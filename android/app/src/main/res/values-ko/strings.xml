@@ -82,6 +82,11 @@
     <string name="exercise_show_named_again">“%1$s” 다시 보이기</string>
     <string name="create_exercise_type">기록 방식</string>
     <string name="create_exercise_unit">기본 단위</string>
+    <string name="create_exercise_part_name">동작 %1$d 이름</string>
+    <string name="create_exercise_part_name_taken">다른 동작이 이미 이 이름을 쓰고 있습니다.</string>
+    <string name="create_exercise_add_part">동작 추가</string>
+    <string name="create_exercise_remove_part">동작 %1$d 삭제</string>
+    <string name="create_exercise_same_weight">모든 동작에 같은 무게</string>
     <string name="create_exercise_create">만들기</string>
     <string name="close">닫기</string>
     <string name="exercise_type_weight_and_reps">무게 + 횟수</string>
@@ -89,6 +94,7 @@
     <string name="exercise_type_time">시간</string>
     <string name="exercise_type_cardio">유산소</string>
     <string name="exercise_type_done">완료만</string>
+    <string name="exercise_type_superset">슈퍼세트</string>
     <string name="exercise_rename">이름 변경</string>
     <string name="exercise_save">저장</string>
     <string name="exercise_add">추가</string>

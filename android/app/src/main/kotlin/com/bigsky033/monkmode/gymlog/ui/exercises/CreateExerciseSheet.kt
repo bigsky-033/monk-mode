@@ -3,11 +3,14 @@ package com.bigsky033.monkmode.gymlog.ui.exercises
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,9 @@ fun CreateExerciseSheet(name: String, onCreated: (Exercise) -> Unit, onClose: ()
 
 @Composable
 private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel) {
+    val nameField = remember { BringIntoViewRequester() }
+    // Below the Parts of a Superset, the user would not see why nothing happens
+    LaunchedEffect(state.nameTakenBy) { if (state.nameTakenBy != null) nameField.bringIntoView() }
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -58,16 +64,19 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
             text = rememberTextInput(state.name, onChange = viewModel::changeName),
             label = stringResource(R.string.create_exercise_name),
             takenBy = state.nameTakenBy,
-            onShowAgain = viewModel::showAgain
+            onShowAgain = viewModel::showAgain,
+            modifier = Modifier.bringIntoViewRequester(nameField)
         )
         Choice(
             label = stringResource(R.string.create_exercise_type),
-            options = ExerciseType.entries,
+            options = ExerciseType.entries + null,
             selected = state.type,
-            text = { type -> type?.let { stringResource(it.label) }.orEmpty() },
+            text = { stringResource(it?.label ?: R.string.exercise_type_superset) },
             onSelect = viewModel::changeType
         )
-        if (state.type?.hasWeight == true) {
+        if (state.type == null) {
+            SupersetInput(state.superset, state.partWithTakenName, viewModel::changeSuperset)
+        } else if (state.type.hasWeight) {
             UnitChoice(state.unit, viewModel::changeUnit)
         }
         MainButton(
