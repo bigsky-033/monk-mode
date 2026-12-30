@@ -356,6 +356,7 @@ class FinishViewModelTest {
             viewModel.deleteSet(onlySet)
             assertEquals(R.string.logging_entry_removed, offered().text)
             assertEquals(noted.entries.take(1), saved()?.entries)
+            assertEquals(listOf(true), logging().entries.map { it.isOpen })
             assertEquals(Result.success(false), catalog.delete(legCurl.id))
 
             viewModel.undo(offered())

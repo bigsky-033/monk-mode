@@ -17,10 +17,12 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import com.bigsky033.monkmode.gymlog.ui.Message
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -32,7 +34,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
-/** Moving the entries of the Workout on screen. */
+/** Moving the entries of the Workout on screen, and what is open when one goes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RearrangeViewModelTest {
     @get:Rule
@@ -93,6 +95,25 @@ class RearrangeViewModelTest {
         }
 
     @Test
+    fun `when an entry goes with its only Set, the next one opens, or else the new last one`() =
+        onScreen(workout) {
+            viewModel.open("squat")
+            viewModel.deleteSet("0")
+            assertEquals(listOf("thrust", "extension"), order())
+            assertEquals("thrust", openEntry())
+            viewModel.undo(offered())
+            assertEquals("squat", openEntry())
+
+            viewModel.open("extension")
+            viewModel.deleteSet("3")
+            assertEquals(listOf("squat", "thrust"), order())
+            assertEquals("thrust", openEntry())
+            viewModel.undo(offered())
+            assertEquals("extension", openEntry())
+            assertEquals(workout, saved())
+        }
+
+    @Test
     fun `a move that could not be saved is saved with the next one`() = onScreen(workout) {
         refuse()
         viewModel.moveDown("squat")
@@ -103,6 +124,8 @@ class RearrangeViewModelTest {
         viewModel.moveDown("squat")
         assertEquals(listOf("thrust", "extension", "squat"), saved()?.entries?.map { it.id })
     }
+
+    private fun offered(): Message = assertNotNull(viewModel.message.value)
 
     private suspend fun refuse() = execute(
         "CREATE TRIGGER refuse BEFORE INSERT ON workout " +

@@ -398,14 +398,18 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Deletes the Set. An entry goes together with its only one. */
-    fun deleteSet(setId: String) {
+    fun deleteSet(setId: String) = takeAway { it.removeSet(setId) }
+
+    /** Takes away a Set or an entry. If the open one goes, the next one opens, or else the new last one. */
+    private fun takeAway(change: (Workout) -> Workout) {
         val before = shown.value?.workout?.value ?: return
-        val after = before.removeSet(setId)
-        val hasLostEntry = after.entries.size < before.entries.size
-        replaceWithUndo(
-            after,
-            if (hasLostEntry) R.string.logging_entry_removed else R.string.logging_set_deleted
-        )
+        val after = change(before)
+        val gone = before.entries.indexOfFirst { entry -> after.entries.none { it.id == entry.id } }
+        if (gone < 0) return replaceWithUndo(after, R.string.logging_set_deleted)
+        replaceWithUndo(after, R.string.logging_entry_removed)
+        if (before.entries[gone].id == openEntryId.value) {
+            openEntryId.value = (after.entries.getOrNull(gone) ?: after.entries.lastOrNull())?.id
+        }
     }
 
     /** For each Set with fields on screen, what shows the user a required number that is missing right now. */
@@ -477,7 +481,11 @@ class CalendarViewModel @Inject constructor(
         return after
     }
 
-    /** For a change that takes something away. Without [after], it is the whole Workout. The [text] says what happened. */
+    /**
+     * For a change that takes something away. Without [after], it is the whole Workout. The [text] says what happened.
+     *
+     * Undo also opens the entry that is open now. So whoever opens another one does it after this.
+     */
     private fun replaceWithUndo(after: Workout?, @StringRes text: Int) {
         val shown = shown.value ?: return
         val before = shown.workout.value
@@ -485,6 +493,13 @@ class CalendarViewModel @Inject constructor(
         addingTo.value = null
         workouts.setForUndo(listOfNotNull(before))
         shown.replace(after)
-        mutableMessage.value = Message(text, undo = { shown.replace(before) })
+        val openBefore = openEntryId.value
+        mutableMessage.value = Message(
+            text,
+            undo = {
+                shown.replace(before)
+                openEntryId.value = openBefore
+            }
+        )
     }
 }
