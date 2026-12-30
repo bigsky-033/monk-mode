@@ -8,8 +8,8 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
-| `:gymlog-domain` | `gymlog.domain` | More of the model and the rules, reading a Backup, Table Export text |
-| `:app` | `gymlog.data` | More tables and stores, import and automatic Backups |
+| `:gymlog-domain` | `gymlog.domain` | More of the model and the rules, Table Export text |
+| `:app` | `gymlog.data` | More tables and stores, automatic Backups |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
@@ -25,7 +25,7 @@ WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in a history or an export. `Exercise.columns` has one column for each value of a Set. The logging and the reading view use it, and a history (#26) can, too. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
-- With `sharedWeight`, each Part with a weight stores the same weight and unit. A Backup has every copy, and reading one refuses a file whose copies differ (#18).
+- With `sharedWeight`, each Part with a weight stores the same weight and unit.
 - An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither a history (#26) nor a Table Export shows it.
 
 ### Rules as functions
@@ -36,7 +36,6 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 |---|---|
 | `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` as well as for `swap` |
 | `sortHistory(rows, column, order)` | Sorting rules of the history table. `convert` makes weights in different units comparable |
-| `decodeBackup` | The text of `encodeBackup` back to a `Backup`. It returns either the data or a specific error |
 | `encodeTable` | CSV text |
 
 ## Storage
@@ -64,9 +63,10 @@ Screens use these classes and never see Room types:
 |---|---|
 | `WorkoutStore` | Still missing: `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
-| `GymLogData` | Still missing: `replaceAll(backup)`, for an import |
 
-- `replaceAll` is one transaction, so a failed import changes nothing. It also saves `SavedWorkout.changedAt`, and gives a unit to every weight, as `WorkoutStore` does (`addMissingUnits`).
+- An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing. `RoutineStore` has to do the same.
+- `GymLogData.replaceAll` has to replace Routines, too. It compares everything it has written with the Backup before the transaction ends, so a `Backup` with Routines makes it fail until it does.
+- An empty gym log is never kept as Previous Data. `BackupSummary.isEmpty` and `GymLogData.isEmpty` both have to count Routines, or a gym log with nothing else would be lost.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
 ### Settings
@@ -78,6 +78,8 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
+- After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
+- An import and an export never run at the same time. So far, only `BackupViewModel.isBusy` sees to that. A Table Export (#28) and an automatic Backup (#29) have to look at `BackupImports.step`, too, and an import has to wait for them.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them, merge them into others or change their type, and Undo can always save what it brings back.
 - The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
@@ -103,10 +105,10 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 ```
 
 - Whatever has no value is left out. Texts, lists and marks are always there, also when they are empty.
-- IDs of entries and Sets are not in the file. Import creates new ones.
 - List order is the order on screen.
 - These fields belong to version 1 from the start, so filling them does not raise `version`.
-- Decoding refuses: another `format`, a higher `version`, invalid JSON, unknown types or units, references to missing Exercises, duplicate names or dates, a wrong number of values, and negative numbers. A `routineId` with no matching Routine becomes null. Unknown fields are ignored.
+- Until there are Routines, `decodeBackup` refuses a file with one, or with any of these fields of an entry, as one from a newer version. #21 reads Routines, and #22 the fields of an entry. Then a `routineId` with no matching Routine becomes null.
+- The checks of a file stay as strict for Routines: nothing is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The question before an import could then also show the number of Routines.
 - Changing the format raises `version`. Decoding old versions stays supported and tested with a saved sample file for each version.
 
 File names, in the phone's local time:
@@ -126,8 +128,6 @@ It starts after each Finish. When `WorkoutStore.finishForgotten` has finished a 
 
 The folder comes from Android's folder picker (`ACTION_OPEN_DOCUMENT_TREE`), and access is kept with `takePersistableUriPermission`. Android does not allow choosing the top of the internal storage or the Download folder, so the app suggests a folder inside Documents. Access ends if the folder is moved or deleted, and after a restore on a new phone. Settings then asks to choose again.
 
-The copy made before an import is one file in the app's private storage.
-
 ## Table Export file
 
 UTF-8 with a byte order mark (Excel needs it for Korean), comma separated, quoted as in RFC 4180. One row per Part of each Performed Set in the chosen period, oldest first. The date of the Workout decides whether a Set is in the period. The file name contains the first and last date of the period, or `all`.
@@ -142,7 +142,7 @@ date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,
 
 ## Security and privacy
 
-- Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB.
+- Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB. The Previous Data is not included: it is in `noBackupFilesDir`, which Android always leaves out.
 - The release key is created by the owner and stays outside the repository, with a copy in the owner's password manager. An app signed with a different key cannot update the installed one. It would have to be uninstalled first, which deletes the data.
 
 ## Build
