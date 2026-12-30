@@ -102,6 +102,12 @@ class ScreenContrastTest {
     fun `logging a Workout is easy to read in the dark theme`() = assertLogging(darkTheme = true)
 
     @Test
+    fun `labels and notes are easy to read in the light theme`() = assertNotes(darkTheme = false)
+
+    @Test
+    fun `labels and notes are easy to read in the dark theme`() = assertNotes(darkTheme = true)
+
+    @Test
     fun `a Superset is easy to read in the light theme`() = assertSuperset(darkTheme = false)
 
     @Test
@@ -244,6 +250,59 @@ class ScreenContrastTest {
         )
         assertEasyToRead()
         assertFinishing()
+    }
+
+    private fun assertNotes(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        tap(hasText(text(R.string.calendar_start_empty)))
+        val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
+        waitFor(search)
+        app.onNode(search).performTextReplacement("Back squat")
+        tap(hasText(text(R.string.exercises_create, "Back squat")))
+        tap(hasText(text(R.string.create_exercise_create)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
+        typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
+        click(hasText(text(R.string.logging_add_set)))
+
+        // The label of the second Set comes from the first one, and is offered there
+        click(hasContentDescription(text(R.string.logging_more_of_set, 1)))
+        write(R.string.logging_label, "와이드")
+        closeMenu()
+        click(hasContentDescription(text(R.string.logging_more_of_set, 2)))
+        waitFor(hasText("와이드") and isNotSelected())
+        assertEasyToRead()
+        click(hasText("와이드") and isSelectable())
+        click(hasText(text(R.string.logging_warm_up_set)))
+        write(R.string.logging_note, "벨트 없이")
+        waitFor(hasText("와이드") and isSelected())
+        assertEasyToRead()
+        closeMenu()
+
+        click(hasContentDescription(text(R.string.logging_more_of_entry, "Back squat")))
+        write(R.string.logging_note, "천천히 내려가기")
+        assertEasyToRead()
+        closeMenu()
+        write(R.string.logging_note_of_day, "출장지 헬스장")
+        assertEasyToRead()
+
+        click(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+        val warmUp = text(R.string.logging_of_warm_up, text(R.string.logging_tick))
+        click(hasContentDescription(warmUp))
+        click(hasText(text(R.string.finish)))
+        waitFor(hasText(text(R.string.workout_edit)))
+        assertEasyToRead()
+    }
+
+    private fun write(@StringRes label: Int, text: String) {
+        val field = hasSetTextAction() and hasText(text(label))
+        waitFor(field)
+        app.onNode(field).performTextInput(text)
+    }
+
+    private fun closeMenu() {
+        val close = hasContentDescription(text(R.string.close))
+        click(close)
+        app.waitUntilDoesNotExist(close, WAIT_LIMIT)
     }
 
     /** With the Workout from [assertLogging]. */
