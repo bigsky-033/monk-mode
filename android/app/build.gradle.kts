@@ -7,6 +7,7 @@ import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -14,6 +15,7 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.util.zip.ZipInputStream
+import javax.inject.Inject
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
@@ -116,15 +118,20 @@ val checkReleaseKey = tasks.register<CheckReleaseKey>("checkReleaseKey") {
     repository = layout.settingsDirectory.dir("..")
 }
 
-// A release that cannot be signed stops before anything is built
-tasks.named("preBuild") { mustRunAfter(checkReleaseKey) }
+val checkReleaseVersion = tasks.register<CheckReleaseVersion>("checkReleaseVersion") {
+    version = android.defaultConfig.versionCode
+}
+
+// A release that cannot be signed or installed stops before anything is built
+tasks.named("preBuild") { mustRunAfter(checkReleaseKey, checkReleaseVersion) }
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { release ->
         tasks.register<MakeRelease>("makeRelease") {
             description = "Checks everything, and makes a signed APK for the phone"
             // Nothing gets on the phone with a failing test
-            dependsOn(checkReleaseKey, "check", ":check", ":gymlog-domain:check")
+            dependsOn(checkReleaseKey, checkReleaseVersion)
+            dependsOn("check", ":check", ":gymlog-domain:check")
             unsigned = release.artifacts.get(SingleArtifact.APK)
             loader = release.artifacts.getBuiltArtifactsLoader()
             keyFolder = releaseKey
@@ -325,6 +332,45 @@ class ReleaseKey(private val folder: File) {
         val protection = KeyStore.PasswordProtection(password)
         return store.getEntry(store.aliases().toList().single(), protection)
             as KeyStore.PrivateKeyEntry
+    }
+}
+
+/** Reads from the repository. */
+class Git(private val processes: ExecOperations) {
+    fun lines(vararg arguments: String): List<String> {
+        val output = ByteArrayOutputStream()
+        processes.exec {
+            commandLine("git", *arguments)
+            standardOutput = output
+        }
+        return output.toString().lines().filter { it.isNotEmpty() }
+    }
+}
+
+/**
+ * Stops when the version was already released. The phone refuses a lower one, but it would take the same one again, and then
+ * nobody knows which of the two it has. Each GitHub release has a tag such as v0.2.
+ */
+abstract class CheckReleaseVersion @Inject constructor(processes: ExecOperations) : DefaultTask() {
+    private val git = Git(processes)
+
+    @get:Input
+    abstract val version: Property<Int>
+
+    @TaskAction
+    fun check() {
+        // The last number of the name is the version code
+        val released = Regex("""v\d+\.(\d+)""")
+        val last = git.lines("tag", "--list")
+            .mapNotNull { released.matchEntire(it)?.groupValues?.last()?.toInt() }
+            .maxOrNull() ?: return
+        if (version.get() <= last) {
+            throw GradleException(
+                "The versionCode is ${version.get()}, but release $last is already on GitHub.\n" +
+                    "Raise it to ${last + 1} in android/app/build.gradle.kts, as README.md says\n" +
+                    "under \"Raise the version\"."
+            )
+        }
     }
 }
 
