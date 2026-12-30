@@ -118,6 +118,10 @@ class ScreenContrastTest {
         show(darkTheme) { MonkModeApp() }
         waitFor(hasText(text(R.string.calendar_start_empty)))
         assertEasyToRead()
+        // Also with the button that leads back to today
+        click(hasContentDescription(text(R.string.calendar_next_day)))
+        waitFor(hasText(text(R.string.calendar_future)))
+        assertEasyToRead()
 
         open(Tab.Routines)
         assertEasyToRead()

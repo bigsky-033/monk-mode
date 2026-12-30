@@ -2,7 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,6 +37,7 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
         viewModel.comeToFront()
@@ -52,8 +54,15 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     }
 
     val message by viewModel.message.collectAsStateWithLifecycle()
-    Box(Modifier.fillMaxSize()) {
-        (state as? CalendarState.OfDate)?.let { SelectedDate(it, viewModel) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Above the keyboard of a phone on its side, there is only room for one field
+        val isLow = maxHeight < 200.dp
+        (state as? CalendarState.OfDate)?.let {
+            Column {
+                if (!isLow) DayButtons(it.date, today, viewModel)
+                SelectedDate(it, today, viewModel)
+            }
+        }
         MessageBar(
             message = message,
             onUndo = viewModel::undo,
@@ -64,8 +73,11 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
-    val today by viewModel.today.collectAsStateWithLifecycle()
+private fun SelectedDate(
+    state: CalendarState.OfDate,
+    today: LocalDate,
+    viewModel: CalendarViewModel
+) {
     // Such as after Finish: the second tap of a double tap would land on something else
     val isNew = hasJustChanged(state::class)
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -100,11 +112,14 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
 
             is CalendarState.Reading -> {
                 ScreenTitle(dateText(state.date))
-                ReadingView(
-                    entries = state.entries,
-                    onEdit = viewModel::edit,
-                    onDelete = { askedDate = state.date }
-                )
+                // Without the key, it would be scrolled as far as the one of the date before
+                key(state.date) {
+                    ReadingView(
+                        entries = state.entries,
+                        onEdit = viewModel::edit,
+                        onDelete = { askedDate = state.date }
+                    )
+                }
             }
         }
     }

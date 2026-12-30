@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -420,7 +421,7 @@ class LoggingTest {
     private fun SemanticsNodeInteraction.top() = fetchSemanticsNode().positionInRoot.y
 
     @Test
-    @Config(qualifiers = "+h320dp")
+    @Config(qualifiers = "+h368dp")
     fun `what the user needs next is in view, also in the little space above a keyboard`() {
         startWith("Leg Press")
         val addSet = app.onNodeWithText(text(R.string.logging_add_set))
@@ -438,6 +439,22 @@ class LoggingTest {
         // The five Sets above it disappear, so it moves far up
         app.onNodeWithText("Leg Curl").performScrollTo().performClick()
         app.onNodeWithText("Leg Curl").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+w640dp-h400dp-land")
+    fun `a number is in view on a phone on its side, because the day buttons make room for it`() {
+        startWith("Leg Press")
+        val previousDay = app.onNodeWithContentDescription(text(R.string.calendar_previous_day))
+        previousDay.assertIsDisplayed()
+
+        reps(1).performClick()
+        app.setKeyboard(isOpen = true)
+        previousDay.assertDoesNotExist()
+        reps(1).assertIsFocused().assertIsDisplayed()
+
+        app.setKeyboard(isOpen = false)
+        previousDay.assertIsDisplayed()
     }
 
     private fun startWith(exercise: String, unit: String = "kg") {
