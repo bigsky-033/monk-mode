@@ -21,7 +21,9 @@ data class WorkoutSet(
     val values: List<PartValues>,
     val performed: Boolean = false,
     /** Whether it was only preparation. */
-    val warmUp: Boolean = false
+    val warmUp: Boolean = false,
+    /** The variation that was performed. Empty when there is nothing to say. */
+    val label: String = ""
 )
 
 /** What was done of one [Part]. A value is null while its field is empty. */
@@ -72,7 +74,7 @@ fun Workout.add(exercise: Exercise): Workout {
     return copy(entries = entries + entry, finished = false)
 }
 
-/** Adds a Set to the entry, with the values of the one above. It is not performed yet, and no Warm-up Set. */
+/** Adds a Set to the entry, with the values and the label of the one above. It is not performed yet, and no Warm-up Set. */
 fun Workout.addSet(entryId: String): Workout = copy(
     entries = entries.map { entry ->
         if (entry.id == entryId) {
