@@ -75,7 +75,7 @@ The first release: [create the key](#create-the-key), [save it](#save-the-key-in
 
 You do this only once, before the very first release.
 
-An Android app is one file, an APK. It is signed with a key that only you have. The phone remembers which key signed the installed app, and accepts an update only with the same one. So nobody else can replace the app and read its data. It also means that without the key, you can never update the app again.
+An Android app is one file, an APK. It is signed with a key that only you have. The phone remembers which key signed the installed app, and accepts an update only with the same one. So nobody else can replace the app and read its data. It also means that without the key, you can never update the app again. The key stays on your computer, so only you can make a release, and not GitHub.
 
 ```sh
 (
@@ -249,6 +249,35 @@ git fetch --tags
 ```
 
 You should see the address of the new release. Do this for every release that you install: from the tag `v0.1`, the build knows that this version is taken.
+
+### When something goes wrong
+
+When the phone says only "App not installed", open the APK again, and do not leave the installation before its end. If that does not help, try it with the cable. Then you see one of these reasons:
+
+| Message | What it means, and what to do |
+|---|---|
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The release is signed with another key than the app on the phone. **Do not uninstall the app.** Get the right key from your password manager, and make the release again. To see which key is right, compare the fingerprint |
+| `INSTALL_FAILED_VERSION_DOWNGRADE` | The phone has a newer version. [Raise the version](#raise-the-version), and make the release again |
+| `INSTALL_PARSE_FAILED_NO_CERTIFICATES` | This APK is not signed. Take the one from `app/build/release/` |
+| `no devices/emulators found` | Unlock the phone, and check that USB debugging is on. Some cables can only charge, so try another one |
+| `device unauthorized` | Unlock the phone, and tap Allow |
+| `more than one device/emulator` | Close the virtual phone, or disconnect the other one |
+| `SDK location not found` | This terminal does not know where the Android SDK is. Run the two commands at the start of [Releases](#releases) |
+| `keytool: command not found` | The JDK is missing, see [Build and run](#build-and-run). Then create the key again. [Create the key](#create-the-key) says what to do about `File exists` |
+| `[remote rejected]` after `git push` | The checks are not green yet. Wait for them, and run the command again |
+| `[rejected]` after `git push` | Somebody else has changed `main`. Run `git fetch && git rebase origin/main && git push -f`, and wait for the checks again |
+
+**Only before the first release:** the phone may still have an old test version that is also called Monk Mode, from the time before the test app had its own name. It has another key, so the phone refuses the first release with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. If you want to keep something, save a Backup in the old version, and copy it off the phone. Then uninstall the old version, and import the Backup into the release.
+
+### When the key is really lost
+
+First look for it: in your password manager, on your other computers, and in folders such as `monk-mode-key-old-…`. Without the key, the only way is to uninstall the app, which deletes everything in it, and to install it again. The order matters:
+
+1. Save a Backup in the app, and copy it to your computer. Open the file there, and look whether your Exercises and Workouts are in it.
+2. If the folder `monk-mode-key` is still there, rename it, as described for `File exists` under [Create the key](#create-the-key). Then create a new key, save it in your password manager, raise the version, and make a release.
+3. **Save a new Backup right before you uninstall the app**, and copy it to your computer, too. Search in the file for the date of your last Workout, such as `2026-12-31`. What you have logged since the first Backup is only in this one.
+4. Uninstall Monk Mode.
+5. Install the release, and import the new Backup under Settings > Import backup. Choose the language and the theme again, because they are not part of it.
 
 ## Where things are
 
