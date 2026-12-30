@@ -12,6 +12,7 @@ import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -48,6 +49,10 @@ class WorkoutStore @Inject constructor(
         )
         return goingOn?.let(LocalDate::parse) ?: today
     }
+
+    /** Every date that has a Workout, the oldest one first, and again when a Workout comes or goes. */
+    fun observeDates(): Flow<List<LocalDate>> =
+        dao.observeDates().distinctUntilChanged().map { it.map(LocalDate::parse) }
 
     /** The IDs of all Exercises that are in a Workout, the most recently used one first. */
     fun observeRecentExerciseIds(): Flow<List<String>> =

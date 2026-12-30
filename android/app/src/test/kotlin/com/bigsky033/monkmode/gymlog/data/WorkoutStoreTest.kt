@@ -237,6 +237,28 @@ class WorkoutStoreTest {
         copy(entries = entries.map { it.copy(exerciseId = id) })
 
     @Test
+    fun `knows every date with a Workout, in their order, and hears when one comes or goes`() =
+        runTest {
+            val lastYear = LocalDate.of(2026, 12, 31)
+            val changes = mutableListOf<List<LocalDate>>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                workouts.observeDates().collect { changes += it }
+            }
+            suspend fun edit(date: LocalDate, workout: Workout?): List<LocalDate> {
+                workouts.edit(date) { workout }.getOrThrow()
+                return workouts.observeDates().first()
+            }
+
+            assertEquals(listOf(tuesday), edit(tuesday, Workout(tuesday)))
+            assertEquals(listOf(lastYear, tuesday), edit(lastYear, Workout(lastYear)))
+            // A change inside a Workout is none here, and neither is finishing it
+            assertEquals(listOf(lastYear, tuesday), edit(tuesday, Workout(tuesday).add(plank)))
+            assertEquals(listOf(lastYear), edit(tuesday, null))
+
+            assertEquals(changes.distinct(), changes)
+        }
+
+    @Test
     fun `knows the Exercises in the order of their latest use`() = runTest {
         assertEquals(emptyList(), workouts.observeRecentExerciseIds().first())
 

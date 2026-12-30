@@ -38,6 +38,10 @@ interface WorkoutDao {
     )
     suspend fun findForgotten(today: String, lastChange: Long): List<WorkoutRows>
 
+    /** The dates of all Workouts, the oldest one first. */
+    @Query("SELECT date FROM workout ORDER BY date")
+    fun observeDates(): Flow<List<String>>
+
     /** Once for each time an Exercise was used, the latest one first. */
     @Query("SELECT exercise_id FROM workout_entry ORDER BY workout_date DESC, position DESC")
     fun observeUsedExercises(): Flow<List<String>>
