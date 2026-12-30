@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -61,6 +63,28 @@ class HistoryColorsTest {
     }
 
     @Test
+    fun `the arrow points down for the largest first, and up for the smallest first`() {
+        assertEquals(true, isArrowWideAbove(SortOrder.Descending))
+        assertEquals(false, isArrowWideAbove(SortOrder.Ascending))
+    }
+
+    /** Whether the arrow next to "Weight" has its long side above. It is the last thing there with the accent color. */
+    private fun isArrowWideAbove(order: SortOrder): Boolean {
+        show(squat, row(heavy), sorting = Sorting(squat.columns.first(), order))
+        val name = hasContentDescription("Weight") and hasClickAction()
+        val pixels = app.onNode(name).captureToImage().toPixelMap()
+        fun hasAccent(x: Int, y: Int) = pixels[x, y] == colors.primary
+        val right = (0 until pixels.width).last { x ->
+            (0 until pixels.height).any { y -> hasAccent(x, y) }
+        }
+        // 8 of its 12 dp are filled
+        val arrow = (right - 7 * PIXELS_OF_DP)..right
+        val widths = (0 until pixels.height).map { y -> arrow.count { x -> hasAccent(x, y) } }
+            .filter { it > 0 }
+        return widths.first() > widths.last()
+    }
+
+    @Test
     fun `the right edge shows that there are more columns, until the last one is in sight`() {
         val superset = newSuperset(
             "Leg extension + Back squat",
@@ -99,8 +123,11 @@ class HistoryColorsTest {
 
     private fun HistoryRow.copy(isWarmUp: Boolean) = copy(set = set.copy(warmUp = isWarmUp))
 
-    private fun show(exercise: Exercise, vararg rows: HistoryRow) {
-        val sorting = Sorting(column = null, SortOrder.Descending)
+    private fun show(
+        exercise: Exercise,
+        vararg rows: HistoryRow,
+        sorting: Sorting = Sorting(column = null, SortOrder.Descending)
+    ) {
         val widestTexts = widestTexts(rows.toList(), exercise.columns)
         val state = HistoryState.Shown(exercise, rows.toList(), sorting, widestTexts)
         app.runOnUiThread {
@@ -114,3 +141,6 @@ class HistoryColorsTest {
         app.waitForIdle()
     }
 }
+
+/** On a screen with xxhdpi. */
+private const val PIXELS_OF_DP = 3
