@@ -93,17 +93,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
 - "Create exercise" is also offered while editing a Routine, if the search has no exact match.
 - An Exercise used in a Routine can be hidden but not deleted, like one used in a Workout. A hidden one stays in the Routines that use it.
-- **Merge** moves all entries and Routine Entries of one Exercise into another, and then removes the first.
-  - It starts on the page of the Exercise that goes away. The other one is chosen with the search. Those that fit come first, and each of the rest says why it does not fit.
-  - Both must have the same number of Parts, the same types in the same order, and the same choice about sharing one weight.
-  - Parts with the same name must be at the same position in both. Otherwise the numbers of one Part would become those of another, for good.
-  - A hidden Exercise cannot be chosen, because the history would disappear from the list with it. It has to be shown again first.
-  - It asks first, names both, and cannot be undone. When Parts at the same position have different names, the question says which Part becomes which.
-  - The other one keeps its name, its Default Unit and the names of its Parts. The name, Aliases and Tags of the removed one are added to it.
-  - The Fixed Notes are joined. The one of the removed Exercise goes below the other, unless one of them already contains the other.
-  - The Sets keep their values and units. A Workout that has both Exercises then has the other one twice, in the same order.
-  - While a change to a Workout with the removed one is not saved yet, or can still be undone, merging is refused and says so.
-  - Afterwards the page of the other one is open.
+- Merging two Exercises also moves the Routine Entries of the one that goes away.
 
 ### History of one Exercise
 
@@ -156,4 +146,4 @@ The mockup does not have:
 
 - filling in from a different unit
 - copying, deleting and reordering Routines
-- merging, backup, import and export, which only show a message
+- backup, import and export, which only show a message
