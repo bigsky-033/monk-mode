@@ -30,14 +30,22 @@ class WorkoutStore @Inject constructor(
         dao.observe(date.toString()).map { it?.toWorkout() }
 
     /**
-     * The date to log on now. It is today, or the date of a Workout that is still going on. So training past midnight
+     * The date to log on now. It is today, or yesterday while its Workout is still going on. So training past midnight
      * stays in the Workout it started in, until that one is finished.
+     *
+     * An older one in progress is only being corrected. The next tick does not belong there.
      */
     suspend fun currentDate(): LocalDate {
         val now = clock.instant()
-        // A time in the future comes from a clock that was wrong, and must not hold the date for long
-        val goingOn = dao.findInProgress((now - ForgottenAfter).toEpochMilli(), now.toEpochMilli())
-        return goingOn?.let(LocalDate::parse) ?: LocalDate.now(clock)
+        val today = LocalDate.now(clock)
+        val goingOn = dao.findInProgress(
+            first = today.minusDays(1).toString(),
+            last = today.toString(),
+            from = (now - ForgottenAfter).toEpochMilli(),
+            // A time in the future comes from a clock that was wrong, and must not hold the date for long
+            to = now.toEpochMilli()
+        )
+        return goingOn?.let(LocalDate::parse) ?: today
     }
 
     /** The IDs of all Exercises that are in a Workout, the most recently used one first. */

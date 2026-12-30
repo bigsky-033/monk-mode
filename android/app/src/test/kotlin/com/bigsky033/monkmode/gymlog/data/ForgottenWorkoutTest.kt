@@ -149,6 +149,63 @@ class ForgottenWorkoutTest {
     }
 
     @Test
+    fun `today's Workout goes on, also when yesterday's was edited after it`() = runTest {
+        save(ticked(tuesday), tuesday.atTime(9, 0))
+        save(ticked(monday), tuesday.atTime(10, 0))
+
+        clock.time = tuesday.atTime(13, 0)
+        assertEquals(tuesday, workouts.currentDate())
+
+        // More than 4 hours after the last change of today, but not of Monday
+        clock.time = tuesday.atTime(13, 30)
+        assertEquals(monday, workouts.currentDate())
+    }
+
+    @Test
+    fun `today's Workout goes on, also when Undo has brought back yesterday's`() = runTest {
+        save(ticked(monday), monday.atTime(18, 0))
+        save(ticked(tuesday), tuesday.atTime(10, 0))
+        clock.time = tuesday.atTime(10, 30)
+
+        workouts.bringBack(finishForgotten()).getOrThrow()
+
+        assertEquals(ticked(monday), saved(monday))
+        assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `an older Workout does not hold the date, and is finished 4 hours after its last change`() =
+        runTest {
+            save(ticked(monday), wednesday.atTime(10, 0))
+            assertEquals(wednesday, workouts.currentDate())
+
+            clock.time = wednesday.atTime(14, 0)
+            assertEquals(emptyList(), finishForgotten())
+
+            clock.time = wednesday.atTime(14, 1)
+            assertEquals(listOf(ticked(monday)), finishForgotten())
+            assertEquals(ticked(monday).finish(), saved(monday))
+        }
+
+    @Test
+    fun `yesterday ends at midnight, however short the last change is ago`() = runTest {
+        save(ticked(monday), tuesday.atTime(23, 30))
+
+        clock.time = tuesday.atTime(23, 59)
+        assertEquals(monday, workouts.currentDate())
+
+        clock.time = wednesday.atTime(0, 0)
+        assertEquals(wednesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `a Workout on a future date does not hold the date`() = runTest {
+        save(ticked(wednesday), tuesday.atTime(10, 0))
+
+        assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
     fun `Undo leaves a Workout as it is that was changed since then`() = runTest {
         val nothingTicked = Workout(tuesday).add(legCurl)
         save(ticked(monday), monday.atTime(18, 0))
