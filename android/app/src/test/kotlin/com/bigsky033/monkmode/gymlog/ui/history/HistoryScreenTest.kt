@@ -233,6 +233,16 @@ class HistoryScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en-w640dp-h240dp")
+    fun `with the phone on its side, the names make room for the rows`() {
+        show(squat, monday to List(20) { set(PartValues(6_250, Kg, reps = 5)) })
+
+        app.waitUntilExactlyOneExists(isColumn("Weight"), WAIT_LIMIT)
+        app.onNode(hasScrollToIndexAction()).performScrollToIndex(10)
+        app.onNode(isColumn("Weight")).assertDoesNotExist()
+    }
+
+    @Test
     fun `says so when there is no performed Set`() {
         show(squat, monday to listOf(set(PartValues(6_250, Kg, reps = 5)).copy(performed = false)))
 

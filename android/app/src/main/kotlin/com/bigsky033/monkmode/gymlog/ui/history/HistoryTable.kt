@@ -70,6 +70,8 @@ import com.bigsky033.monkmode.gymlog.ui.spokenName
 fun HistoryTable(state: HistoryState.Shown, onSort: (ValueColumn?) -> Unit) {
     val sideways = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // As with the phone on its side. There, the names would leave almost no room for the rows.
+        val isLow = maxHeight < 200.dp
         val widths = columnWidths(state, constraints.maxWidth)
         val isWide = widths.sum() > constraints.maxWidth
         Column(
@@ -79,14 +81,18 @@ fun HistoryTable(state: HistoryState.Shown, onSort: (ValueColumn?) -> Unit) {
                 .horizontalScroll(sideways)
                 .width(with(LocalDensity.current) { widths.sum().toDp() })
         ) {
-            ColumnNames(state, widths, sideways, onSort)
-            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onBackground)
+            val names = @Composable {
+                ColumnNames(state, widths, sideways, onSort)
+                HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onBackground)
+            }
+            if (!isLow) names()
             val (column, order) = state.sorting
             // Another order starts at the top again
             val list = key(state.exercise.columns.indexOf(column), order.ordinal) {
                 rememberLazyListState()
             }
             LazyColumn(state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                if (isLow) item { Column { names() } }
                 itemsIndexed(state.rows) { index, row ->
                     // Only when sorted by date, the Sets of one date are together
                     val above = state.rows.getOrNull(index - 1).takeIf { column == null }
