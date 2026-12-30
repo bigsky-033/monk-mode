@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
@@ -18,8 +19,10 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +48,9 @@ sealed interface ExerciseState {
             }
     }
 
+    /** The user has merged the Exercise into the one with the ID [into]. */
+    data class Merged(val into: String) : ExerciseState
+
     /** There is no such Exercise any more. */
     data object Deleted : ExerciseState
 }
@@ -58,6 +64,14 @@ class ExerciseViewModel @AssistedInject constructor(
     /** Null until the user changes it. After that, it is the newest one, because nothing else changes it meanwhile. */
     private val typedNote = saved.getMutableStateFlow<String?>("fixedNote", null)
 
+    /** The ID of the other Exercise from the moment the user merges them. Null again when they were not merged. */
+    private val mergingInto = MutableStateFlow<String?>(null)
+
+    private val mutableRefusal = MutableStateFlow<MergeResult.Refused?>(null)
+
+    /** Why the Exercise was not merged, until the user knows of it. */
+    val refusal: StateFlow<MergeResult.Refused?> = mutableRefusal.asStateFlow()
+
     /** A Tag stays here when no Exercise has it any more. So one that was taken away by mistake can be tapped again. */
     private var tags = emptyList<String>()
 
@@ -65,12 +79,13 @@ class ExerciseViewModel @AssistedInject constructor(
         combine(
             catalog.observeAll(),
             catalog.observeIsUsed(id),
-            typedNote
-        ) { exercises, isUsed, note ->
+            typedNote,
+            mergingInto
+        ) { exercises, isUsed, note, into ->
             tags = (tags + exercises.flatMap { it.tags }).sortedTags()
             exercises.find { it.id == id }?.let {
                 ExerciseState.Shown(it, tags, note ?: it.fixedNote, isUsed)
-            } ?: ExerciseState.Deleted
+            } ?: into?.let(ExerciseState::Merged) ?: ExerciseState.Deleted
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseState.Loading)
 
     fun removeAlias(alias: String) = edit { it.copy(aliases = it.aliases - alias) }
@@ -113,7 +128,32 @@ class ExerciseViewModel @AssistedInject constructor(
         viewModelScope.launch { catalog.delete(id) }
     }
 
+    /** Merges the Exercise into the one with the ID [into]. The second of two quick taps does nothing. */
+    fun merge(into: String) {
+        if (mergingInto.value != null) return
+        mergingInto.value = into
+        // The page shows it, also when it could not be saved. So it has to move to the other one, too.
+        val note = typedNote.value
+        // Undispatched for the same reason as in edit()
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = catalog.merge(from = id, into) {
+                it.copy(fixedNote = note ?: it.fixedNote)
+            }
+                .getOrNull()
+            if (result != MergeResult.Merged) {
+                mergingInto.value = null
+                mutableRefusal.value = result as? MergeResult.Refused
+            }
+        }
+    }
+
+    fun closeRefusal() {
+        mutableRefusal.value = null
+    }
+
     private fun edit(change: (Exercise) -> Exercise) {
+        // The Exercise may be gone by the time this is saved
+        if (mergingInto.value != null) return
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { catalog.edit(id, change) }
     }

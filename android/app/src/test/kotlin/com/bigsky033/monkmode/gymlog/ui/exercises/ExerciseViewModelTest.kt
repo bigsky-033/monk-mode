@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -18,6 +19,7 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeDefaultUnit
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
@@ -44,6 +46,8 @@ class ExerciseViewModelTest {
     private val catalog = CatalogStore(database, writes)
     private val workouts = WorkoutStore(database, writes, TestClock())
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val legExtension =
+        newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
     private val monday = LocalDate.of(2027, 1, 4)
     private val savedState = SavedStateHandle()
     private val viewModel by lazy { page() }
@@ -239,6 +243,88 @@ class ExerciseViewModelTest {
         writes.run { }
         assertNull(writes.failure.value)
         screen.cancel()
+    }
+
+    @Test
+    fun `merges the Exercise, and leads to the other one`() = runTest {
+        catalog.save(legPress)
+        catalog.save(legExtension)
+        val screen = launch(Dispatchers.Unconfined) { viewModel.state.collect { } }
+        shown { true }
+
+        viewModel.changeFixedNote("안장 4칸")
+        repeat(2) { viewModel.merge(legExtension.id) }
+        // Another quick tap, and leaving the page. Both are too late to change the removed one.
+        viewModel.setHidden(true)
+        viewModel.leave()
+
+        viewModel.state.first { it == ExerciseState.Merged(legExtension.id) }
+        writes.run { }
+        assertNull(writes.failure.value)
+        assertEquals(legExtension.mergeWith(legPress.copy(fixedNote = "안장 4칸")), saved())
+        screen.cancel()
+    }
+
+    @Test
+    fun `says why it was not merged, and then goes on as before`() = runTest {
+        catalog.save(legPress)
+        catalog.save(legExtension)
+        workouts.setUnsaved(Workout(monday).add(legPress))
+
+        viewModel.merge(legExtension.id)
+
+        assertEquals(MergeResult.WorkoutNotSaved, viewModel.refusal.first { it != null })
+        viewModel.closeRefusal()
+        assertNull(viewModel.refusal.value)
+        viewModel.setHidden(true)
+        shown { it.exercise.hidden }
+
+        workouts.setUnsaved(null)
+        viewModel.merge(legExtension.id)
+        viewModel.state.first { it == ExerciseState.Merged(legExtension.id) }
+    }
+
+    @Test
+    fun `a merge that could not be saved can be tried again, and no typed note is lost`() =
+        runTest {
+            catalog.save(legPress)
+            catalog.save(legExtension)
+            shown { true }
+            execute(
+                "CREATE TRIGGER refuse BEFORE UPDATE ON exercise " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+            viewModel.changeFixedNote("안장 4칸")
+
+            viewModel.merge(legExtension.id)
+            writes.run { }
+            assertNull(viewModel.refusal.value)
+            shown { it.fixedNote == "안장 4칸" }
+            assertEquals(setOf(legPress, legExtension), catalog.observeAll().first().toSet())
+
+            execute("DROP TRIGGER refuse")
+            // The page learns of the failure a moment after it, and until then does nothing
+            while (catalog.observeAll().first().size > 1) viewModel.merge(legExtension.id)
+            viewModel.state.first { it == ExerciseState.Merged(legExtension.id) }
+            assertEquals("안장 4칸", saved().fixedNote)
+        }
+
+    @Test
+    fun `a typed Fixed Note moves to the other one, also when it could not be saved`() = runTest {
+        catalog.save(legPress)
+        catalog.save(legExtension)
+        shown { true }
+        execute(
+            "CREATE TRIGGER refuse BEFORE UPDATE ON exercise WHEN OLD.id = '${legPress.id}' " +
+                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+        )
+        viewModel.changeFixedNote("안장 4칸")
+        writes.failure.first { it != null }
+
+        viewModel.merge(legExtension.id)
+
+        viewModel.state.first { it == ExerciseState.Merged(legExtension.id) }
+        assertEquals("안장 4칸", saved().fixedNote)
     }
 
     private suspend fun execute(sql: String) {
