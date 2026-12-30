@@ -1,0 +1,300 @@
+{
+  "format": "monk-mode/gym-log",
+  "version": 1,
+  "exportedAt": "2030-05-14T19:32:00+09:00",
+  "exercises": [
+    {
+      "id": "ex-1",
+      "name": "스트레칭",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "done"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-2",
+      "name": "백 스쿼트",
+      "aliases": [
+        "바벨 스쿼트",
+        "back squat"
+      ],
+      "tags": [
+        "바벨",
+        "하체"
+      ],
+      "parts": [
+        {
+          "name": "",
+          "type": "weight_reps",
+          "defaultUnit": "kg"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-3",
+      "name": "레그 익스텐션",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "weight_reps",
+          "defaultUnit": "lb"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "안장 4칸",
+      "hidden": false
+    },
+    {
+      "id": "ex-4",
+      "name": "프리처 컬 + 해머 컬",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "프리처",
+          "type": "weight_reps",
+          "defaultUnit": "kg"
+        },
+        {
+          "name": "해머",
+          "type": "weight_reps",
+          "defaultUnit": "kg"
+        }
+      ],
+      "sharedWeight": true,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-5",
+      "name": "일립티컬",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "cardio"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-6",
+      "name": "에어 스쿼트",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "reps"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-7",
+      "name": "월 싯",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "time"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": true
+    }
+  ],
+  "routines": [],
+  "workouts": [
+    {
+      "date": "2030-05-12",
+      "changedAt": "2030-05-12T10:05:00Z",
+      "finished": true,
+      "note": "출장지 헬스장",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-2",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": true,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "weight": 25,
+                  "unit": "kg",
+                  "reps": 8
+                }
+              ]
+            },
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "벨트 없이",
+              "values": [
+                {
+                  "weight": 62.5,
+                  "unit": "kg",
+                  "reps": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-4",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "weight": 9,
+                  "unit": "kg",
+                  "reps": 12
+                },
+                {
+                  "weight": 9,
+                  "unit": "kg",
+                  "reps": 11
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2030-05-14",
+      "changedAt": "2030-05-14T10:31:40.250Z",
+      "finished": false,
+      "note": "",
+      "entries": [
+        {
+          "exerciseId": "ex-5",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "seconds": 240,
+                  "speed": 6.5,
+                  "incline": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-6",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "천천히 내려가기",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "와이드",
+              "note": "",
+              "values": [
+                {
+                  "reps": 25
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-7",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "seconds": 60
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-3",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": false,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "unit": "lb"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
