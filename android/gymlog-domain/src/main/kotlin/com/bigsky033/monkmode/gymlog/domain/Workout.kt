@@ -8,11 +8,19 @@ data class Workout(
     val date: LocalDate,
     val entries: List<WorkoutEntry> = emptyList(),
     /** Whether it is over. It then has only performed Sets. */
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    /** About the whole day. Empty when there is none, like the notes below. */
+    val note: String = ""
 )
 
 /** One [Exercise] as it appears in one [Workout]. It has at least one Set. */
-data class WorkoutEntry(val id: String, val exerciseId: String, val sets: List<WorkoutSet>)
+data class WorkoutEntry(
+    val id: String,
+    val exerciseId: String,
+    val sets: List<WorkoutSet>,
+    /** About this day. The Fixed Note belongs to the Exercise instead. */
+    val note: String = ""
+)
 
 /** One effort within a [WorkoutEntry]. Only a [performed] one counts as training done. */
 data class WorkoutSet(
@@ -23,7 +31,8 @@ data class WorkoutSet(
     /** Whether it was only preparation. */
     val warmUp: Boolean = false,
     /** The variation that was performed. Empty when there is nothing to say. */
-    val label: String = ""
+    val label: String = "",
+    val note: String = ""
 )
 
 /** What was done of one [Part]. A value is null while its field is empty. */
@@ -85,7 +94,8 @@ fun Workout.addSet(entryId: String): Workout = copy(
     }
 )
 
-private fun WorkoutSet.toDoAgain() = copy(id = newId(), performed = false)
+/** A new Set with everything but the tick and the note, which are only about the old one. */
+private fun WorkoutSet.toDoAgain() = copy(id = newId(), performed = false, note = "")
 
 /** Ticks the Set of an entry with [exercise]. Without its required values it cannot be ticked, and nothing changes. */
 fun Workout.tick(setId: String, exercise: Exercise): Workout = changeSet(setId) {
