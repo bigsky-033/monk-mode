@@ -33,11 +33,15 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.ExportFailedDialog
+import com.bigsky033.monkmode.app.ExportFailedViewModel
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.MonkModeApp
 import com.bigsky033.monkmode.app.NotSavedDialog
 import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
+import com.bigsky033.monkmode.gymlog.data.ExportFailure
+import com.bigsky033.monkmode.gymlog.data.ExportFiles
 import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -133,6 +137,14 @@ class ScreenContrastTest {
     @Test
     fun `the message about a failed write is easy to read in the dark theme`() =
         assertNotSaved(darkTheme = true)
+
+    @Test
+    fun `the message about a failed export is easy to read in the light theme`() =
+        assertExportFailed(darkTheme = false)
+
+    @Test
+    fun `the message about a failed export is easy to read in the dark theme`() =
+        assertExportFailed(darkTheme = true)
 
     private fun assertTabs(darkTheme: Boolean) {
         show(darkTheme) { MonkModeApp() }
@@ -446,6 +458,14 @@ class ScreenContrastTest {
         val viewModel = NotSavedViewModel(writes)
         show(darkTheme) { NotSavedDialog(viewModel) }
         waitFor(hasText(text(R.string.not_saved)))
+        assertEasyToRead()
+    }
+
+    private fun assertExportFailed(darkTheme: Boolean) {
+        val files = ExportFiles(app.activity).apply { report(ExportFailure.NotSaved) }
+        val viewModel = ExportFailedViewModel(files)
+        show(darkTheme) { ExportFailedDialog(viewModel) }
+        waitFor(hasText(text(R.string.export_failed)))
         assertEasyToRead()
     }
 

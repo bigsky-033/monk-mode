@@ -195,6 +195,15 @@
     <string name="language_english" translatable="false">English</string>
 
     <string name="backup_saved">Backup saved</string>
+    <string name="export_failed">Export failed</string>
+    <string name="export_not_made">The app could not put the file together. Wait a moment, then try again.</string>
+    <string name="export_empty_file_left">The app could not put the file together, and an empty file is left in the chosen place. Delete it, then try again.</string>
+    <string name="export_no_file_dialog">This phone has no app for choosing a place. Share the file instead.</string>
+    <string name="export_not_saved">The file could not be saved. Make sure there is enough free space, or choose another place.</string>
+    <string name="export_replaced_file_lost">The new file could not be saved, and the file that you replaced is lost. Save again in another place.</string>
+    <string name="export_broken_file_left">The file in the chosen place may be incomplete. First save again in another place, then delete the incomplete file.</string>
+    <string name="export_interrupted">The app was closed while it was saving the last file. That file may be incomplete. First save again, then delete the incomplete file.</string>
+    <string name="export_not_shared">The file to share could not be created. Make sure the phone has free space, then try again.</string>
 
     <string name="licenses">Open source licenses</string>
     <string name="license">License</string>
