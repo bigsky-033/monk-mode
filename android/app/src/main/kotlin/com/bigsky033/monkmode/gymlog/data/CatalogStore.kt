@@ -154,7 +154,7 @@ sealed interface MergeResult {
     data object WorkoutNotSaved : Refused
 }
 
-private fun ExerciseRows.toExercise() = Exercise(
+internal fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
     parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit, it.name) },

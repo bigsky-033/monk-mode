@@ -16,6 +16,11 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE date = :date")
     suspend fun find(date: String): WorkoutRows?
 
+    /** The oldest one first. */
+    @Transaction
+    @Query("SELECT * FROM workout ORDER BY date")
+    suspend fun findAll(): List<WorkoutRows>
+
     /**
      * The latest date from [first] to [last] with a Workout in progress that was changed between [from] and [to].
      */

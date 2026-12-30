@@ -14,6 +14,10 @@ interface ExerciseDao {
     fun observeAll(): Flow<List<ExerciseRows>>
 
     @Transaction
+    @Query("SELECT * FROM exercise")
+    suspend fun findAll(): List<ExerciseRows>
+
+    @Transaction
     @Query("SELECT * FROM exercise WHERE id = :id")
     suspend fun find(id: String): ExerciseRows?
 

@@ -167,7 +167,7 @@ class WorkoutStore @Inject constructor(
     }
 }
 
-private fun WorkoutRows.toWorkout() = Workout(
+internal fun WorkoutRows.toWorkout() = Workout(
     date = LocalDate.parse(workout.date),
     entries = entries.sortedBy { it.entry.position }.map { it.toEntry() },
     finished = workout.finished,

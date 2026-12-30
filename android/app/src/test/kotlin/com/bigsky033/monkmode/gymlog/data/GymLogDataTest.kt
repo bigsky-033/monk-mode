@@ -1,0 +1,242 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlin.concurrent.thread
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+
+class GymLogDataTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val clock = TestClock(LocalDateTime.of(2030, 5, 12, 19, 0))
+    private val catalog = CatalogStore(database, writes)
+    private val workouts = WorkoutStore(database, writes, clock)
+    private val data = GymLogData(database, writes)
+
+    @AfterTest
+    fun close() = database.close()
+
+    private val squat = newExercise("Back squat", ExerciseType.WeightAndReps, WeightUnit.Kg).copy(
+        aliases = listOf("백 스쿼트", "바벨 스쿼트"),
+        tags = setOf("하체", "바벨"),
+        fixedNote = "벨트 없이"
+    )
+    private val curls = newSuperset(
+        "Curls",
+        listOf("Preacher", "Hammer").map {
+            partOf(ExerciseType.WeightAndReps, WeightUnit.Lb, it)
+        },
+        sharedWeight = true
+    )
+    private val elliptical = newExercise("Elliptical", ExerciseType.Cardio, WeightUnit.Kg)
+    private val wallSit = newExercise("Wall sit", ExerciseType.Time, WeightUnit.Kg)
+        .copy(hidden = true)
+
+    @Test
+    fun `it has every Exercise and every Workout, also one in progress`() = runTest {
+        // Neither the names nor the dates are in the order of the Backup
+        listOf(wallSit, elliptical, squat, curls).forEach { catalog.save(it).getOrThrow() }
+        val finished = Workout(
+            date = LocalDate.of(2030, 5, 12),
+            finished = true,
+            note = "출장지 헬스장",
+            entries = listOf(
+                entry(
+                    curls,
+                    PartValues(900, WeightUnit.Lb, 12),
+                    PartValues(900, WeightUnit.Lb, 11)
+                ),
+                entry(wallSit, PartValues(seconds = 60)),
+                entry(squat, PartValues(6250, WeightUnit.Kg, 5, originalWeight = 13_800))
+            )
+        )
+        val inProgress = Workout(
+            date = LocalDate.of(2030, 5, 14),
+            entries = listOf(
+                entry(elliptical, PartValues(seconds = 240, speed = 650, incline = 100))
+            )
+        )
+        clock.time = LocalDateTime.of(2030, 5, 14, 19, 32)
+        workouts.edit(inProgress.date) { inProgress }.getOrThrow()
+        val firstChange = clock.instant()
+        clock.time = LocalDateTime.of(2030, 5, 15, 7, 0, 0, 250_000_000)
+        workouts.edit(finished.date) { finished }.getOrThrow()
+
+        assertEquals(
+            Backup(
+                exercises = listOf(squat, curls, elliptical, wallSit),
+                workouts = listOf(
+                    SavedWorkout(finished, clock.instant()),
+                    SavedWorkout(inProgress, firstChange)
+                )
+            ),
+            data.readAll()
+        )
+    }
+
+    @Test
+    fun `it has more Sets than SQLite allows in one question`() = runTest {
+        catalog.save(squat).getOrThrow()
+        val sets = List(2_100) { set(PartValues(weight = it, WeightUnit.Kg, reps = 5)) }
+        val workout = Workout(
+            LocalDate.of(2030, 5, 12),
+            sets.map { WorkoutEntry("entry ${it.id}", squat.id, listOf(it)) }
+        )
+        workouts.edit(workout.date) { workout }.getOrThrow()
+
+        assertEquals(workout, data.readAll().workouts.single().workout)
+    }
+
+    @Test
+    fun `it has a change that still waits for its turn`() = runTest {
+        catalog.save(squat).getOrThrow()
+
+        val mayGoOn = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayGoOn.await() } }
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            catalog.edit(squat.id) { it.copy(fixedNote = "안장 4칸") }
+        }
+        val backup = async(start = CoroutineStart.UNDISPATCHED) { data.readAll() }
+        // Enough real time for a read that does not wait
+        withContext(Dispatchers.Default) { withTimeoutOrNull(200) { backup.join() } }
+        mayGoOn.complete(Unit)
+
+        assertEquals("안장 4칸", backup.await().exercises.single().fixedNote)
+    }
+
+    /** Another connection changes a name and a note together. Between two reads, they would differ. */
+    @Test
+    fun `it is from one moment`() = runTest {
+        val file = folder.newFile("gym-log.db").apply { delete() }
+        val database = openDatabase(file)
+        val writes = WriteQueue()
+        CatalogStore(database, writes).save(squat.copy(name = "0", aliases = emptyList()))
+        val date = LocalDate.of(2030, 5, 12)
+        WorkoutStore(database, writes, clock).edit(date) { Workout(date, note = "0") }
+
+        val writer = thread {
+            BundledSQLiteDriver().open(file.path).use { connection ->
+                connection.execSQL("PRAGMA busy_timeout = 3000")
+                repeat(2_000) {
+                    connection.execSQL("BEGIN IMMEDIATE")
+                    connection.execSQL("UPDATE exercise_name SET name = '$it'")
+                    connection.execSQL("UPDATE workout SET note = '$it'")
+                    connection.execSQL("COMMIT")
+                }
+            }
+        }
+        var differences = 0
+        val data = GymLogData(database, writes)
+        while (writer.isAlive) {
+            val backup = data.readAll()
+            val name = backup.exercises.single().name
+            if (name != backup.workouts.single().workout.note) differences++
+        }
+        database.close()
+
+        assertEquals(0, differences)
+    }
+
+    /**
+     * When this fails, there is a new column. Put it into the Backup, and then add it here. A column that does not belong
+     * into a Backup needs a reason in the second list.
+     */
+    @Test
+    fun `no column of the database is forgotten`() {
+        val schema = File("schemas/${GymLogDatabase::class.qualifiedName}/1.json").readText()
+        val tables = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
+            .getValue("entities").jsonArray.map { it.jsonObject }
+        val columns = tables.associate { table ->
+            table.getValue("tableName").jsonPrimitive.content to
+                table.getValue("fields").jsonArray.map {
+                    it.jsonObject.getValue("columnName").jsonPrimitive.content
+                }.toSet()
+        }
+
+        assertEquals(
+            inBackup.mapValues { (table, names) ->
+                names + notInBackup[table].orEmpty()
+            },
+            columns
+        )
+    }
+
+    private val inBackup = mapOf(
+        "exercise" to setOf("id", "shared_weight", "fixed_note", "hidden"),
+        "exercise_name" to setOf("exercise_id", "name", "is_main", "position"),
+        "exercise_part" to setOf("exercise_id", "position", "name", "type", "default_unit"),
+        "exercise_tag" to setOf("exercise_id", "tag"),
+        "workout" to setOf("date", "finished", "changed_at", "note"),
+        "workout_entry" to setOf("workout_date", "position", "exercise_id", "note"),
+        "workout_set" to setOf("entry_id", "position", "performed", "warm_up", "label", "note"),
+        "set_value" to
+            setOf(
+                "set_id",
+                "part_position",
+                "weight",
+                "unit",
+                "reps",
+                "seconds",
+                "speed",
+                "incline"
+            )
+    )
+
+    private val notInBackup = mapOf(
+        // Comes from the name
+        "exercise_name" to setOf("name_key"),
+        // An import creates new IDs
+        "workout_entry" to setOf("id"),
+        "workout_set" to setOf("id"),
+        // No record of what was done
+        "set_value" to setOf("original_weight")
+    )
+
+    private fun entry(exercise: Exercise, vararg values: PartValues) = WorkoutEntry(
+        id = "entry of ${exercise.id}",
+        exerciseId = exercise.id,
+        sets = listOf(
+            set(*values),
+            set(*values).copy(performed = true, warmUp = true, label = "와이드", note = "천천히 내려가기")
+        ),
+        note = "천천히 내려가기"
+    )
+
+    private var lastId = 0
+
+    private fun set(vararg values: PartValues) = WorkoutSet("${++lastId}", values.toList())
+}
