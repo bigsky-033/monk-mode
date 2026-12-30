@@ -128,6 +128,19 @@ class CalendarAndWorkoutTest {
     }
 
     @Test
+    fun `swipes count as quickly as the user makes them, also from a date without a Workout`() {
+        showFinished()
+        goTo(sunday.minusDays(1))
+        swipeRightAtTheBottom()
+        waitFor(december)
+        // Only a tap could be the second one of a double tap
+        app.onNodeWithText("Leg Press", substring = true)
+            .performTouchInput { swipeRight(startX = 0f, endX = 200f) }
+
+        waitFor(november)
+    }
+
+    @Test
     fun `no swipe leads away from a Workout in progress`() {
         showFinished()
         listOf(isHeading() and hasText("Leg Press"), isNumberField()).forEach {

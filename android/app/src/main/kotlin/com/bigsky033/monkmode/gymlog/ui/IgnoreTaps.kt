@@ -12,16 +12,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.delay
 
-/** While [isActive], nothing inside reacts to a touch. It still reacts to a screen reader. */
+/**
+ * While [isActive], nothing inside reacts to a tap. It still reacts to a screen reader, and to a finger that scrolls or
+ * swipes, because nobody does that by accident with the second tap of a double tap.
+ */
 fun Modifier.ignoreTaps(isActive: Boolean): Modifier = if (!isActive) {
     this
 } else {
     pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
-                awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
-                    it.consume()
-                }
+                awaitPointerEvent(PointerEventPass.Initial).changes
+                    .filter { it.pressed != it.previousPressed }
+                    .forEach { it.consume() }
             }
         }
     }
