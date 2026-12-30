@@ -169,6 +169,83 @@ class LogEveryTypeTest {
     }
 
     @Test
+    fun `a number that the user has emptied does not come back with a new tick`() {
+        val required = mapOf(
+            ExerciseType.WeightAndReps to R.string.logging_reps_of_set,
+            ExerciseType.Reps to R.string.logging_reps_of_set,
+            ExerciseType.Time to R.string.logging_seconds_of_set,
+            ExerciseType.Cardio to minutes
+        )
+        required.entries.forEachIndexed { index, (type, label) ->
+            if (index == 0) startWith("Exercise 0", type) else add("Exercise $index", type)
+            field(label).performTextInput("12")
+            tick.performClick()
+            tick.assertIsOn()
+
+            field(label).performTextReplacement("")
+            tick.performClick()
+            tick.assertIsOff()
+            assertNumber(label, "")
+            tick.performClick()
+            tick.assertIsOff()
+            field(label).assertIsFocused()
+
+            // Now the field shows what is stored
+            leaveField()
+            assertNumber(label, "")
+        }
+    }
+
+    @Test
+    fun `a ticked Set shows its old number again when the user types no new one`() {
+        startWith("Air squat", ExerciseType.Reps)
+        val reps = R.string.logging_reps_of_set
+        field(reps).performTextInput("25")
+        field(reps).performImeAction()
+
+        field(reps).performTextReplacement("")
+        // Done has nothing to tick here
+        field(reps).performImeAction()
+        field(reps).assertIsFocused()
+        assertNumber(reps, "")
+
+        leaveField()
+        assertNumber(reps, "25")
+        tick.assertIsOn()
+    }
+
+    @Test
+    fun `removing a tick changes no number, also not the one before the unit was switched`() {
+        startWith("Leg press", ExerciseType.WeightAndReps)
+        val unit = hasContentDescription(text(R.string.logging_weight_unit))
+        field(R.string.logging_weight_of_set).performTextInput("47.5")
+        field(R.string.logging_reps_of_set).performTextInput("8")
+        node(unit).performClick()
+        assertNumber(R.string.logging_weight_of_set, "105")
+        tick.performClick()
+
+        field(R.string.logging_weight_of_set).performClick()
+        tick.performClick()
+        tick.assertIsOff()
+        node(unit).performClick()
+
+        assertNumber(R.string.logging_weight_of_set, "47.5")
+        assertNumber(R.string.logging_reps_of_set, "8")
+    }
+
+    /** "Add set" takes the focus away. */
+    private fun leaveField() {
+        app.onNode(hasText(text(R.string.logging_add_set))).performScrollTo().performClick()
+        app.waitForIdle()
+    }
+
+    private fun assertNumber(@StringRes label: Int, number: String) {
+        app.waitForIdle()
+        val shown = field(label).fetchSemanticsNode().config[SemanticsProperties.EditableText]
+        assertEquals(number, shown.text, text(label, 1))
+    }
+
+    @Test
     fun `only a weight has a unit to switch, and what is just done has one Set`() {
         val found = ExerciseType.entries.associateWith {
             val name = "Exercise ${it.ordinal}"

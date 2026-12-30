@@ -62,6 +62,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
+import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
@@ -332,14 +333,37 @@ private fun SetRow(
     state: EntryState,
     viewModel: CalendarViewModel
 ) {
+    val inputs = type.values.associateWith {
+        key(it) {
+            rememberTextInput(
+                savedText = set.values.single()[it]?.let(it::textOf).orEmpty(),
+                accepts = it::accepts,
+                onChange = { text -> viewModel.changeValue(set.id, it, text) }
+            )
+        }
+    }
     val requiredFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
 
+    // Asks the fields, because a ticked Set keeps its number when the user empties one
+    fun missingOnScreen() = inputs.filter { (type, input) ->
+        type.isRequired && type.parse(input.text.text.toString()) == null
+    }.keys
+
     // Closes the keyboard after it, so that the next number is not typed into a Set that is done
-    fun tick() = if (viewModel.tick(set.id, state.exercise)) {
-        focus.clearFocus()
-    } else {
-        requiredFocus.requestFocus()
+    fun tick() {
+        val isTicked = viewModel.tick(set.id, state.exercise)
+        if (isTicked && missingOnScreen().isEmpty()) {
+            focus.clearFocus()
+        } else {
+            requiredFocus.requestFocus()
+        }
+    }
+
+    // Without the tick, an empty field counts. Otherwise, the next tick would bring its old number back.
+    fun untick() {
+        viewModel.untick(set.id)
+        missingOnScreen().forEach { viewModel.changeValue(set.id, it, "") }
     }
 
     SetColumns(Modifier.padding(vertical = 3.dp)) {
@@ -354,15 +378,15 @@ private fun SetRow(
             key(it) {
                 ValueInput(
                     type = it,
+                    text = inputs.getValue(it),
                     number = number,
                     set = set,
                     columnUnit = state.entry.columnUnit,
-                    onChange = { text -> viewModel.changeValue(set.id, it, text) },
                     modifier = Modifier.weight(1f)
                         .then(
                             if (it.isRequired) Modifier.focusRequester(requiredFocus) else Modifier
                         ),
-                    onDone = if (it == type.values.last()) ({ tick() }) else null
+                    onDone = if (it == type.values.last()) ::tick else null
                 )
             }
         }
@@ -370,7 +394,7 @@ private fun SetRow(
         Tick(
             isTicked = set.performed,
             label = stringResource(R.string.logging_tick_of_set, number),
-            onChange = { isTicked -> if (isTicked) tick() else viewModel.untick(set.id) }
+            onChange = { isTicked -> if (isTicked) tick() else untick() }
         )
     }
 }
@@ -378,15 +402,14 @@ private fun SetRow(
 @Composable
 private fun ValueInput(
     type: ValueType,
+    text: TextInputState,
     number: Int,
     set: WorkoutSet,
     columnUnit: WeightUnit?,
-    onChange: (String) -> Unit,
     modifier: Modifier,
     onDone: (() -> Unit)?
 ) {
     val values = set.values.single()
-    val value = values[type]
     val label = when (type) {
         ValueType.Weight -> R.string.logging_weight_of_set
         ValueType.Reps -> R.string.logging_reps_of_set
@@ -397,12 +420,12 @@ private fun ValueInput(
     }
     val hasOtherUnit = type == ValueType.Weight && values.unit != columnUnit
     NumberInput(
-        text = rememberTextInput(value?.let(type::textOf).orEmpty(), type::accepts, onChange),
+        text = text,
         label = stringResource(label, number),
         modifier = modifier,
         isDone = set.performed,
         hasDecimals = type.hasDecimals,
-        unit = values.unit.takeIf { hasOtherUnit && (value != null || !set.performed) },
+        unit = values.unit.takeIf { hasOtherUnit && (values.weight != null || !set.performed) },
         onDone = onDone
     )
 }
