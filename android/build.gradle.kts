@@ -59,6 +59,7 @@ kover {
                     "SpokenSet",
                     "SpokenTime",
                     "SupersetInput",
+                    "TableRow",
                     "UnitChoice",
                     "Menu",
                     "MonkModeApp",
