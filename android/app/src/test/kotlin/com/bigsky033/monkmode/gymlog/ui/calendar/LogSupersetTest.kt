@@ -219,10 +219,7 @@ class LogSupersetTest {
     @Test
     fun `another Set copies the values of all Parts, and a new unit is for all of them`() {
         show(curls)
-        val weight = text(R.string.logging_weight_of_set, 1)
-        field(weight).performTextInput("9")
-        field(reps("Preacher")).performTextInput("11")
-        field(reps("Hammer")).performTextInput("12")
+        typeCurls()
         tick().performClick()
         app.onNode(hasText(text(R.string.logging_add_set))).performClick()
 
@@ -232,16 +229,14 @@ class LogSupersetTest {
         val copied = done.map { it.copy(weight = 2_000, unit = Lb, originalWeight = 900) }
         assertEquals(listOf(done, copied), savedSets().map { it.values })
         // Below the number of the first Set, which has another unit now
-        field(weight).assert(hasText("kg"))
+        field(text(R.string.logging_weight_of_set, 1)).assert(hasText("kg"))
         assertEquals(listOf("9", "11", "12", "20", "11", "12"), shownFields().map { it.number })
     }
 
     @Test
     fun `without its tick, a Set keeps the numbers that are on screen`() {
         show(curls)
-        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
-        field(reps("Preacher")).performTextInput("11")
-        field(reps("Hammer")).performTextInput("12")
+        typeCurls()
         tick().performClick()
 
         field(reps("Preacher")).performTextReplacement("")
@@ -259,9 +254,7 @@ class LogSupersetTest {
     @Test
     fun `without its tick, a Set loses every number that is not on screen`() {
         show(curls)
-        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
-        field(reps("Preacher")).performTextInput("11")
-        field(reps("Hammer")).performTextInput("12")
+        typeCurls()
         tick().performClick()
 
         // As by voice, without the cursor that brings a number back when it leaves the field
@@ -407,6 +400,23 @@ class LogSupersetTest {
         assertLargeEnoughToTap()
     }
 
+    @Test
+    fun `Finish waits for the number that is missing in the second Part`() {
+        show(curls)
+        typeCurls()
+        tick().performClick()
+
+        field(reps("Hammer")).performTextReplacement("")
+        finish()
+
+        app.waitUntilExactlyOneExists(hasText(text(R.string.finish_number_missing)), WAIT_LIMIT)
+        field(reps("Hammer")).assertIsFocused().performTextInput("10")
+        finish()
+        app.waitUntilExactlyOneExists(hasText(text(R.string.workout_edit)), WAIT_LIMIT)
+        val values = listOf(PartValues(900, Kg, reps = 11), PartValues(900, Kg, reps = 10))
+        assertEquals(values, savedSets().single().values)
+    }
+
     /** So low because of the keyboard. */
     @Test
     @Config(qualifiers = "+w360dp-h400dp", fontScale = 2f)
@@ -443,6 +453,33 @@ class LogSupersetTest {
 
     private val swipeDown: TouchInjectionScope.() -> Unit = { swipeDown() }
     private val swipeUp: TouchInjectionScope.() -> Unit = { swipeUp() }
+
+    @Test
+    fun `Undo after Finish brings back every number, unit and Original Weight`() {
+        show(curls)
+        typeCurls()
+        tick().performClick()
+        app.onNodeWithText(text(R.string.logging_add_set)).performClick()
+        app.onNode(unit).performClick()
+        val before = savedSets()
+        val inLb = PartValues(2_000, Lb, reps = 11, originalWeight = 900)
+        assertEquals(listOf(inLb, inLb.copy(reps = 12)), before.last().values)
+
+        finish()
+        app.waitUntilExactlyOneExists(hasText(text(R.string.undo)), WAIT_LIMIT)
+        assertEquals(before.take(1), savedSets())
+        app.onNodeWithText(text(R.string.undo)).performClick()
+
+        app.waitUntilExactlyOneExists(unit, WAIT_LIMIT)
+        assertEquals(before, savedSets())
+        assertEquals(listOf("9", "11", "12", "20", "11", "12"), shownFields().map { it.number })
+    }
+
+    private fun typeCurls() {
+        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
+        field(reps("Preacher")).performTextInput("11")
+        field(reps("Hammer")).performTextInput("12")
+    }
 
     private fun finish() = app.onNodeWithText(text(R.string.finish)).performClick()
 
