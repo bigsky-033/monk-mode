@@ -182,9 +182,7 @@ class ScreenContrastTest {
     }
 
     private fun openSheet(@StringRes button: Int) {
-        waitFor(hasText("+ " + text(button)))
-        // Not with a touch. Its ripple never ends here, and it would be measured as the background.
-        app.onNodeWithText("+ " + text(button)).performSemanticsAction(SemanticsActions.OnClick)
+        click(hasText("+ " + text(button)))
         waitFor(hasText(text(R.string.exercise_add)))
     }
 
@@ -234,6 +232,29 @@ class ScreenContrastTest {
             R.string.logging_incline_of_set
         )
         assertEasyToRead()
+        assertFinishing()
+    }
+
+    /** With the Workout from [assertLogging]. */
+    private fun assertFinishing() {
+        click(hasContentDescription(text(R.string.more)))
+        waitFor(hasText(text(R.string.workout_menu_delete)))
+        assertEasyToRead()
+        click(hasText(text(R.string.workout_menu_delete)))
+        waitFor(hasText(text(R.string.workout_delete)))
+        assertEasyToRead()
+        click(hasText(text(R.string.cancel)))
+
+        click(hasText(text(R.string.finish)))
+        waitFor(hasText(text(R.string.undo)))
+        waitFor(hasText(text(R.string.workout_edit)))
+        assertEasyToRead()
+    }
+
+    /** Not with a touch. Its ripple never ends here, and it would be measured as the background. */
+    private fun click(matcher: SemanticsMatcher) {
+        waitFor(matcher)
+        app.onNode(matcher).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun typeInFirstSet(@StringRes vararg labels: Int) = labels.forEach {
