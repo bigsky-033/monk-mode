@@ -57,6 +57,8 @@
     <string name="unit_kg">kilograms</string>
     <string name="unit_lb">pounds</string>
 
+    <string name="finish_done">Workout finished</string>
+    <string name="finish_nothing_ticked">No ticked sets yet</string>
     <string name="reading_seconds">%1$s sec</string>
     <string name="reading_minutes">%1$s min</string>
     <plurals name="reading_reps">

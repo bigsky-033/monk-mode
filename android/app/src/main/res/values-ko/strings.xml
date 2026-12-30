@@ -49,6 +49,8 @@
     <string name="unit_kg">킬로그램</string>
     <string name="unit_lb">파운드</string>
 
+    <string name="finish_done">운동을 완료했습니다</string>
+    <string name="finish_nothing_ticked">완료한 세트가 없습니다</string>
     <string name="reading_seconds">%1$s초</string>
     <string name="reading_minutes">%1$s분</string>
     <plurals name="reading_reps">

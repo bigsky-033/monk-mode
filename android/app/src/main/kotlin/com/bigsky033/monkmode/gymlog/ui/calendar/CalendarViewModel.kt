@@ -1,8 +1,10 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -13,9 +15,12 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
+import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.performedSets
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.domain.untick
+import com.bigsky033.monkmode.gymlog.ui.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -26,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -83,6 +89,11 @@ class CalendarViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
 
+    private val mutableMessage = MutableStateFlow<Message?>(null)
+
+    /** Apart from [state], because it comes and goes by itself. */
+    val message: StateFlow<Message?> = mutableMessage.asStateFlow()
+
     private fun entries(
         workout: Workout,
         exercises: List<Exercise>,
@@ -109,9 +120,15 @@ class CalendarViewModel @Inject constructor(
         if (shown.value?.save() != false) show(workouts.currentDate())
     }
 
-    /** The user goes to another screen or app. It is the last chance to save what could not be saved before. */
+    /**
+     * The user goes to another screen or app. It is the last chance to save what could not be saved before.
+     *
+     * Undo ends here. On another screen, the user can delete an Exercise that only the earlier Workout has, and then
+     * nothing could bring that one back.
+     */
     fun leave() {
         isInFront = false
+        mutableMessage.value = null
         saveAgain()
     }
 
@@ -168,7 +185,7 @@ class CalendarViewModel @Inject constructor(
 
     /** Adds an entry, and opens it. */
     fun add(exercise: Exercise) {
-        openEntryId.value = change { it.add(exercise) }?.entries?.last()?.id
+        openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.last()?.id
     }
 
     fun open(entryId: String) {
@@ -199,5 +216,44 @@ class CalendarViewModel @Inject constructor(
         change { it.untick(setId) }
     }
 
-    private fun change(change: (Workout) -> Workout): Workout? = shown.value?.change(change)
+    /** Leaves only what is ticked, for reading. When nothing is ticked, it only says so. */
+    fun finish() {
+        val workout = shown.value?.workout?.value ?: return
+        if (workout.performedSets.isEmpty()) {
+            mutableMessage.value = Message(R.string.finish_nothing_ticked)
+        } else {
+            replaceWithUndo(workout.finish(), R.string.finish_done)
+        }
+    }
+
+    fun undo(message: Message) {
+        // The second of two quick taps finds nothing, and neither does one that comes after a change
+        if (mutableMessage.compareAndSet(message, null)) message.undo?.invoke()
+    }
+
+    fun closeMessage(message: Message) {
+        mutableMessage.compareAndSet(message, null)
+    }
+
+    /** Changes the Workout in progress. Right after Finish, a quick tap can still come from the logging view. */
+    private fun change(change: (Workout) -> Workout): Workout? =
+        changeAlsoFinished { if (it.finished) it else change(it) }
+
+    private fun changeAlsoFinished(change: (Workout) -> Workout): Workout? {
+        val before = shown.value?.workout?.value
+        val after = shown.value?.change(change)
+        // Its Undo would take away this change, too
+        if (after != before) mutableMessage.value = null
+        return after
+    }
+
+    /** For a change that takes something away. The [text] says what has happened. */
+    private fun replaceWithUndo(after: Workout, @StringRes text: Int) {
+        val shown = shown.value ?: return
+        val before = shown.workout.value
+        if (after == before) return
+        isAdding.value = false
+        shown.replace(after)
+        mutableMessage.value = Message(text, undo = { shown.replace(before) })
+    }
 }

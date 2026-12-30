@@ -1,0 +1,261 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ValueType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.switchUnit
+import com.bigsky033.monkmode.gymlog.domain.tick
+import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import com.bigsky033.monkmode.gymlog.ui.Message
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+
+/** What removes something from the Workout on screen, and how it comes back. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FinishViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule(StandardTestDispatcher())
+
+    private val database = inMemoryDatabase()
+    private val clock = TestClock()
+    private val writes = WriteQueue()
+    private val workouts = WorkoutStore(database, writes, clock)
+    private val catalog = CatalogStore(database, writes)
+    private val viewModel by lazy {
+        CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+    }
+
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
+    private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
+
+    /** Leg Press with a switched weight, one Set with a tick and one without, and Leg Curl without a tick. */
+    private val workout = Workout(monday).add(legPress).add(legCurl).let {
+        val entry = it.entries.first()
+        val set = entry.sets.single().id
+        it.changeValue(set, ValueType.Weight, 10_000).changeValue(set, ValueType.Reps, 8)
+            .switchUnit(entry.id).tick(set, legPress).addSet(entry.id)
+    }
+    private val tickedSet = workout.entries.first().sets.first().id
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `Finish shows what was ticked for reading, and says so`() = onScreen(workout) {
+        viewModel.finish()
+
+        assertEquals(workout.finish().entries, reading().entries.map { it.entry })
+        assertEquals(R.string.finish_done, viewModel.message.value?.text)
+        assertEquals(workout.finish(), saved())
+    }
+
+    @Test
+    fun `without a tick, Finish changes nothing and only says so`() {
+        val nothingTicked = Workout(monday).add(legPress)
+        onScreen(nothingTicked) {
+            viewModel.finish()
+
+            assertEquals(R.string.finish_nothing_ticked, offered().text)
+            assertEquals(nothingTicked.entries, logging().entries.map { it.entry })
+            assertEquals(nothingTicked, saved())
+        }
+    }
+
+    @Test
+    fun `Undo brings back the Workout as it was, with the same entry open`() = onScreen(workout) {
+        viewModel.open(workout.entries.last().id)
+        viewModel.finish()
+
+        viewModel.undo(offered())
+
+        assertEquals(workout.entries, logging().entries.map { it.entry })
+        assertEquals(listOf(false, true), logging().entries.map { it.isOpen })
+        assertNull(viewModel.message.value)
+        assertEquals(workout, saved())
+    }
+
+    @Test
+    fun `a second tap on Finish does not change what Undo brings back`() = onScreen(workout) {
+        repeat(2) { viewModel.finish() }
+
+        viewModel.undo(offered())
+
+        assertEquals(workout, saved())
+    }
+
+    @Test
+    fun `a second tap on Undo does nothing`() = onScreen(workout) {
+        viewModel.finish()
+        val undo = offered()
+
+        viewModel.undo(undo)
+        viewModel.untick(tickedSet)
+        viewModel.undo(undo)
+
+        assertEquals(
+            listOf(false, false),
+            logging().entries.first().entry.sets.map {
+                it.performed
+            }
+        )
+    }
+
+    @Test
+    fun `the next change takes Undo away, and stays`() = onScreen(workout) {
+        viewModel.finish()
+        val undo = offered()
+
+        viewModel.add(legCurl)
+        assertNull(viewModel.message.value)
+        viewModel.undo(undo)
+
+        val names = logging().entries.map { it.exercise.name }
+        assertEquals(listOf("Leg Press", "Leg Curl"), names)
+        assertEquals(false, saved()?.finished)
+    }
+
+    @Test
+    fun `a quick tap in the logging view right after Finish changes nothing`() = onScreen(workout) {
+        viewModel.finish()
+        val undo = offered()
+
+        viewModel.addSet(workout.entries.first().id)
+        viewModel.switchUnit(workout.entries.first().id)
+        viewModel.changeValue(tickedSet, ValueType.Reps, "9")
+        viewModel.untick(tickedSet)
+
+        assertEquals(workout.finish(), saved())
+        assertEquals(undo, viewModel.message.value)
+    }
+
+    @Test
+    fun `Undo ends when the user leaves the screen, but not when the phone is turned`() =
+        onScreen(workout) {
+            viewModel.finish()
+            viewModel.comeToFront().join()
+            assertNotNull(viewModel.message.value)
+
+            viewModel.leave()
+            assertNull(viewModel.message.value)
+        }
+
+    @Test
+    fun `an open search does not wait behind the reading view`() = onScreen(workout) {
+        viewModel.startAdding()
+        viewModel.finish()
+
+        viewModel.undo(offered())
+
+        assertEquals(false, logging().isAdding)
+    }
+
+    @Test
+    fun `a Finish that could not be saved can be undone, and is saved later`() = onScreen(workout) {
+        refuse("INSERT")
+        viewModel.finish()
+        assertEquals(workout, saved())
+        assertEquals(workout.finish().entries, reading().entries.map { it.entry })
+
+        // The Workout is still there as it was, so this needs no write
+        viewModel.undo(offered())
+        assertEquals(workout, saved())
+
+        viewModel.finish()
+        saveAgain()
+        viewModel.leave()
+        assertEquals(workout.finish(), saved())
+    }
+
+    @Test
+    fun `an Undo that could not be saved stays on screen, and is saved later`() =
+        onScreen(workout) {
+            viewModel.finish()
+            saved()
+            refuse("INSERT")
+
+            viewModel.undo(offered())
+            assertEquals(workout.finish(), saved())
+            assertEquals(workout.entries, logging().entries.map { it.entry })
+            // Nobody can delete the Exercise that only the Workout on screen has
+            assertEquals(true, catalog.observeIsUsed(legCurl.id).first())
+
+            saveAgain()
+            viewModel.leave()
+            assertEquals(workout, saved())
+        }
+
+    private fun offered(): Message = assertNotNull(viewModel.message.value)
+
+    private suspend fun refuse(write: String) = execute(
+        "CREATE TRIGGER refuse BEFORE $write ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun saveAgain() = execute("DROP TRIGGER refuse")
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
+    }
+
+    private suspend fun saved(): Workout? {
+        writes.run { }
+        return workouts.observe(monday).first()
+    }
+
+    private fun TestScope.logging() = state() as CalendarState.Logging
+
+    private fun TestScope.reading() = state() as CalendarState.Reading
+
+    private fun TestScope.state(): CalendarState {
+        runCurrent()
+        return viewModel.state.value
+    }
+
+    /** Runs [test] with [workout] on screen, and ends everything that still uses the database. */
+    private fun onScreen(workout: Workout, test: suspend TestScope.() -> Unit) = runTest {
+        listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
+        workouts.edit(monday) { workout }.getOrThrow()
+        val screen = launch { viewModel.state.collect { } }
+        try {
+            viewModel.comeToFront()
+            viewModel.state.first { it is CalendarState.Logging }
+            test()
+        } finally {
+            screen.cancel()
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            writes.run { }
+        }
+    }
+}
