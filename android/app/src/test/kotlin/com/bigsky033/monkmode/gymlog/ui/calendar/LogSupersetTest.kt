@@ -8,23 +8,33 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -396,6 +406,45 @@ class LogSupersetTest {
         }
         assertLargeEnoughToTap()
     }
+
+    /** So low because of the keyboard. */
+    @Test
+    @Config(qualifiers = "+w360dp-h400dp", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Finish scrolls to the Part with the missing number when the Set does not fit`() {
+        val parts = listOf(
+            partOf(Cardio, Kg, "Elliptical"),
+            partOf(WeightAndReps, Kg, "Back squat"),
+            partOf(Time, Kg, "Wall sit")
+        )
+        show(newSuperset("Elliptical + Back squat + Wall sit", parts))
+        val minutes = "Elliptical, " + text(R.string.logging_minutes_of_set, 1)
+        val seconds = "Wall sit, " + text(R.string.logging_seconds_of_set, 1)
+        listOf(minutes to "12", reps("Back squat") to "5", seconds to "45").forEach {
+            field(it.first).performScrollTo().performTextInput(it.second)
+        }
+        tick().performScrollTo().performClick()
+
+        listOf(seconds to swipeDown, minutes to swipeUp).forEach { (label, away) ->
+            field(label).performScrollTo().performTextReplacement("")
+            repeat(3) { app.onAllNodes(hasScrollAction()).onFirst().performTouchInput(away) }
+            field(label).assertIsNotDisplayed()
+
+            finish()
+
+            val isMessage = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
+            app.waitUntilExactlyOneExists(isMessage, WAIT_LIMIT)
+            val message = app.onNode(isMessage).fetchSemanticsNode().boundsInRoot
+            val place = field(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(place.height >= 48 && place.bottom <= message.top, "$place, $message")
+            field(label).performTextInput("50")
+        }
+    }
+
+    private val swipeDown: TouchInjectionScope.() -> Unit = { swipeDown() }
+    private val swipeUp: TouchInjectionScope.() -> Unit = { swipeUp() }
+
+    private fun finish() = app.onNodeWithText(text(R.string.finish)).performClick()
 
     private fun layoutOf(text: SemanticsNode): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()

@@ -374,12 +374,14 @@ private fun SetRow(
         it.type.isRequired && it.type.parse(text) == null
     }
 
-    val row = remember { BringIntoViewRequester() }
+    val places = remember(columns) { columns.associateWith { BringIntoViewRequester() } }
     val scope = rememberCoroutineScope()
     DisposableEffect(set.id, columns) {
         viewModel.showFields(set.id) {
-            // The user can have scrolled away from the empty field
-            missingOnScreen().isNotEmpty().also { if (it) scope.launch { row.bringIntoView() } }
+            val missing = missingOnScreen().firstOrNull()
+            // The user can have scrolled away from it. The whole Set would be too high for a small screen.
+            if (missing != null) scope.launch { places.getValue(missing).bringIntoView() }
+            missing != null
         }
         onDispose { viewModel.hideFields(set.id) }
     }
@@ -402,7 +404,7 @@ private fun SetRow(
 
     SetLayout(
         exercise = state.exercise,
-        modifier = Modifier.bringIntoViewRequester(row).padding(vertical = 3.dp),
+        modifier = Modifier.padding(vertical = 3.dp),
         number = {
             Text(
                 text = "$number",
@@ -423,7 +425,8 @@ private fun SetRow(
         NumberInput(
             text = text,
             label = ofPart(state.exercise.partNameOf(column), withUnit(label, state, set, column)),
-            modifier = modifier.focusRequester(focusRequesters.getValue(column)),
+            modifier = modifier.bringIntoViewRequester(places.getValue(column))
+                .focusRequester(focusRequesters.getValue(column)),
             isDone = set.performed,
             hasDecimals = column.type.hasDecimals,
             smallText = otherUnit(state.entry, set, column) ?: timeOf(column.type, text),
