@@ -1,6 +1,9 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteException
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.MergeProblem
@@ -205,6 +208,37 @@ class MergeExercisesTest {
         assertEquals(before, tables())
     }
 
+    @Test
+    fun `a merge that fails halfway changes nothing`() = runTest {
+        train()
+        val lastEntry = workout(tuesday).entries.last().id
+        val before = tables()
+
+        listOf(
+            // The entries before it have moved already
+            "UPDATE ON workout_entry WHEN OLD.id = '$lastEntry'",
+            // All entries have moved
+            "DELETE ON exercise",
+            // The Exercise is gone
+            "UPDATE ON exercise",
+            // The other one has its own names again, and one of the new ones
+            "INSERT ON exercise_name WHEN NEW.name = 'squat'",
+            // Only the last Tag is missing
+            "INSERT ON exercise_tag WHEN NEW.tag = '바벨'"
+        ).forEach { step ->
+            execute(
+                "CREATE TRIGGER refuse BEFORE $step " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+            val result = catalog.merge(duplicate.id, squat.id)
+            assertTrue(result.exceptionOrNull() is SQLiteException, step)
+            assertEquals(before, tables(), step)
+            execute("DROP TRIGGER refuse")
+        }
+
+        assertEquals(merged, catalog.merge(duplicate.id, squat.id))
+    }
+
     /** Both on two days, with everything that a Workout can have. On Tuesday, it is still in progress. */
     private suspend fun train() {
         listOf(squat, duplicate, deadlift).forEach { catalog.save(it).getOrThrow() }
@@ -282,4 +316,6 @@ class MergeExercisesTest {
             }
         }
     }
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 }
