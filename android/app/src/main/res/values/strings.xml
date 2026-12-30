@@ -9,6 +9,7 @@
     <string name="back">Back</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="more">More</string>
     <string name="message">Message</string>
     <string name="undo">Undo</string>
     <string name="not_saved">Not saved</string>
@@ -62,6 +63,10 @@
     <string name="finish_nothing_ticked">No ticked sets yet</string>
     <string name="finish_number_missing">Fill in the empty field of the ticked set first</string>
     <string name="workout_edit">Edit</string>
+    <string name="workout_delete">Delete</string>
+    <string name="workout_menu_delete">Delete workout</string>
+    <string name="workout_delete_question">Delete the workout of %1$s?</string>
+    <string name="delete_done">Workout deleted</string>
     <string name="reading_seconds">%1$s sec</string>
     <string name="reading_minutes">%1$s min</string>
     <plurals name="reading_reps">

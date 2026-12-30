@@ -37,7 +37,7 @@ import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /** The [entries] of a finished Workout. It shows only what was done. */
 @Composable
-fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit) {
+fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -49,6 +49,7 @@ fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(onEdit) { Text(stringResource(R.string.workout_edit)) }
+            OutlinedButton(onDelete) { Text(stringResource(R.string.workout_delete)) }
         }
     }
 }

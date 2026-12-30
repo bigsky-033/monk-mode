@@ -56,6 +56,93 @@ class FinishTest {
     private var activity = Robolectric.buildActivity(MainActivity::class.java)
 
     @Test
+    @Config(qualifiers = "+en")
+    fun `finish, undo, finish, edit, delete and undo, in English`() = finishAndDelete(
+        finish = "Finish",
+        finished = "Workout finished",
+        edit = "Edit",
+        delete = listOf("Delete workout", "Delete"),
+        deleted = "Workout deleted",
+        undo = "Undo"
+    )
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `finish, undo, finish, edit, delete and undo, in Korean`() = finishAndDelete(
+        finish = "완료",
+        finished = "운동을 완료했습니다",
+        edit = "수정",
+        delete = listOf("기록 삭제", "삭제"),
+        deleted = "기록을 삭제했습니다",
+        undo = "되돌리기"
+    )
+
+    private fun finishAndDelete(
+        finish: String,
+        finished: String,
+        edit: String,
+        delete: List<String>,
+        deleted: String,
+        undo: String
+    ) {
+        startWith("Leg Press")
+        node(weight(1)).performTextInput("100")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.logging_add_set)
+
+        tap(finish)
+        waitFor(hasText(finished))
+        waitFor(hasText("100 × 8"))
+        tap(undo)
+        node(tick(2)).assertIsOff()
+
+        // Without a second tap that comes too quickly
+        settle()
+        tap(finish)
+        waitFor(hasText("100 × 8"))
+        settle()
+        tap(edit)
+        node(tick(1)).assertIsOn()
+        app.onNode(tick(2)).assertDoesNotExist()
+
+        settle()
+        node(hasContentDescription(text(R.string.more))).performClick()
+        delete.forEach { tap(it) }
+        waitFor(hasText(deleted))
+        waitFor(hasText(text(R.string.calendar_start_empty)))
+        tap(undo)
+        node(tick(1)).assertIsOn()
+        node(weight(1)).assert(hasText("100"))
+    }
+
+    @Test
+    fun `deleting asks first, and names the date`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.finish)
+        waitFor(hasText(text(R.string.workout_edit)))
+        val isDate = isHeading() and hasText("Leg Press").not()
+        val date = app.onNode(isDate).fetchSemanticsNode().config[SemanticsProperties.Text]
+        settle()
+        val question = hasText(text(R.string.workout_delete_question, date.single().text))
+
+        tap(R.string.workout_delete)
+        waitFor(question)
+        tap(R.string.cancel)
+
+        waitUntilGone(question)
+        node(hasText(text(R.string.workout_edit))).assertIsDisplayed()
+    }
+
+    /** Longer than a double tap. */
+    private fun settle() {
+        app.waitForIdle()
+        app.mainClock.advanceTimeBy(1_000)
+    }
+
+    @Test
     fun `a number that is still being typed counts, and Undo brings everything back`() {
         startWith("Leg Press")
         node(weight(1)).performTextInput("100")
@@ -249,7 +336,7 @@ class FinishTest {
         node(tick(1)).performScrollTo().performClick()
         tap(R.string.finish)
         waitFor(hasText(text(R.string.undo)))
-        app.mainClock.advanceTimeBy(1_000)
+        settle()
         val place = node(hasText(text(R.string.undo))).fetchSemanticsNode().boundsInRoot.center
 
         app.mainClock.autoAdvance = false
@@ -270,7 +357,7 @@ class FinishTest {
         node(tick(1)).performClick()
         tap(R.string.finish)
         waitFor(hasText(text(R.string.workout_edit)))
-        app.mainClock.advanceTimeBy(1_000)
+        settle()
         val edit = node(hasText(text(R.string.workout_edit))).fetchSemanticsNode().boundsInRoot
         val place = edit.centerRight - Offset(5f, 0f)
 
@@ -325,8 +412,10 @@ class FinishTest {
 
     private fun tick(set: Int) = hasContentDescription(text(R.string.logging_tick_of_set, set))
 
-    private fun tap(@StringRes text: Int) {
-        node(hasText(text(text))).performClick()
+    private fun tap(@StringRes text: Int) = tap(text(text))
+
+    private fun tap(text: String) {
+        node(hasText(text)).performClick()
     }
 
     private fun node(matcher: SemanticsMatcher) = waitFor(matcher).let { app.onNode(matcher) }

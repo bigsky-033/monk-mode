@@ -174,7 +174,12 @@ class CalendarViewModel @Inject constructor(
      */
     fun startEmpty() {
         if (starting?.isActive == true) return
+        // The Undo of a deleted Workout would take away the new one
+        mutableMessage.value = null
         starting = viewModelScope.launch {
+            // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
+            // on another date, the old one would come back.
+            if (shown.value?.save() == false) return@launch
             val today = LocalDate.now(clock)
             workouts.edit(today) { it ?: Workout(today) }.onSuccess { before ->
                 show(today)
@@ -265,6 +270,11 @@ class CalendarViewModel @Inject constructor(
         openAnEntry(changeAlsoFinished { it.reopen() })
     }
 
+    /** Deletes the Workout of the [date] that the user was asked about. */
+    fun delete(date: LocalDate) {
+        if (shown.value?.date == date) replaceWithUndo(null, R.string.delete_done)
+    }
+
     fun undo(message: Message) {
         // The second of two quick taps finds nothing, and neither does one that comes after a change
         if (mutableMessage.compareAndSet(message, null)) message.undo?.invoke()
@@ -286,8 +296,8 @@ class CalendarViewModel @Inject constructor(
         return after
     }
 
-    /** For a change that takes something away. The [text] says what has happened. */
-    private fun replaceWithUndo(after: Workout, @StringRes text: Int) {
+    /** For a change that takes something away. Without [after], it is the whole Workout. The [text] says what happened. */
+    private fun replaceWithUndo(after: Workout?, @StringRes text: Int) {
         val shown = shown.value ?: return
         val before = shown.workout.value
         if (after == before) return

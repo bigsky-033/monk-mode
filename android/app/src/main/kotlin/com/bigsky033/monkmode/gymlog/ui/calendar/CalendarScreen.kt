@@ -9,6 +9,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -62,6 +65,9 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
     // Such as after Finish: the second tap of a double tap would land on something else
     val isNew = hasJustChanged(state::class)
+    var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    // Another date is shown now, such as after midnight. The question was not about that one.
+    if (askedDate != state.date) askedDate = null
     Column(Modifier.ignoreTaps(isNew)) {
         when (state) {
             is CalendarState.NoWorkout -> {
@@ -74,15 +80,29 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
             }
 
             is CalendarState.Logging -> {
-                ScreenTitle(dateText(state.date)) { FinishButton(viewModel::finish) }
+                ScreenTitle(dateText(state.date)) {
+                    FinishButton(viewModel::finish)
+                    WorkoutMenu(onDelete = { askedDate = state.date })
+                }
                 LoggingView(state, viewModel)
             }
 
             is CalendarState.Reading -> {
                 ScreenTitle(dateText(state.date))
-                ReadingView(state.entries, onEdit = viewModel::edit)
+                ReadingView(
+                    entries = state.entries,
+                    onEdit = viewModel::edit,
+                    onDelete = { askedDate = state.date }
+                )
             }
         }
+    }
+    if (askedDate != null) {
+        DeleteWorkoutDialog(
+            date = dateText(state.date),
+            onConfirm = { viewModel.delete(state.date) },
+            onClose = { askedDate = null }
+        )
     }
 }
 
@@ -92,8 +112,7 @@ private fun FinishButton(onFinish: () -> Boolean) {
     val focus = LocalFocusManager.current
     Button(
         // The number is saved already. This closes the keyboard, also when there is nothing to finish.
-        onClick = { if (onFinish()) focus.clearFocus() },
-        modifier = Modifier.padding(end = 8.dp)
+        onClick = { if (onFinish()) focus.clearFocus() }
     ) {
         Text(stringResource(R.string.finish))
     }

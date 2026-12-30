@@ -255,6 +255,103 @@ class FinishViewModelTest {
             assertEquals(workout, saved())
         }
 
+    @Test
+    fun `a deleted Workout comes back with Undo, in progress as well as finished`() =
+        onScreen(workout) {
+            viewModel.open(workout.entries.last().id)
+            viewModel.delete(monday)
+            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertEquals(R.string.delete_done, viewModel.message.value?.text)
+            assertNull(saved())
+
+            viewModel.undo(offered())
+            assertEquals(listOf(false, true), logging().entries.map { it.isOpen })
+            assertEquals(workout, saved())
+
+            viewModel.finish()
+            viewModel.delete(monday)
+            assertNull(saved())
+            viewModel.undo(offered())
+            assertEquals(workout.finish(), saved())
+        }
+
+    @Test
+    fun `deletes only the date that the user was asked about`() = onScreen(workout) {
+        viewModel.delete(monday.plusDays(1))
+
+        assertEquals(workout, saved())
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun `Undo never takes away a Workout that was started after the deleted one`() =
+        onScreen(workout) {
+            viewModel.delete(monday)
+            val undo = offered()
+            assertEquals(CalendarState.NoWorkout(monday), state())
+
+            viewModel.startEmpty()
+            assertNull(viewModel.message.value)
+            viewModel.state.first { it is CalendarState.Logging }
+            viewModel.undo(undo)
+
+            assertEquals(Workout(monday), saved())
+        }
+
+    @Test
+    fun `Undo brings back what was on screen, also when that had not been saved`() =
+        onScreen(workout) {
+            refuse("INSERT")
+            viewModel.changeValue(tickedSet, ValueType.Reps, "12")
+            assertEquals(workout, saved())
+            saveAgain()
+
+            viewModel.delete(monday)
+            assertNull(saved())
+            viewModel.undo(offered())
+
+            assertEquals(workout.changeValue(tickedSet, ValueType.Reps, 12), saved())
+        }
+
+    @Test
+    fun `a Workout that could not be deleted does not come back when a new one starts`() =
+        onScreen(workout) {
+            refuse("DELETE")
+            viewModel.delete(monday)
+            assertEquals(workout, saved())
+
+            // Still not possible, so nothing starts
+            viewModel.startEmpty()
+            assertEquals(workout, saved())
+            assertEquals(CalendarState.NoWorkout(monday), state())
+
+            saveAgain()
+            viewModel.startEmpty()
+            viewModel.state.first { it is CalendarState.Logging }
+            assertEquals(Workout(monday), saved())
+        }
+
+    @Test
+    fun `a deletion that could not be saved is not lost when a new day starts`() =
+        onScreen(workout) {
+            val tuesday = monday.plusDays(1)
+            refuse("DELETE")
+            viewModel.delete(monday)
+            assertEquals(workout, saved())
+
+            clock.time = clock.time.plusDays(1)
+            viewModel.startEmpty()
+            saved()
+            assertEquals(CalendarState.NoWorkout(monday), state())
+            assertNull(workouts.observe(tuesday).first())
+
+            saveAgain()
+            viewModel.startEmpty()
+            viewModel.state.first { it is CalendarState.Logging }
+            assertNull(saved())
+            assertEquals(Workout(tuesday), workouts.observe(tuesday).first())
+        }
+
     private fun offered(): Message = assertNotNull(viewModel.message.value)
 
     private suspend fun refuse(write: String) = execute(

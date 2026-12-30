@@ -5,6 +5,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -101,6 +104,27 @@ class CalendarDateTest {
         }
 
         waitFor("Tuesday, January 5")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `the question to delete a Workout ends when another date is shown`() {
+        assertShows("Monday, January 4")
+        viewModel.startEmpty()
+        waitFor("Finish")
+        viewModel.stopAdding()
+        val question = "Delete the workout of Monday, January 4?"
+        app.onNodeWithContentDescription("More").performClick()
+        waitFor("Delete workout")
+        app.onNodeWithText("Delete workout").performClick()
+        waitFor(question)
+
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        clock.time = clock.time.plusHours(8)
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        waitFor("Tuesday, January 5")
+        app.onNodeWithText("Cancel").assertDoesNotExist()
     }
 
     private val viewModel by lazy {

@@ -150,7 +150,7 @@ class ReadingViewTest {
         app.runOnUiThread {
             app.activity.setContent {
                 Box(Modifier.fillMaxSize()) {
-                    ReadingView(entries + entries, onEdit = { })
+                    ReadingView(entries + entries, { }, { })
                     // Two lines
                     MessageBar(
                         message = Message(R.string.finish_number_missing),
@@ -192,7 +192,7 @@ class ReadingViewTest {
     }
 
     private fun show(entries: List<EntryState>) {
-        app.runOnUiThread { app.activity.setContent { ReadingView(entries, onEdit = { }) } }
+        app.runOnUiThread { app.activity.setContent { ReadingView(entries, { }, { }) } }
         app.waitForIdle()
     }
 
