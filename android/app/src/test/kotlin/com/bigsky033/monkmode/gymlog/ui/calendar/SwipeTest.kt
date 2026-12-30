@@ -67,6 +67,14 @@ class SwipeTest {
     }
 
     @Test
+    fun `a finger that goes sideways and more than half as far up scrolls`() {
+        move(120 to -65)
+
+        assertEquals(emptyList(), swipes)
+        assertTrue(scrolled() > 0)
+    }
+
+    @Test
     fun `a scroll may begin a little sideways`() {
         move(12 to 0, 0 to -60)
 
