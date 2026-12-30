@@ -231,6 +231,17 @@ class ShownCalendarTest {
         }
 
     @Test
+    fun `a tap on the date that is selected already keeps Undo`() = onScreen(ticked(monday)) {
+        viewModel.finish()
+        val undo = assertNotNull(viewModel.message.value)
+
+        goTo(monday)
+        assertEquals(undo, viewModel.message.value)
+        goTo(sunday)
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
     fun `the view and the month are there again after a restart, but only for a short time`() =
         onScreen(ticked(monday)) {
             viewModel.switchCalendar()

@@ -268,7 +268,8 @@ class CalendarViewModel @Inject constructor(
 
     private fun goTo(date: LocalDate, onShown: () -> Unit): Job {
         // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
-        if (mutableMessage.value != forgottenMessage) say(null)
+        val isLeaving = date != shown.value?.date
+        if (isLeaving && mutableMessage.value != forgottenMessage) say(null)
         return move(to = date) { if (choose(date)) onShown() }
     }
 
