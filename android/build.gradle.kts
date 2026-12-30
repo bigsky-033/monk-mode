@@ -56,6 +56,7 @@ kover {
                     "TimeText",
                     "SetLayout",
                     "SetNumber",
+                    "SpokenSet",
                     "SpokenTime",
                     "SupersetInput",
                     "UnitChoice",

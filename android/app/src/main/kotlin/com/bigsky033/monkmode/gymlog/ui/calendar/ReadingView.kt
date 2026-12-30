@@ -13,7 +13,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -25,7 +24,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -33,11 +31,9 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
-import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.domain.setNumbers
 import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
-import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /** The [entries] of a finished Workout, and its [note]. It shows only what was done. */
 @Composable
@@ -145,7 +141,7 @@ private fun FinishedSet(
     ).filter { (text) -> text.isNotEmpty() }
     // An Exercise that is just done often has only its name
     if (texts.isEmpty()) return
-    val spoken = spokenText(number, set, columns, exercise)
+    val spoken = spokenText(number, set, exercise)
     Text(
         text = buildAnnotatedString {
             texts.forEachIndexed { index, (text, style) ->
@@ -159,17 +155,9 @@ private fun FinishedSet(
 }
 
 @Composable
-private fun spokenText(
-    number: Int,
-    set: WorkoutSet,
-    columns: List<ValueColumn>,
-    exercise: Exercise
-): String {
-    val numbers = columns.groupBy { it.parts }.values.map { columnsOfPart ->
-        val ofPart = columnsOfPart.map { set.spokenText(it) }.joinToString(", ")
-        ofPart(exercise.partNameOf(columnsOfPart.first()), ofPart)
-    }
-    val all = (listOf(set.label) + numbers + set.note).filter { it.isNotEmpty() }.joinToString(", ")
+private fun spokenText(number: Int, set: WorkoutSet, exercise: Exercise): String {
+    val all = (listOf(set.label) + spokenNumbers(set, exercise) + set.note)
+        .filter { it.isNotEmpty() }.joinToString(", ")
     return when {
         all.isEmpty() -> setName(number, set.warmUp)
         set.warmUp -> stringResource(R.string.logging_of_warm_up, number, all)
@@ -208,24 +196,3 @@ private fun WorkoutSet.text(
         ValueType.Incline -> "$text%"
     } + column.type.minutesAndSeconds(number)?.let { " (${it.text})" }.orEmpty()
 }
-
-@Composable
-private fun WorkoutSet.spokenText(column: ValueColumn): String {
-    val number = this[column] ?: return ""
-    val text = column.type.textOf(number)
-    return when (column.type) {
-        ValueType.Weight -> "$text ${unitOf(column)?.let { stringResource(it.spokenName) }}"
-
-        ValueType.Reps -> repsText(number)
-
-        ValueType.Seconds, ValueType.Minutes ->
-            MinutesAndSeconds(number / 60, number % 60).spokenText()
-
-        ValueType.Speed -> stringResource(R.string.reading_speed_spoken, text)
-
-        ValueType.Incline -> stringResource(R.string.reading_incline_spoken, text)
-    }
-}
-
-@Composable
-private fun repsText(reps: Int) = pluralStringResource(R.plurals.reading_reps, reps, reps)
