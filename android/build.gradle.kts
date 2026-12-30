@@ -51,6 +51,7 @@ kover {
                     "ReadingView",
                     "BackupRow",
                     "ExportRow",
+                    "ImportRows",
                     "LinkRow",
                     "TimeText",
                     "SetLayout",

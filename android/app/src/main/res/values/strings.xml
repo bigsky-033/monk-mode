@@ -229,6 +229,11 @@
     <string name="export_interrupted">The app was closed while it was saving the last file. That file may be incomplete. First save again, then delete the incomplete file.</string>
     <string name="export_not_shared">The file to share could not be created. Make sure the phone has free space, then try again.</string>
 
+    <string name="import_backup">Import backup</string>
+    <string name="import_backup_text">Replaces all current data</string>
+    <string name="import_undo">Restore data from before the import</string>
+    <!-- After the data from before an import was restored. It brings back what was there right before that -->
+    <string name="import_undo_restore">Undo the restore</string>
     <!-- With a date and a time. The data is as it was then -->
     <string name="import_as_of">As of %1$s</string>
     <string name="import_time_pattern">MMM d, yyyy, h:mm a</string>
