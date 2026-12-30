@@ -211,6 +211,32 @@ class WorkoutStoreTest {
     }
 
     @Test
+    fun `an edit cannot give the values of an entry to another Exercise`() = runTest {
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+        val before = workouts.observe(monday).first()
+
+        val result = workouts.edit(monday) { it?.withExercise(legCurl.id) }
+
+        assertTrue(result.isFailure)
+        assertEquals(before, workouts.observe(monday).first())
+    }
+
+    @Test
+    fun `an edit that still has a merged Exercise is saved to the other one`() = runTest {
+        workouts.edit(monday) { Workout(monday).add(legPress) }
+        val late = checkNotNull(workouts.observe(monday).first())
+        CatalogStore(database, writes).merge(from = legPress.id, into = legCurl.id).getOrThrow()
+
+        workouts.edit(monday) { late.finish() }.getOrThrow()
+
+        val expected = late.finish().withExercise(legCurl.id)
+        assertEquals(expected, workouts.observe(monday).first())
+    }
+
+    private fun Workout.withExercise(id: String) =
+        copy(entries = entries.map { it.copy(exerciseId = id) })
+
+    @Test
     fun `knows the Exercises in the order of their latest use`() = runTest {
         assertEquals(emptyList(), workouts.observeRecentExerciseIds().first())
 

@@ -63,12 +63,14 @@ class WorkoutStore @Inject constructor(
     /**
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
+     *
+     * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
         writes.run {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
-                val after = change(before)
+                val after = change(before)?.withExercisesOf(before)
                 if (after != before) replace(date, after)
                 before
             }
@@ -103,6 +105,24 @@ class WorkoutStore @Inject constructor(
                 if (now == it.finishForgotten()) replace(it.date, it)
             }
         }
+    }
+
+    /**
+     * Only a merge changes the Exercise of an entry, and the screen learns of it a moment later. A change that comes in
+     * between still has the Exercise that is gone, and could not be saved.
+     */
+    private suspend fun Workout.withExercisesOf(saved: Workout?): Workout {
+        val exerciseIds = saved?.entries.orEmpty().associate { it.id to it.exerciseId }
+        return copy(
+            entries = entries.map {
+                val exerciseId = exerciseIds[it.id] ?: it.exerciseId
+                if (exerciseId != it.exerciseId) {
+                    val isGone = database.exercises().find(it.exerciseId) == null
+                    require(isGone) { "Its values belong to another Exercise" }
+                }
+                it.copy(exerciseId = exerciseId)
+            }
+        )
     }
 
     private suspend fun replace(date: LocalDate, after: Workout?) {

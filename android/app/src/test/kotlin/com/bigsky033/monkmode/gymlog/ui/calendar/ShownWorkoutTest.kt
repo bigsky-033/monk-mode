@@ -193,6 +193,27 @@ class ShownWorkoutTest {
         assertEquals(listOf(8), saved()?.reps)
     }
 
+    @Test
+    fun `a change is saved, also when the screen does not know of a merge yet`() = onScreen {
+        val legExtension =
+            newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
+        val catalog = CatalogStore(database, writes)
+        catalog.save(legExtension).getOrThrow()
+        val late = ShownWorkout(monday, workouts, this).apply { load() }
+
+        catalog.merge(from = legPress.id, into = legExtension.id).getOrThrow()
+        assertEquals(legPress.id, late.workout.value?.entries?.single()?.exerciseId)
+        late.typeReps(8)
+
+        assertTrue(late.save())
+        assertEquals(listOf(8), saved()?.reps)
+        assertEquals(legExtension.id, saved()?.entries?.single()?.exerciseId)
+        // Now it knows
+        val following = launch { late.follow() }
+        assertEquals(saved(), late.workout.first { it == saved() })
+        following.cancelAndJoin()
+    }
+
     /** Runs [test] with a Workout on screen that has one entry with one empty Set. */
     private fun onScreen(test: suspend CoroutineScope.(ShownWorkout) -> Unit) = runBlocking {
         CatalogStore(database, writes).save(legPress).getOrThrow()
