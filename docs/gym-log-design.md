@@ -8,13 +8,11 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
-| `:gymlog-domain` | `gymlog.domain` | Model, rules, Backup and Table Export text |
-| `:app` | `gymlog.data` | More tables and stores, Backup files |
+| `:gymlog-domain` | `gymlog.domain` | More of the model and the rules, reading a Backup, Table Export text |
+| `:app` | `gymlog.data` | More tables and stores, import and automatic Backups |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
-
-Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So far only `:app` has it.
 
 ## Domain model
 
@@ -27,8 +25,8 @@ WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in a history or an export. `Exercise.columns` has one column for each value of a Set. The logging and the reading view use it, and a history (#26) can, too. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
-- With `sharedWeight`, each Part with a weight stores the same weight and unit. A Backup has every copy (#17), and reading one refuses a file whose copies differ (#18).
-- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out (#17), and neither a history (#26) nor a Table Export shows it.
+- With `sharedWeight`, each Part with a weight stores the same weight and unit. A Backup has every copy, and reading one refuses a file whose copies differ (#18).
+- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither a history (#26) nor a Table Export shows it.
 
 ### Rules as functions
 
@@ -38,7 +36,7 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 |---|---|
 | `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` as well as for `swap` |
 | `sortHistory(rows, column, order)` | Sorting rules of the history table. `convert` makes weights in different units comparable |
-| `encodeBackup` / `decodeBackup` | JSON text to and from the full data. Decoding returns either the data or a specific error |
+| `decodeBackup` | The text of `encodeBackup` back to a `Backup`. It returns either the data or a specific error |
 | `encodeTable` | CSV text |
 
 ## Storage
@@ -66,9 +64,9 @@ Screens use these classes and never see Room types:
 |---|---|
 | `WorkoutStore` | Still missing: `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
-| `GymLogData` | `readAll()`, `replaceAll(data)` for Backup and import |
+| `GymLogData` | Still missing: `replaceAll(backup)`, for an import |
 
-- `replaceAll` is one transaction, so a failed import changes nothing.
+- `replaceAll` is one transaction, so a failed import changes nothing. It also saves `SavedWorkout.changedAt`, and gives a unit to every weight, as `WorkoutStore` does (`addMissingUnits`).
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
 ### Settings
@@ -92,51 +90,22 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 
 ## Backup file
 
-UTF-8 JSON. Example with made-up data:
+`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. Routines are still missing. Until they are built (#21), the list is empty, and an entry has no `routineId` and `targetSets`, and empty texts for the other two:
 
 ```json
-{
-  "format": "monk-mode/gym-log",
-  "version": 1,
-  "exportedAt": "2030-05-14T19:32:00+09:00",
-  "exercises": [
-    {
-      "id": "6f0c…", "name": "Preacher curl + Hammer curl", "aliases": ["프리처 + 해머"], "tags": ["arms"],
-      "parts": [
-        { "name": "Preacher curl", "type": "weight_reps", "defaultUnit": "kg" },
-        { "name": "Hammer curl", "type": "weight_reps", "defaultUnit": "kg" }
-      ],
-      "sharedWeight": true, "fixedNote": "", "hidden": false
-    }
-  ],
-  "routines": [
-    { "id": "a91d…", "name": "Bench day", "entries": [{ "exerciseId": "6f0c…", "targetSets": 3, "targetReps": "10–12", "note": "" }] }
-  ],
-  "workouts": [
-    {
-      "date": "2030-05-14", "changedAt": "2030-05-14T10:31:40.250Z", "finished": true, "note": "",
-      "entries": [
-        {
-          "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "",
-          "sets": [
-            { "performed": true, "warmUp": false, "label": "", "note": "",
-              "values": [{ "weight": 9, "unit": "kg", "reps": 12 }, { "weight": 9, "unit": "kg", "reps": 11 }] }
-          ]
-        }
-      ]
-    }
-  ]
-}
+"routines": [
+  { "id": "a91d…", "name": "Bench day", "entries": [{ "exerciseId": "6f0c…", "targetSets": 3, "targetReps": "10–12", "note": "" }] }
+]
 ```
 
-- Types: `weight_reps`, `reps`, `time`, `cardio`, `done`. Units: `kg`, `lb`. Value names: `weight`, `unit`, `reps`, `seconds`, `speed`, `incline`. Speed is in km/h, and incline in percent. Cardio has `seconds`, too, although the screen shows minutes.
-- Numbers have a decimal point and as many decimals as the user typed: `62.5` and `9`, in every language of the phone.
-- Whatever has no value is left out: an empty value of a Set, the `defaultUnit` of a Part without a weight, and `routineId` and `targetSets` without a Routine. Texts, lists and marks are always there, also when they are empty. So `values` has one object for each Part, and `{}` for one that is just done. A Part has an empty `name` when it is the only one.
-- `changedAt` is the time of the last change to the Workout, in UTC. It decides when a Workout in progress is a Forgotten Workout, so an import keeps it.
-- IDs of entries and Sets are internal and not in the file. Import creates new ones.
-- List order is the order on screen. The Exercises and the Tags are in alphabetical order, and the Workouts by date, with the oldest first.
-- The text is indented, so that a person can read it, too.
-- Version 1 has all these fields from the start. Until Routines are built, `routines` is an empty list.
+```json
+{ "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "", "sets": [] }
+```
+
+- Whatever has no value is left out. Texts, lists and marks are always there, also when they are empty.
+- IDs of entries and Sets are not in the file. Import creates new ones.
+- List order is the order on screen.
+- These fields belong to version 1 from the start, so filling them does not raise `version`.
 - Decoding refuses: another `format`, a higher `version`, invalid JSON, unknown types or units, references to missing Exercises, duplicate names or dates, a wrong number of values, and negative numbers. A `routineId` with no matching Routine becomes null. Unknown fields are ignored.
 - Changing the format raises `version`. Decoding old versions stays supported and tested with a saved sample file for each version.
 
@@ -144,7 +113,6 @@ File names, in the phone's local time:
 
 | File | Name |
 |---|---|
-| Backup | `gym-log-20300514-193200.json` |
 | Automatic Backup | `gym-log-auto-20300514-193200.json` |
 | Table Export | `gym-log-sets-20300514-193200.csv` |
 
@@ -152,7 +120,7 @@ File names, in the phone's local time:
 
 It starts after each Finish. When `WorkoutStore.finishForgotten` has finished a Workout, that counts as one, too. When it has only deleted some, nothing was finished, and so no Backup starts.
 
-1. Encode, write a new file, then read it back and decode it.
+1. Write a new file, then read it back and decode it. `BackupMaker` makes the text. `ExportFiles.save` writes a text to a file, reads it again, and removes it when it is not complete. It also tells the user how each save went, and at the next start of the app that one was interrupted. That is too much here.
 2. Only after that succeeds, delete the oldest files that match `gym-log-auto-<8 digits>-<6 digits>.json` exactly, keeping 10.
 3. On failure, store the result. Try again the next time the app is opened.
 
@@ -168,12 +136,12 @@ UTF-8 with a byte order mark (Excel needs it for Korean), comma separated, quote
 date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,incline_percent,set_note,entry_note,workout_note,tags
 ```
 
+- `ExportFiles` saves and shares any text, and `ExportRow` is the row in Settings for it. `ExportFiles.isSaved` does not say which file it was, but the message "Backup saved" has to know.
 - `set` counts all Performed Sets of the entry from 1, warm-ups included. `part` is empty for an Exercise with one Part. `warm_up` is `true` or `false`. `tags` are joined with `;`.
 - Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it as a formula.
 
 ## Security and privacy
 
-- Sharing uses a `FileProvider` limited to one cache folder.
 - Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB.
 - The release key is created by the owner and stays outside the repository, with a copy in the owner's password manager. An app signed with a different key cannot update the installed one. It would have to be uninstalled first, which deletes the data.
 
