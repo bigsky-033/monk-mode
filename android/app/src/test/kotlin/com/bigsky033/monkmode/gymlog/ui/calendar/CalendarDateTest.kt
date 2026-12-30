@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -60,6 +61,55 @@ class CalendarDateTest {
         waitFor("Tuesday, December 29")
         viewModel.startEmpty()
         waitFor("Tue, Dec 29")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `a Workout in progress on another date says in English how far away that is`() =
+        assertDistances("Yesterday", "7 days ago", "Today")
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `a Workout in progress on another date says in Korean how far away that is`() =
+        assertDistances("어제", "7일 전", "오늘")
+
+    private fun assertDistances(yesterday: String, lastWeek: String, noneToday: String) {
+        show()
+        val today = LocalDate.of(2027, 1, 4)
+        listOf(today.minusDays(1) to yesterday, today.minusDays(7) to lastWeek).forEach {
+            val (date, distance) = it
+            goTo(date)
+            // The calendar above says enough about a date without a Workout, or with a finished one
+            app.onNodeWithText(distance).assertDoesNotExist()
+            viewModel.startEmpty()
+            waitFor(distance)
+        }
+
+        goTo(today)
+        viewModel.startEmpty()
+        waitFor(app.activity.getString(R.string.finish))
+        listOf(yesterday, lastWeek, noneToday).forEach {
+            app.onNodeWithText(it).assertDoesNotExist()
+        }
+    }
+
+    private fun goTo(date: LocalDate) {
+        app.runOnIdle { viewModel.goTo(date) }
+        app.waitUntilExactlyOneExists(app.activity.isDay(date) and isSelected(), WAIT_LIMIT)
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `the distance is there when the user comes back to a Workout after midnight`() {
+        assertShows("Monday, January 4")
+        viewModel.startEmpty()
+        waitFor("Finish")
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        clock.time = clock.time.plusMinutes(2)
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        waitFor("Yesterday")
+        waitFor("Monday, January 4")
     }
 
     @Test

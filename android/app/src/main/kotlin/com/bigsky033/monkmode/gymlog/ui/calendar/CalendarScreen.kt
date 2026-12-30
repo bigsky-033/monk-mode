@@ -1,5 +1,8 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -36,6 +39,7 @@ import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
@@ -104,6 +108,12 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
             ScreenTitle(
                 text = dateText(state.date),
                 shortText = dateText(state.date, R.string.date_pattern_short),
+                // Today can be outside of the week above, and nobody should log on another date by mistake
+                detail = if (isLogging && state.date != state.calendar.today) {
+                    distanceText(state.date, state.calendar.today)
+                } else {
+                    null
+                },
                 isLive = true
             ) {
                 if (isLogging) {
@@ -197,6 +207,19 @@ private fun FinishButton(onFinish: () -> Boolean) {
     ) {
         Text(stringResource(R.string.finish))
     }
+}
+
+/** Such as "Yesterday" or "7 days ago", from Android, but in the language of the app. */
+@Composable
+private fun distanceText(date: LocalDate, today: LocalDate): String {
+    val format = RelativeDateTimeFormatter.getInstance(
+        ULocale.forLanguageTag(stringResource(R.string.language_tag)),
+        null,
+        RelativeDateTimeFormatter.Style.LONG,
+        DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE
+    )
+    val days = ChronoUnit.DAYS.between(today, date)
+    return format.format(days.toDouble(), RelativeDateTimeFormatter.RelativeDateTimeUnit.DAY)
 }
 
 /** In the language of the app, which can differ from the one of the phone. */

@@ -279,7 +279,13 @@ class ScreenContrastTest {
         val create = hasText(text(R.string.exercises_create, "Plank"))
         val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
         show(darkTheme) { MonkModeApp() }
+        // On another date, which says how far away it is
+        val date = LocalDate.now().minusMonths(1).withDayOfMonth(15)
+        click(hasContentDescription(text(R.string.calendar_previous_month)))
+        click(app.activity.isDay(date))
+        waitFor(app.activity.isDay(date) and isSelected())
         tap(hasText(text(R.string.calendar_start_empty)))
+        waitFor(hasText(" days ago", substring = true))
         waitFor(addExercise)
         assertEasyToRead()
 

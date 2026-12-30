@@ -280,20 +280,21 @@ class CalendarCardTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+en", fontScale = 2f)
     fun `everything fits next to a Workout in progress, in large English`() =
-        assertEverythingFits("Previous week", "Next week", "Today", "Finish", "Menu")
+        assertEverythingFits("Previous week", "Next week", "Today", "Finish", "Menu", " days ago")
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+ko", fontScale = 2f)
     fun `everything fits next to a Workout in progress, in large Korean`() =
-        assertEverythingFits("이전 주", "다음 주", "오늘", "완료", "메뉴")
+        assertEverythingFits("이전 주", "다음 주", "오늘", "완료", "메뉴", "일 전")
 
     private fun assertEverythingFits(
         previous: String,
         next: String,
         today: String,
         finish: String,
-        menu: String
+        menu: String,
+        distance: String
     ) {
         // The longest name of a month and of a day
         val date = LocalDate.of(2026, 9, 30)
@@ -304,10 +305,12 @@ class CalendarCardTest {
         waitFor(hasText(finish))
         val month = hasClickAction() and hasText("2026", substring = true)
         val title = isHeading() and hasText("Leg Press").not()
+        val below = hasText(distance, substring = true)
         val rows = listOf(
             listOf(month, hasText(today)) + listOf(previous, next).map(::hasContentDescription),
             date.week.map(::isDay),
-            listOf(title, hasText(finish), hasContentDescription(menu))
+            listOf(title, hasText(finish), hasContentDescription(menu)),
+            listOf(below, hasText(finish))
         )
 
         rows.forEach { row ->
@@ -317,10 +320,11 @@ class CalendarCardTest {
             assertEquals(places.sortedBy { it.left }, places)
             places.zipWithNext { one, next -> assertTrue(one.right <= next.left, "$places") }
             assertTrue(places.all { it.left >= 0 && it.right <= 360 && it.width >= 48 }, "$places")
-            assertTrue(places.all { it.height >= 48 || row[0] == title }, "$places")
+            assertTrue(places.all { it.height >= 48 || row[0] in listOf(title, below) }, "$places")
         }
         assertNotCut(hasText("2026", substring = true))
         assertNotCut(title)
+        assertNotCut(below)
         date.week.forEach { assertNotCut(hasAnyAncestor(isDay(it))) }
     }
 

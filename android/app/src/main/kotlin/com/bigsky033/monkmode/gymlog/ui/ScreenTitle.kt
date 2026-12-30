@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,7 +30,7 @@ import com.bigsky033.monkmode.R
  * The line at the top of a screen that says where you are. A screen above a tab also has a button for [onBack], and can
  * have another [button] at the end.
  *
- * It says [shortText] instead when the [text] does not fit on one line.
+ * It says [shortText] instead when the [text] does not fit on one line. A [detail] is small, below the text.
  *
  * With [isLive], a screen reader says the [text] again when it changes.
  */
@@ -38,6 +39,7 @@ fun ScreenTitle(
     text: String,
     onBack: (() -> Unit)? = null,
     shortText: String = text,
+    detail: String? = null,
     isLive: Boolean = false,
     button: @Composable () -> Unit = {}
 ) {
@@ -57,14 +59,24 @@ fun ScreenTitle(
         }
         BoxWithConstraints(Modifier.weight(1f).padding(end = 12.dp)) {
             val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            Text(
-                text = if (fitsOnOneLine(text, style)) text else shortText,
-                modifier = Modifier.semantics {
-                    heading()
-                    if (isLive) liveRegion = LiveRegionMode.Polite
-                },
-                style = style
-            )
+            val title = if (fitsOnOneLine(text, style)) text else shortText
+            Column {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics {
+                        heading()
+                        if (isLive) liveRegion = LiveRegionMode.Polite
+                    },
+                    style = style
+                )
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
         }
         button()
     }
