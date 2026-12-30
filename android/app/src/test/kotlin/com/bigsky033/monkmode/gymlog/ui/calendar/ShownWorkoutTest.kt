@@ -107,7 +107,7 @@ class ShownWorkoutTest {
 
     @Test
     fun `a change that could not be saved is saved with the next one`() = onScreen { shown ->
-        refuseToSave()
+        refuse("INSERT")
         shown.change { it.addSet(it.entries.single().id) }
         assertTrue(writes.failure.first { it != null } is SQLiteException)
         assertEquals(1, saved()?.reps?.size)
@@ -121,7 +121,7 @@ class ShownWorkoutTest {
 
     @Test
     fun `after failed writes, the same input again is saved`() = onScreen { shown ->
-        refuseToSave()
+        refuse("INSERT")
         repeat(3) { shown.typeReps(8) }
         writes.run { }
         assertEquals(listOf(null), saved()?.reps)
@@ -131,6 +131,54 @@ class ShownWorkoutTest {
         writes.run { }
 
         assertEquals(listOf(8), saved()?.reps)
+    }
+
+    @Test
+    fun `a deleted Workout is gone at once, and comes back whole`() = onScreen { shown ->
+        shown.typeReps(8)
+        val before = shown.workout.value
+
+        shown.replace(null)
+        assertEquals(null, shown.workout.value)
+        // Nothing is left to change
+        assertEquals(null, shown.typeReps(9))
+        writes.run { }
+        assertEquals(null, saved())
+
+        shown.replace(before)
+        assertEquals(before, shown.workout.value)
+        writes.run { }
+        assertEquals(before, saved())
+    }
+
+    @Test
+    fun `a Workout that could not be deleted is deleted with the next save`() = onScreen { shown ->
+        val before = shown.workout.value
+        refuse("DELETE")
+        shown.replace(null)
+        writes.run { }
+        assertEquals(before, saved())
+
+        execute("DROP TRIGGER refuse")
+        assertTrue(shown.save())
+        assertEquals(null, shown.workout.value)
+        assertEquals(null, saved())
+    }
+
+    @Test
+    fun `a Workout that could not come back is saved with the next save`() = onScreen { shown ->
+        val before = shown.workout.value
+        shown.replace(null)
+        writes.run { }
+        refuse("INSERT")
+        shown.replace(before)
+        writes.run { }
+        assertEquals(null, saved())
+        assertEquals(before, shown.workout.value)
+
+        execute("DROP TRIGGER refuse")
+        assertTrue(shown.save())
+        assertEquals(before, saved())
     }
 
     @Test
@@ -159,8 +207,8 @@ class ShownWorkoutTest {
         workout.changeValue(workout.entries.single().sets.last().id, ValueType.Reps, reps)
     }
 
-    private suspend fun refuseToSave() = execute(
-        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+    private suspend fun refuse(write: String) = execute(
+        "CREATE TRIGGER refuse BEFORE $write ON workout " +
             "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
     )
 

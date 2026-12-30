@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The Workout of [date] while it is on screen. A change shows at once, and is saved right behind. So the next change
- * always starts from what the user sees, however long the database takes.
+ * The Workout of [date] while it is on screen, or that there is none. A change shows at once, and is saved right
+ * behind. So the next change always starts from what the user sees, however long the database takes.
  *
  * Each save writes the Workout as it is on screen. So a change that could not be saved is saved with the next one, also
  * when that one changes nothing.
@@ -36,15 +36,18 @@ class ShownWorkout(
     /** Returns the Workout as it is on screen now. Null when there is none, and so nothing to change. */
     fun change(change: (Workout) -> Workout): Workout? {
         val before = workout.value ?: return null
-        val after = change(before)
-        if (after != before) {
+        return change(before).also(::replace)
+    }
+
+    /** Shows and saves [after] instead of what is on screen. Null deletes the Workout, and an earlier one brings it back. */
+    fun replace(after: Workout?) {
+        if (after != workout.value) {
             mutableWorkout.value = after
             lastChange++
             tellIfUnsaved()
         }
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         scope.launch(start = CoroutineStart.UNDISPATCHED) { save() }
-        return after
     }
 
     /** Saves what is on screen, unless that has happened already. Returns whether everything is saved now. */
