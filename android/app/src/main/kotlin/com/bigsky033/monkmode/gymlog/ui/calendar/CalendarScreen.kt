@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.LocalActivity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,7 +81,7 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
             }
 
             is CalendarState.Logging -> {
-                ScreenTitle(dateText(state.date)) {
+                ScreenTitle(dateText(state.date, R.string.date_pattern_short)) {
                     FinishButton(viewModel::finish)
                     WorkoutMenu(onDelete = { askedDate = state.date })
                 }
@@ -120,7 +121,7 @@ private fun FinishButton(onFinish: () -> Boolean) {
 
 /** In the language of the app, which can differ from the one of the phone. */
 @Composable
-private fun dateText(date: LocalDate): String {
+private fun dateText(date: LocalDate, @StringRes pattern: Int = R.string.date_pattern): String {
     val locale = Locale.forLanguageTag(stringResource(R.string.language_tag))
-    return date.format(DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), locale))
+    return date.format(DateTimeFormatter.ofPattern(stringResource(pattern), locale))
 }

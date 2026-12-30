@@ -5,6 +5,8 @@
     <!-- The language of these texts, for the names of days and months -->
     <string name="language_tag">en</string>
     <string name="date_pattern">EEEE, MMMM d</string>
+    <!-- Next to buttons, where the date has less room -->
+    <string name="date_pattern_short">EEE, MMM d</string>
 
     <string name="back">Back</string>
     <string name="ok">OK</string>

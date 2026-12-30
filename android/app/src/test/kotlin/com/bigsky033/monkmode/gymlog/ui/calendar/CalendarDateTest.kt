@@ -51,6 +51,14 @@ class CalendarDateTest {
 
     @Test
     @Config(qualifiers = "en")
+    fun `the date is short next to the buttons of a Workout in progress`() {
+        assertShows("Monday, January 4")
+        viewModel.startEmpty()
+        waitFor("Mon, Jan 4")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
     fun `shows the new day when the app comes to the front again`() {
         assertShows("Monday, January 4")
         app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
