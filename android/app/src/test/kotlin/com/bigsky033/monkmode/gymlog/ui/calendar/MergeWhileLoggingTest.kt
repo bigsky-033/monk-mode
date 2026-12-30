@@ -138,6 +138,28 @@ class MergeWhileLoggingTest {
         }
 
     @Test
+    fun `a swapped Exercise is only merged when Undo is over, and then its ticked Sets stay`() =
+        logging { set ->
+            viewModel.changeValue(set, reps, "5")
+            viewModel.tick(set, duplicate)
+            val before = saved()
+            val swapped = before.entries.first()
+            viewModel.swap(swapped.id, squat)
+
+            assertEquals(MergeResult.WorkoutNotSaved, merge())
+            viewModel.undo(assertNotNull(viewModel.message.value))
+            assertEquals(before, saved())
+
+            viewModel.swap(swapped.id, squat)
+            viewModel.closeMessage(assertNotNull(viewModel.message.value))
+            assertEquals(MergeResult.Merged, merge())
+            val entries = saved().entries
+            val exercises = listOf(squat, squat, deadlift)
+            assertEquals(exercises.map { it.id }, entries.map { it.exerciseId })
+            assertEquals(swapped.sets, entries.first().sets)
+        }
+
+    @Test
     fun `an Exercise in a Workout that could not be saved is only merged after it is saved`() =
         logging { set ->
             execute(
