@@ -163,6 +163,67 @@ class RefuseBackupTest {
         assertRefused(BackupProblem.WrongDate, "2030-05-14T19:32:00+09:00" to "2030-05-14T19:32")
     }
 
+    @Test
+    fun `values that do not fit to the Exercise`() {
+        // One too few, and one too many
+        assertRefused(BackupProblem.WrongValues, "\\{\n *\"reps\": 25\n *}".toRegex() to "")
+        assertRefused(BackupProblem.WrongValues, "\"reps\": 25\n *}".toRegex() to "$0, {}")
+        // Nobody would see it
+        assertRefused(BackupProblem.WrongValues, "\"reps\": 25" to "\"reps\": 25, \"speed\": 6.5")
+        assertRefused(BackupProblem.WrongValues, "\"reps\": 25" to "\"reps\": 25, \"unit\": \"kg\"")
+        // A ticked Set has its reps
+        assertRefused(BackupProblem.WrongValues, "\"reps\": 25" to "")
+        // 100 of what?
+        assertRefused(BackupProblem.WrongValues, "\"unit\": \"lb\"" to "\"weight\": 100")
+    }
+
+    @Test
+    fun `copies of a Shared Weight that differ`() {
+        val second = "\"weight\": 9,\n *\"unit\": \"kg\",\n *\"reps\": 11".toRegex()
+        assertRefused(
+            BackupProblem.DifferentWeights,
+            second to "\"weight\": 10, \"unit\": \"kg\", \"reps\": 11"
+        )
+        assertRefused(
+            BackupProblem.DifferentWeights,
+            second to "\"weight\": 9, \"unit\": \"lb\", \"reps\": 11"
+        )
+        assertRefused(BackupProblem.DifferentWeights, second to "\"reps\": 11")
+    }
+
+    @Test
+    fun `a negative number`() {
+        val numbers = listOf(
+            "\"weight\": 62.5",
+            "\"reps\": 25",
+            "\"seconds\": 60",
+            "\"speed\": 6.5",
+            "\"incline\": 1"
+        )
+        numbers.forEach {
+            assertRefused(BackupProblem.NegativeNumber, it to it.replace(": ", ": -"))
+        }
+    }
+
+    @Test
+    fun `a number that the app cannot have`() {
+        val tooExact = listOf("62.505", "0.001", "1e-999999999")
+        val tooLarge = listOf("10000.01", "1000000", "1e999999999", "9".repeat(1_000_000))
+        val none = listOf("\"heavy\"", "true", "NaN", "\"\"")
+        (tooExact + tooLarge + none).forEach {
+            assertRefused(BackupProblem.WrongNumber, "\"weight\": 62.5" to "\"weight\": $it")
+            assertRefused(BackupProblem.WrongNumber, "\"speed\": 6.5" to "\"speed\": $it")
+        }
+        assertRefused(BackupProblem.WrongNumber, "\"incline\": 1" to "\"incline\": 10000")
+        assertRefused(
+            BackupProblem.WrongNumber,
+            "\"unit\": \"lb\"" to "\"unit\": \"lb\", \"weight\": 22046.01"
+        )
+        assertRefused(BackupProblem.WrongNumber, "\"reps\": 25" to "\"reps\": 10000")
+        assertRefused(BackupProblem.WrongNumber, "\"seconds\": 60" to "\"seconds\": 10000")
+        assertRefused(BackupProblem.WrongNumber, "\"seconds\": 240" to "\"seconds\": 599995")
+    }
+
     private fun assertRefused(problem: BackupProblem, change: Pair<Any, String>) {
         val (old, new) = change
         val text = when (old) {

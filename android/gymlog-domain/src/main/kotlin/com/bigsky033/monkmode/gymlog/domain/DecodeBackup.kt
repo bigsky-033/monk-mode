@@ -45,7 +45,18 @@ enum class BackupProblem {
     DuplicateDate,
 
     /** A date or a time that does not exist. */
-    WrongDate
+    WrongDate,
+
+    /** The Values of a Set do not fit to its Exercise. */
+    WrongValues,
+
+    /** The Parts of a Superset have different copies of their Shared Weight. */
+    DifferentWeights,
+
+    NegativeNumber,
+
+    /** It is larger than any number in the app, or has more decimals. */
+    WrongNumber
 }
 
 sealed interface DecodedBackup {
@@ -81,8 +92,6 @@ fun decodeBackup(open: () -> InputStream): DecodedBackup = try {
     DecodedBackup.Complete(file.toBackup(), time { OffsetDateTime.parse(file.exportedAt) })
 } catch (refusal: Refusal) {
     DecodedBackup.Refused(refusal.problem)
-} catch (_: ArithmeticException) {
-    DecodedBackup.Refused(BackupProblem.Damaged)
 } catch (_: IllegalArgumentException) {
     // The text is not complete, a field is missing, or an Exercise cannot exist like this
     DecodedBackup.Refused(BackupProblem.Damaged)
@@ -208,17 +217,66 @@ private fun EntryInFile.toEntry(exercise: Exercise): WorkoutEntry {
 }
 
 private fun SetInFile.toSet(exercise: Exercise): WorkoutSet {
+    if (values.size != exercise.parts.size) refuse(BackupProblem.WrongValues)
     val values = values.zip(exercise.parts) { values, part -> values.toValues(part) }
-    return WorkoutSet(newId(), values, performed, warmUp, label, note)
+    val set = WorkoutSet(newId(), values, performed, warmUp, label, note)
+    if (performed && !set.hasRequiredValues(exercise.parts)) refuse(BackupProblem.WrongValues)
+    if (exercise.sharedWeight) {
+        val weights = values.zip(exercise.parts).filter { (_, part) -> part.type.hasWeight }
+            .map { (it) -> it.weight to it.unit }
+        if (weights.distinct().size > 1) refuse(BackupProblem.DifferentWeights)
+    }
+    return set
 }
 
-private fun ValuesInFile.toValues(part: Part) = PartValues(
-    weight = weight?.hundredths(),
-    unit = unit?.let(::unitNamed) ?: part.defaultUnit,
-    reps = reps,
-    seconds = seconds,
-    speed = speed?.hundredths(),
-    incline = incline?.hundredths()
-)
+private fun ValuesInFile.toValues(part: Part): PartValues {
+    val values = PartValues(
+        weight = weight?.hundredths(),
+        unit = unit?.let(::unitNamed),
+        reps = reps,
+        seconds = seconds,
+        speed = speed?.hundredths(),
+        incline = incline?.hundredths()
+    )
+    val numbers = ValueType.entries.mapNotNull { values[it] }
+    if (numbers.any { it < 0 }) refuse(BackupProblem.NegativeNumber)
 
-private fun JsonPrimitive.hundredths() = content.toBigDecimal().movePointRight(2).intValueExact()
+    // Any other one would be in the database, but never on a screen
+    val unit = values.unit.takeIf { part.type.hasWeight }
+    val shown = part.type.values.fold(PartValues(unit = unit)) { shown, type ->
+        shown.change(type, values[type])
+    }
+    if (shown != values) refuse(BackupProblem.WrongValues)
+    if (part.type.values.any { (values[it] ?: 0) > it.largest(unit) }) {
+        refuse(BackupProblem.WrongNumber)
+    }
+    // Nobody knows which unit a weight was in. Without a weight, it only matters for the one that comes next.
+    if (unit == null && values.weight != null) refuse(BackupProblem.WrongValues)
+    return values.copy(unit = unit ?: part.defaultUnit)
+}
+
+/** Exactly as it is in the file, or not at all. */
+private fun JsonPrimitive.hundredths(): Int {
+    // Reading a number with a million digits would take forever
+    val number = content.takeIf { it.length <= 20 }?.toBigDecimalOrNull()
+        ?: refuse(BackupProblem.WrongNumber)
+    if (number.signum() < 0) refuse(BackupProblem.NegativeNumber)
+    // First, because one such as 1e999999999 would become very long
+    if (number > 100_000.toBigDecimal()) refuse(BackupProblem.WrongNumber)
+    return try {
+        number.movePointRight(2).intValueExact()
+    } catch (_: ArithmeticException) {
+        refuse(BackupProblem.WrongNumber)
+    }
+}
+
+/**
+ * The largest number that the app can have. The user can type up to four digits. Only a weight can become larger, when
+ * its unit is switched, but switching back leads to no more than this.
+ */
+private fun ValueType.largest(unit: WeightUnit?): Int = when (this) {
+    ValueType.Weight -> if (unit == WeightUnit.Lb) 22_046_00 else 10_000_00
+    ValueType.Reps, ValueType.Seconds -> 9_999
+    ValueType.Minutes -> 9_999 * 60 + 54
+    ValueType.Speed, ValueType.Incline -> 9_999_99
+}

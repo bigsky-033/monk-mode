@@ -5,6 +5,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Lb
 import java.io.IOException
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -54,8 +55,80 @@ class DecodeBackupTest {
     }
 
     @Test
+    fun `the largest numbers that the app can have are fine`() {
+        val typed = listOf(ValueType.Weight, ValueType.Speed, ValueType.Incline)
+            .map { it.parseLargest("9999.99") }
+        val minutes = ValueType.Minutes.parseLargest("9999.9")
+        val whole = ValueType.Reps.parseLargest("9999")
+        assertEquals(whole, ValueType.Seconds.parseLargest("9999"))
+
+        val lifting = exercise("Back squat", ExerciseType.WeightAndReps)
+        val elliptical = exercise("Elliptical", ExerciseType.Cardio)
+        val wallSit = exercise("Wall sit", ExerciseType.Time)
+        val heaviest = entry(lifting, PartValues(typed[0], Kg, whole, originalWeight = null))
+        val weight = lifting.columns.first()
+        val once = Workout(LocalDate.of(2030, 5, 14), listOf(heaviest))
+            .switchUnit(heaviest.id, weight)
+        // A Backup has no Original Weight, so the next switch really converts
+        val twice = decodeAgain(once, lifting).let { it.switchUnit(it.entries.first().id, weight) }
+
+        listOf(
+            once.copy(
+                entries = listOf(
+                    heaviest,
+                    entry(elliptical, PartValues(null, null, null, minutes, typed[1], typed[2])),
+                    entry(wallSit, PartValues(seconds = whole))
+                )
+            ),
+            once,
+            twice,
+            decodeAgain(twice, lifting).let { it.switchUnit(it.entries.first().id, weight) }
+        ).forEach { decodeAgain(it, lifting, elliptical, wallSit) }
+    }
+
+    /** Fails when the app accepts a larger number one day. Then a Backup must accept it, too. */
+    private fun ValueType.parseLargest(text: String): Int {
+        val oneMore = (text.toBigDecimal() + text.toBigDecimal().ulp()).toPlainString()
+        assertEquals(listOf(true, false), listOf(text, oneMore).map { accepts(it) })
+        return parse(text)!!
+    }
+
+    private fun decodeAgain(workout: Workout, vararg exercises: Exercise): Workout {
+        val saved = SavedWorkout(workout, decode(sample).backup.workouts.first().changedAt)
+        val text = encodeBackup(Backup(exercises.toList(), listOf(saved)), decode(sample).madeAt)
+        return decode(text).backup.workouts.single().workout
+    }
+
+    private fun exercise(name: String, type: ExerciseType) = newExercise(name, type, Kg)
+
+    private fun entry(exercise: Exercise, values: PartValues) =
+        WorkoutEntry("entry of $exercise", exercise.id, listOf(WorkoutSet("set", listOf(values))))
+
+    @Test
     fun `a file that cannot be read is not called damaged`() {
         assertFailsWith<IOException> { decodeBackup { throw IOException("Gone") } }
+    }
+
+    /** Whatever happened to the file, it is read as a whole or refused. It never ends the app. */
+    @Test
+    fun `a file with random damage is read or refused`() {
+        val random = Random(18)
+        val bytes = sample.encodeToByteArray()
+        repeat(3_000) {
+            val damaged = bytes.copyOf()
+            repeat(random.nextInt(1, 4)) {
+                val place = random.nextInt(bytes.size)
+                damaged[place] =
+                    if (random.nextBoolean()) random.nextInt().toByte() else bytes.random(random)
+            }
+
+            val decoded = decodeBackup { damaged.inputStream() }
+
+            if (decoded is DecodedBackup.Complete) {
+                val text = encodeBackup(decoded.backup, decoded.madeAt)
+                assertEquals(text, decode(text).let { encodeBackup(it.backup, it.madeAt) })
+            }
+        }
     }
 
     private fun decode(text: String) =

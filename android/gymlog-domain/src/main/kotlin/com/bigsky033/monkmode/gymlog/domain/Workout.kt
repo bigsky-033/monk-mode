@@ -105,7 +105,7 @@ fun Workout.tick(setId: String, exercise: Exercise): Workout = changeSet(setId) 
     if (it.hasRequiredValues(exercise.parts)) it.copy(performed = true) else it
 }
 
-private fun WorkoutSet.hasRequiredValues(parts: List<Part>) =
+internal fun WorkoutSet.hasRequiredValues(parts: List<Part>) =
     parts.zip(values).all { (part, values) ->
         part.type.values.all { !it.isRequired || values[it] != null }
     }
