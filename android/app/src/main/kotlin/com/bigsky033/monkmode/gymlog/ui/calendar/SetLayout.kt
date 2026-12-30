@@ -32,31 +32,44 @@ internal val NumberWidth = 48.dp
 internal val CardPadding = 8.dp
 
 /**
- * Places the [number] of a Set, a field for each column of the [exercise], and the [tick]. The names above the fields
- * use it too, so that each one is above its own field.
+ * Places the [number] of a Set, a field for each column of the [exercise], the button of its [menu], and its [tick]. The
+ * names above the fields use it too, so that each one is above its own field.
+ *
+ * Everything that is no field has only the width that a tap needs. On a small phone, three fields are just wide enough
+ * then for the names above them, also with the largest text.
  */
 @Composable
 fun SetLayout(
     exercise: Exercise,
     modifier: Modifier = Modifier,
     number: @Composable () -> Unit,
+    menu: @Composable () -> Unit = {},
     tick: @Composable () -> Unit = {},
     field: @Composable (ValueColumn, Modifier) -> Unit
 ) {
     Row(
         modifier = modifier.padding(end = CardPadding),
-        horizontalArrangement = Gap,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.width(NumberWidth), Alignment.Center) { number() }
         if (exercise.fitsOneRow) {
-            val columns = exercise.columns
-            columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
-            if (columns.isEmpty()) Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Gap,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                exercise.columns.forEach { key(it) { field(it, Modifier.weight(1f)) } }
+            }
+            Box(Modifier.width(TickSize)) { menu() }
+            Box(Modifier.width(TickSize)) { tick() }
         } else {
-            Lines(exercise, Modifier.weight(1f), field)
+            Lines(exercise, Modifier.weight(1f).padding(end = 6.dp), field)
+            // One above the other. The Set has the height for it, and the names of the Parts need the width.
+            Column(Modifier.width(TickSize)) {
+                menu()
+                tick()
+            }
         }
-        Box(Modifier.width(TickSize)) { tick() }
     }
 }
 
