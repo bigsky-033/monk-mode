@@ -62,6 +62,7 @@ class BackupImportsTest {
         assertEquals(new.asInFile(), phone.content())
         assertEquals(Replacement.Import, imports.done.value)
         assertEquals(1, imports.replacements.value)
+        assertNull(imports.failure.value)
     }
 
     @Test
@@ -101,5 +102,6 @@ class BackupImportsTest {
 
         assertNull(imports.step.value)
         assertEquals(before, phone.content())
+        assertNull(imports.failure.value)
     }
 }

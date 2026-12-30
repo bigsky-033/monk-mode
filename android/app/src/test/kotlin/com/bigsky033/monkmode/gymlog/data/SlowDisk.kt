@@ -6,15 +6,18 @@ import java.io.FileDescriptor
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 
-/** Takes every file into its memory at once, and has a [problem] only when it should really store it. */
+/** Takes every file into its memory at once. What goes wrong only shows when it should really store it. */
 @Implements(Os::class)
 class SlowDisk {
     companion object {
-        var problem = 0
+        var onStore: (FileDescriptor) -> Unit = {}
+
+        fun failWith(problem: Int) {
+            onStore = { throw ErrnoException("fsync", problem) }
+        }
 
         @Implementation
         @JvmStatic
-        fun fsync(@Suppress("UNUSED_PARAMETER") file: FileDescriptor): Unit =
-            throw ErrnoException("fsync", problem)
+        fun fsync(file: FileDescriptor) = onStore(file)
     }
 }

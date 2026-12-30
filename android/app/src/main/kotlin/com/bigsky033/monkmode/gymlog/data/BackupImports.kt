@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import android.content.Context
 import android.net.Uri
 import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.domain.BackupProblem
 import com.bigsky033.monkmode.gymlog.domain.BackupSummary
 import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
 import com.bigsky033.monkmode.gymlog.domain.decodeBackup
@@ -43,6 +44,28 @@ sealed interface ImportStep {
     class Replacing(override val replacement: Replacement) : ImportStep
 }
 
+/** Why a [replacement] did not happen. Everything is as it was before. */
+class ImportFailure(val replacement: Replacement, val problem: ImportProblem)
+
+sealed interface ImportProblem {
+    data class Refused(val reason: BackupProblem) : ImportProblem
+
+    /** The phone has no file dialog. */
+    data object NoFileDialog : ImportProblem
+
+    /** The app does not get to the file. */
+    data object NotRead : ImportProblem
+
+    /** The phone has too little memory for it. */
+    data object TooLarge : ImportProblem
+
+    /** The data in the app could not be kept as Previous Data. */
+    data object NotKept : ImportProblem
+
+    /** The database did not take the new data. */
+    data object NotReplaced : ImportProblem
+}
+
 /**
  * Replaces the whole gym log with a Backup or with the Previous Data. It reads the file, asks, keeps the data that is there
  * as Previous Data, and only then replaces it. Leaving the screen does not stop this.
@@ -59,6 +82,11 @@ class BackupImports @Inject constructor(
 
     /** What is going on. Null most of the time. Only one import can go on at a time. */
     val step: StateFlow<ImportStep?> = mutableStep.asStateFlow()
+
+    private val mutableFailure = MutableStateFlow<ImportFailure?>(null)
+
+    /** Why the last one did not happen, until the user knows of it. */
+    val failure: StateFlow<ImportFailure?> = mutableFailure.asStateFlow()
 
     private val mutableDone = MutableStateFlow<Replacement?>(null)
 
@@ -103,11 +131,14 @@ class BackupImports @Inject constructor(
                     val stream = open() ?: throw IOException("There is no such file")
                     FileOfBackup(stream, isNeeded = { step.value === reading })
                 }
-                check(file is DecodedBackup.Complete)
-                question(replacement, file)
+                when (file) {
+                    is DecodedBackup.Refused -> throw Failed(ImportProblem.Refused(file.problem))
+                    is DecodedBackup.Complete -> question(replacement, file)
+                }
             }
             // The user may have cancelled it meanwhile
-            mutableStep.compareAndSet(reading, result.getOrNull())
+            if (!mutableStep.compareAndSet(reading, result.getOrNull())) return@launch
+            result.onFailure { report(replacement, it.problem(or = ImportProblem.NotRead)) }
         }
     }
 
@@ -141,7 +172,8 @@ class BackupImports @Inject constructor(
             var next = last()
             runCatching {
                 data.replaceAll(question.backup) { now, number ->
-                    previous.keep(now, question.backup, replacement, number)
+                    runCatching { previous.keep(now, question.backup, replacement, number) }
+                        .onFailure { throw Failed(it.problem(or = ImportProblem.NotKept)) }
                     next = number
                 }
             }.onSuccess {
@@ -149,6 +181,7 @@ class BackupImports @Inject constructor(
                 mutableDone.value = replacement
             }.onFailure {
                 runCatching { deleteUnfinished() }
+                report(replacement, it.problem(or = ImportProblem.NotReplaced))
             }
             mutableStep.value = null
         }
@@ -165,17 +198,43 @@ class BackupImports @Inject constructor(
         }
     }
 
+    /** The user must hear that a [replacement] did not happen. */
+    fun report(replacement: Replacement, problem: ImportProblem) {
+        mutableFailure.value = ImportFailure(replacement, problem)
+    }
+
+    /** The user knows that it has failed. A newer [failure] stays. */
+    fun clear(failure: ImportFailure) {
+        mutableFailure.compareAndSet(failure, null)
+    }
+
     /** The user knows that it has worked. */
     fun clearDone() {
         mutableDone.value = null
     }
 }
 
-/** Stops when nobody waits for it any more. */
+private class Failed(val problem: ImportProblem) : Exception()
+
+private fun Throwable.problem(or: ImportProblem) = when (this) {
+    is Failed -> problem
+    is OutOfMemoryError -> ImportProblem.TooLarge
+    else -> or
+}
+
+/** Stops when nobody waits for it any more, or when it is larger than what fits into the memory of the phone. */
 private class FileOfBackup(file: InputStream, private val isNeeded: () -> Boolean) :
     FilterInputStream(file) {
-    override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+    private var left = Runtime.getRuntime().maxMemory() / 4
+
+    override fun read(): Int = super.read().also { count(1) }
+
+    override fun read(bytes: ByteArray, offset: Int, length: Int): Int =
+        super.read(bytes, offset, length).also(::count)
+
+    private fun count(bytes: Int) {
         if (!isNeeded()) throw IOException("Cancelled")
-        return super.read(bytes, offset, length)
+        left -= bytes
+        if (left < 0) throw Failed(ImportProblem.TooLarge)
     }
 }

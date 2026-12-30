@@ -77,13 +77,13 @@ class SaveFileTest {
     @Test
     @Config(shadows = [SlowDisk::class])
     fun `a disk that finds out later that it is full is no success either`() = runTest {
-        SlowDisk.problem = OsConstants.ENOSPC
+        SlowDisk.failWith(OsConstants.ENOSPC)
         assertFalse(files.save(documents.create("a.json")) { text })
         assertEquals(ExportFailure.NotSaved, files.failure.value)
         assertFalse(documents.file("a.json").exists())
 
         // Not a disk at all
-        SlowDisk.problem = OsConstants.EINVAL
+        SlowDisk.failWith(OsConstants.EINVAL)
         assertTrue(files.save(documents.create("a.json")) { text })
         assertEquals(text, documents.file("a.json").readText())
     }
