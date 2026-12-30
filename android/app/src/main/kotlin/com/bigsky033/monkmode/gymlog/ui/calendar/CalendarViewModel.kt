@@ -221,8 +221,8 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Switches the Sets without a tick. No number may have the focus, because it would stay as it is on screen. */
-    fun switchUnit(entryId: String) {
-        change { it.switchUnit(entryId) }
+    fun switchUnit(entryId: String, column: ValueColumn) {
+        change { it.switchUnit(entryId, column) }
     }
 
     fun changeValue(setId: String, column: ValueColumn, text: String) {

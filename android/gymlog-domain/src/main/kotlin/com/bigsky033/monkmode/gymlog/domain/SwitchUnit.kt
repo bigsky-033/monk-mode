@@ -2,27 +2,30 @@ package com.bigsky033.monkmode.gymlog.domain
 
 import kotlin.math.roundToInt
 
-/** The unit above the weights: the one of the first Set without a tick, or else of the last one. Null without a weight. */
-val WorkoutEntry.columnUnit: WeightUnit?
-    get() = (sets.find { !it.performed } ?: sets.last()).values.single().unit
+/** The unit of the Part's weight, also when the [column] is the one of its reps. Null for a Part without a weight. */
+fun WorkoutSet.unitOf(column: ValueColumn): WeightUnit? = values[column.parts.first()].unit
+
+/** The one of the first Set without a tick, or else of the last one. It is shown above a [column] of weights. */
+fun WorkoutEntry.unitOf(column: ValueColumn): WeightUnit? =
+    (sets.find { !it.performed } ?: sets.last()).unitOf(column)
 
 /**
- * Switches the Sets without a tick from the [columnUnit] of their entry to the other unit. Their weights are converted
- * to a whole number, as a starting point for the user.
+ * Switches the weights in one [column] of an entry to the other unit, in the Sets without a tick. They are converted to
+ * a whole number, as a starting point for the user.
  *
  * Converting twice would turn 100 lb into 45 kg and then into 99 lb. So switching back restores the
  * [PartValues.originalWeight].
  */
-fun Workout.switchUnit(entryId: String): Workout =
-    copy(entries = entries.map { if (it.id == entryId) it.switchUnit() else it })
+fun Workout.switchUnit(entryId: String, column: ValueColumn): Workout =
+    copy(entries = entries.map { if (it.id == entryId) it.switchUnit(column) else it })
 
-private fun WorkoutEntry.switchUnit(): WorkoutEntry {
-    val from = columnUnit ?: return this
+private fun WorkoutEntry.switchUnit(column: ValueColumn): WorkoutEntry {
+    val from = unitOf(column) ?: return this
     return copy(
         sets = sets.map { set ->
             // Without its tick again, a Set can have the other unit already
-            val switches = !set.performed && set.values.single().unit == from
-            if (switches) set.copy(values = set.values.map { it.switchFrom(from) }) else set
+            val switches = !set.performed && set.unitOf(column) == from
+            if (switches) set.change(column) { it.switchFrom(from) } else set
         }
     )
 }

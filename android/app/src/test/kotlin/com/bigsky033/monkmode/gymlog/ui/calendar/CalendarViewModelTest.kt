@@ -223,7 +223,7 @@ class CalendarViewModelTest {
         val entry = entries().single().entry
         viewModel.changeValue(entry.sets.single().id, weight, "47.5")
 
-        viewModel.switchUnit(entry.id)
+        viewModel.switchUnit(entry.id, weight)
 
         assertEquals(
             PartValues(10_500, WeightUnit.Lb, originalWeight = 4_750),
@@ -237,13 +237,13 @@ class CalendarViewModelTest {
         viewModel.add(legPress)
         val entry = entries().single().entry
         viewModel.changeValue(entry.sets.single().id, weight, "47.5")
-        viewModel.switchUnit(entry.id)
+        viewModel.switchUnit(entry.id, weight)
         writes.run { }
 
         val restarted = newViewModel()
         restarted.comeToFront()
         restarted.state.first { it is CalendarState.Logging }
-        restarted.switchUnit(entry.id)
+        restarted.switchUnit(entry.id, weight)
 
         assertEquals(PartValues(4_750, WeightUnit.Kg), savedValues())
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
@@ -285,7 +285,7 @@ class CalendarViewModelTest {
         val nextSteps = listOf(
             { viewModel.changeValue(id, reps, "8") },
             { viewModel.open(entry.id) },
-            { viewModel.switchUnit(entry.id) },
+            { viewModel.switchUnit(entry.id, weight) },
             { viewModel.startAdding() },
             { viewModel.leave() },
             { viewModel.comeToFront() }

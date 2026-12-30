@@ -62,10 +62,10 @@ import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
-import com.bigsky033.monkmode.gymlog.domain.columnUnit
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
+import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
@@ -196,7 +196,7 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
                 ColumnNames(columns, state.entry) {
                     // First, because a number with the focus stays as it is
                     focus.clearFocus()
-                    viewModel.switchUnit(state.entry.id)
+                    viewModel.switchUnit(state.entry.id, it)
                 }
             }
             state.entry.sets.forEachIndexed { index, set ->
@@ -219,13 +219,17 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 }
 
 @Composable
-private fun ColumnNames(columns: List<ValueColumn>, entry: WorkoutEntry, onSwitchUnit: () -> Unit) {
+private fun ColumnNames(
+    columns: List<ValueColumn>,
+    entry: WorkoutEntry,
+    onSwitchUnit: (ValueColumn) -> Unit
+) {
     SetColumns {
         ColumnName(R.string.logging_set, Modifier.width(SetNumberWidth))
         columns.forEach {
             val modifier = Modifier.weight(1f)
             when (it.type) {
-                ValueType.Weight -> UnitButton(entry, onSwitchUnit, modifier)
+                ValueType.Weight -> UnitButton(entry, it, onSwitchUnit, modifier)
 
                 ValueType.Reps -> ColumnName(R.string.logging_reps, modifier)
 
@@ -260,9 +264,14 @@ private fun ColumnNames(columns: List<ValueColumn>, entry: WorkoutEntry, onSwitc
 
 /** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
 @Composable
-private fun UnitButton(entry: WorkoutEntry, onClick: () -> Unit, modifier: Modifier) {
+private fun UnitButton(
+    entry: WorkoutEntry,
+    column: ValueColumn,
+    onClick: (ValueColumn) -> Unit,
+    modifier: Modifier
+) {
     // For a moment, the Sets have none yet when the weight is new
-    val unit = entry.columnUnit ?: return Spacer(modifier)
+    val unit = entry.unitOf(column) ?: return Spacer(modifier)
     val enabled = entry.sets.any { !it.performed }
     val color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant }
     val label = stringResource(R.string.logging_weight_unit)
@@ -276,7 +285,7 @@ private fun UnitButton(entry: WorkoutEntry, onClick: () -> Unit, modifier: Modif
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled, onClickLabel = stringResource(switch), role = Role.Button) {
-                onClick()
+                onClick(column)
             }
             // A screen reader says it again when it changes
             .semantics { stateDescription = unitName },
@@ -399,7 +408,7 @@ private fun SetRow(
                     text = inputs.getValue(it),
                     number = number,
                     set = set,
-                    columnUnit = state.entry.columnUnit,
+                    columnUnit = state.entry.unitOf(it),
                     modifier = Modifier.weight(1f)
                         .focusRequester(focusRequesters.getValue(it)),
                     onDone = if (it == columns.last()) ::tick else null
@@ -426,7 +435,6 @@ private fun ValueInput(
     onDone: (() -> Unit)?
 ) {
     val type = column.type
-    val values = set.values.single()
     val label = when (type) {
         ValueType.Weight -> R.string.logging_weight_of_set
         ValueType.Reps -> R.string.logging_reps_of_set
@@ -435,8 +443,8 @@ private fun ValueInput(
         ValueType.Speed -> R.string.logging_speed_of_set
         ValueType.Incline -> R.string.logging_incline_of_set
     }
-    val otherUnit = values.unit.takeIf {
-        type == ValueType.Weight && it != columnUnit && (values.weight != null || !set.performed)
+    val otherUnit = set.unitOf(column).takeIf {
+        type == ValueType.Weight && it != columnUnit && (set[column] != null || !set.performed)
     }
     // Of what is on screen, so that it changes with every key
     val time = type.parse(text.text.text.toString())?.let(type::minutesAndSeconds)

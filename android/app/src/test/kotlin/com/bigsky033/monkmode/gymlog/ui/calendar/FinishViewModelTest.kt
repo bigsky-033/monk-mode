@@ -70,7 +70,7 @@ class FinishViewModelTest {
         val set = entry.sets.single().id
         val (weight, reps) = legPress.columns
         it.changeValue(set, weight, 10_000).changeValue(set, reps, 8)
-            .switchUnit(entry.id).tick(set, legPress).addSet(entry.id)
+            .switchUnit(entry.id, weight).tick(set, legPress).addSet(entry.id)
     }
     private val tickedSet = workout.entries.first().sets.first().id
 
@@ -194,7 +194,7 @@ class FinishViewModelTest {
         val undo = offered()
 
         viewModel.addSet(workout.entries.first().id)
-        viewModel.switchUnit(workout.entries.first().id)
+        viewModel.switchUnit(workout.entries.first().id, legPress.columns.first())
         viewModel.changeValue(tickedSet, legPress.columns.last(), "9")
         viewModel.untick(tickedSet)
 

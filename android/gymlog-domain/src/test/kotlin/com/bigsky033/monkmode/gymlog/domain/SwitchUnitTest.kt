@@ -102,13 +102,13 @@ class SwitchUnitTest {
             listOf(WorkoutEntry("a", "leg press", sets), WorkoutEntry("b", "leg curl", sets))
         )
 
-        val both = start.switchUnit("a").switchUnit("b")
-        val onlyB = both.switchUnit("a")
+        val both = start.switchUnit("a", weightColumn).switchUnit("b", weightColumn)
+        val onlyB = both.switchUnit("a", weightColumn)
 
         assertEquals(start.entries.first(), onlyB.entries.first())
         assertEquals(both.entries.last(), onlyB.entries.last())
-        assertEquals(start, onlyB.switchUnit("b"))
-        assertEquals(start, start.switchUnit("unknown"))
+        assertEquals(start, onlyB.switchUnit("b", weightColumn))
+        assertEquals(start, start.switchUnit("unknown", weightColumn))
     }
 
     @Test
@@ -180,6 +180,33 @@ class SwitchUnitTest {
         assertEquals(start, allKg.switched())
     }
 
+    @Test
+    fun `with two weights in a Set, each one switches on its own`() {
+        val parts = listOf(
+            Part(ExerciseType.WeightAndReps, Lb),
+            Part(ExerciseType.WeightAndReps, Kg)
+        )
+        val (firstWeight, _, secondWeight) = Exercise("a", "Pullover + Shrug", parts).columns
+        val values = listOf(PartValues(10_000, Lb, reps = 8), PartValues(2_000, Kg, reps = 10))
+        val start = workoutOf(WorkoutSet("", values))
+
+        val first = start.switchUnit("entry", firstWeight)
+        val both = first.switchUnit("entry", secondWeight)
+
+        val firstInKg = PartValues(4_500, Kg, reps = 8, originalWeight = 10_000)
+        val secondInLb = PartValues(4_400, Lb, reps = 10, originalWeight = 2_000)
+        assertEquals(listOf(firstInKg, values.last()), first.sets.single().values)
+        assertEquals(listOf(firstInKg, secondInLb), both.sets.single().values)
+        assertEquals(
+            listOf(Kg, Lb),
+            listOf(firstWeight, secondWeight).map { both.entries.single().unitOf(it) }
+        )
+        assertEquals(
+            listOf(values.first(), secondInLb),
+            both.switchUnit("entry", firstWeight).sets.single().values
+        )
+    }
+
     private fun toLb(vararg kg: Double) =
         workoutOf(*kg.map { set(it, Kg) }.toTypedArray()).switched().weights
 
@@ -199,12 +226,12 @@ class SwitchUnitTest {
         return Workout(LocalDate.of(2027, 1, 4), listOf(entry))
     }
 
-    private fun Workout.switched() = switchUnit("entry")
+    private fun Workout.switched() = switchUnit("entry", weightColumn)
 
     private fun Workout.typeWeight(setId: String, weight: Int?) =
         changeValue(setId, weightColumn, weight)
 
-    private val Workout.columnUnit get() = entries.single().columnUnit
+    private val Workout.columnUnit get() = entries.single().unitOf(weightColumn)
 
     private val Workout.sets get() = entries.single().sets
 
