@@ -19,12 +19,22 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Cardio
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Done
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Time
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Lb
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.ui.Message
 import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import kotlin.test.Test
@@ -110,8 +120,104 @@ class ReadingViewTest {
         "6 km/h · 1분" to "3세트: 시속 6킬로미터, 1분"
     )
 
+    private val curls = newSuperset(
+        "Preacher curl + Hammer curl",
+        listOf("Preacher", "Hammer").map { partOf(WeightAndReps, Kg, it) },
+        sharedWeight = true
+    )
+    private val squats = newSuperset(
+        "Leg extension + Back squat",
+        listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
+    )
+    private val supersets = listOf(
+        entry(
+            curls,
+            listOf(PartValues(2_000, Lb, reps = 12), PartValues(2_000, Lb, reps = 12)),
+            listOf(PartValues(null, Kg, reps = 10), PartValues(null, Kg, reps = 11)),
+            listOf(PartValues(900, Kg, reps = 11), PartValues(900, Kg, reps = 12))
+        ),
+        entry(squats, listOf(PartValues(6_500, Lb, reps = 20), PartValues(6_250, Kg, reps = 5))),
+        entry(
+            superset(Reps to "Box jump", Reps to "Burpee"),
+            listOf(PartValues(reps = 10), PartValues(reps = 8))
+        ),
+        entry(
+            superset(Done to "Stretching", Reps to "Air squat"),
+            listOf(PartValues(), PartValues(reps = 25))
+        ),
+        entry(
+            superset(Cardio to "Elliptical", Time to "Wall sit"),
+            listOf(PartValues(speed = 850, seconds = 720, incline = 400), PartValues(seconds = 60))
+        )
+    )
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `shows a Superset, in English`() = assertShows(
+        "Preacher curl + Hammer curl kg" to "Preacher curl + Hammer curl",
+        "20 lb × 12 / 12" to "Set 1: 20 pounds, Preacher, 12 reps, Hammer, 12 reps",
+        "10 / 11" to "Set 2: Preacher, 10 reps, Hammer, 11 reps",
+        "9 × 11 / 12" to "Set 3: 9 kilograms, Preacher, 11 reps, Hammer, 12 reps",
+        "Leg extension + Back squat" to "Leg extension + Back squat",
+        "65 lb × 20 / 62.5 kg × 5" to "Set 1: Leg extension, 65 pounds, 20 reps, " +
+            "Back squat, 62.5 kilograms, 5 reps",
+        "Box jump + Burpee" to "Box jump + Burpee",
+        "10 / 8" to "Set 1: Box jump, 10 reps, Burpee, 8 reps",
+        "Stretching + Air squat" to "Stretching + Air squat",
+        "25 reps" to "Set 1: Air squat, 25 reps",
+        "Elliptical + Wall sit" to "Elliptical + Wall sit",
+        "8.5 km/h · 12 min · 4% / 60 sec (1:00)" to "Set 1: Elliptical, " +
+            "8.5 kilometers per hour, 12 minutes, incline 4 percent, Wall sit, 1 minute",
+        entries = supersets
+    )
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `shows a Superset, in Korean`() = assertShows(
+        "Preacher curl + Hammer curl kg" to "Preacher curl + Hammer curl",
+        "20 lb × 12 / 12" to "1세트: 20 파운드, Preacher, 12회, Hammer, 12회",
+        "10 / 11" to "2세트: Preacher, 10회, Hammer, 11회",
+        "9 × 11 / 12" to "3세트: 9 킬로그램, Preacher, 11회, Hammer, 12회",
+        "Leg extension + Back squat" to "Leg extension + Back squat",
+        "65 lb × 20 / 62.5 kg × 5" to
+            "1세트: Leg extension, 65 파운드, 20회, Back squat, 62.5 킬로그램, 5회",
+        "Box jump + Burpee" to "Box jump + Burpee",
+        "10 / 8" to "1세트: Box jump, 10회, Burpee, 8회",
+        "Stretching + Air squat" to "Stretching + Air squat",
+        "25회" to "1세트: Air squat, 25회",
+        "Elliptical + Wall sit" to "Elliptical + Wall sit",
+        "8.5 km/h · 12분 · 4% / 60초 (1:00)" to
+            "1세트: Elliptical, 시속 8.5킬로미터, 12분, 경사 4퍼센트, Wall sit, 1분",
+        entries = supersets
+    )
+
+    @Test
+    fun `the unit is next to the name as soon as all Parts have the same last one`() {
+        show(
+            listOf(
+                entry(
+                    squats,
+                    listOf(PartValues(6_500, Lb, reps = 20), PartValues(6_250, Kg, reps = 5)),
+                    listOf(PartValues(3_000, Kg, reps = 18), PartValues(6_250, Kg, reps = 4))
+                )
+            )
+        )
+
+        listOf("${squats.name} kg", "65 lb × 20 / 62.5 × 5", "30 × 18 / 62.5 × 4").forEach {
+            app.onNodeWithText(it).assertExists()
+        }
+    }
+
+    private fun superset(vararg parts: Pair<ExerciseType, String>) = newSuperset(
+        parts.joinToString(" + ") { (_, name) -> name },
+        parts.map { (type, name) -> partOf(type, Kg, name) }
+    )
+
     /** Compares the texts, and what a screen reader says for each of them. */
-    private fun assertShows(vararg expected: Pair<String, String>) {
+    private fun assertShows(
+        vararg expected: Pair<String, String>,
+        entries: List<EntryState> = this.entries
+    ) {
         show(entries)
 
         val texts = app.onAllNodes(hasText and hasNoClickAction()).fetchSemanticsNodes().map {
@@ -196,10 +302,14 @@ class ReadingViewTest {
         app.waitForIdle()
     }
 
-    private fun entry(name: String, type: ExerciseType, vararg sets: PartValues): EntryState {
-        val exercise = newExercise(name, type, WeightUnit.Kg)
+    private fun entry(name: String, type: ExerciseType, vararg sets: PartValues) =
+        entry(newExercise(name, type, WeightUnit.Kg), *sets.map(::listOf).toTypedArray())
+
+    /** Each of the [sets] has the values of all Parts. */
+    private fun entry(exercise: Exercise, vararg sets: List<PartValues>): EntryState {
+        val name = exercise.name
         val finished = sets.mapIndexed { index, it ->
-            WorkoutSet("$name $index", listOf(it), performed = true)
+            WorkoutSet("$name $index", it, performed = true)
         }
         return EntryState(WorkoutEntry(name, exercise.id, finished), exercise, isOpen = false)
     }

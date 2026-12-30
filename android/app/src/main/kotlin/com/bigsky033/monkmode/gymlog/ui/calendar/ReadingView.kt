@@ -25,13 +25,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
-import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
+import com.bigsky033.monkmode.gymlog.domain.partNameOf
+import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
@@ -56,16 +59,14 @@ fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit, onDelete: () -> U
 
 @Composable
 private fun FinishedEntry(state: EntryState) {
-    val sets = state.entry.sets
-    // Next to the name, so that only a weight in another unit has to show its own
-    val unit = sets.flatMap { it.values }.lastOrNull { it.weight != null }?.unit
+    val unit = state.unitOfWeights
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         ExerciseName(state.exercise.name, unit)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            sets.forEachIndexed { index, set ->
+            state.entry.sets.forEachIndexed { index, set ->
                 // Korean letters are higher than numbers
                 FinishedSet(index + 1, set, state.exercise, unit, Modifier.alignByBaseline())
             }
@@ -73,6 +74,15 @@ private fun FinishedEntry(state: EntryState) {
     }
     HorizontalDivider()
 }
+
+/**
+ * Next to the name, so that only a weight in another unit has to show its own. Null when the Parts of a Superset have
+ * different ones, because nobody could tell which Part it is for.
+ */
+private val EntryState.unitOfWeights: WeightUnit?
+    get() = exercise.columns.filter { it.type == ValueType.Weight }
+        .mapNotNull { column -> entry.sets.lastOrNull { it[column] != null }?.unitOf(column) }
+        .distinct().singleOrNull()
 
 @Composable
 private fun ExerciseName(name: String, unit: WeightUnit?) {
@@ -106,46 +116,60 @@ private fun FinishedSet(
     unit: WeightUnit?,
     modifier: Modifier
 ) {
-    val parts = exercise.parts.zip(set.values)
-    val texts = parts.map { (part, values) -> values.text(part.type, unit) }
+    val columns = exercise.columns.filter { set[it] != null }
     // An Exercise that is just done has only its name
-    if (texts.all { it.isEmpty() }) return
-    val spoken = stringResource(
-        R.string.reading_set_spoken,
-        number,
-        parts.map { (part, values) -> values.spokenText(part.type) }.joinToString(", ")
-    )
+    if (columns.isEmpty()) return
+    val spokenNumbers = columns.groupBy { it.parts }.values.map { columnsOfPart ->
+        val numbers = columnsOfPart.map { set.spokenText(it) }.joinToString(", ")
+        ofPart(exercise.partNameOf(columnsOfPart.first()), numbers)
+    }
+    val spoken =
+        stringResource(R.string.reading_set_spoken, number, spokenNumbers.joinToString(", "))
     Text(
-        text = texts.joinToString(" / "),
+        text = set.text(columns, unit),
         modifier = modifier.semantics { contentDescription = spoken },
         style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
     )
 }
 
-/** Such as `47.5 × 5` or `9 km/h · 12 min · 4%`. An empty value is left out. */
+/** Such as `47.5 × 5`, `8.5 km/h · 12 min · 4%`, or `9 × 11 / 12` with a Shared Weight. */
 @Composable
-private fun PartValues.text(type: ExerciseType, unitOfEntry: WeightUnit?): String {
-    val hasWeight = type.hasWeight && weight != null
-    return type.values.mapNotNull { valueType ->
-        val number = this[valueType] ?: return@mapNotNull null
-        val text = valueType.textOf(number)
-        when (valueType) {
-            ValueType.Weight -> if (unit == unitOfEntry) text else "$text ${unit?.symbol}"
-            ValueType.Reps -> if (hasWeight) text else repsText(number)
-            ValueType.Seconds -> stringResource(R.string.reading_seconds, text)
-            ValueType.Minutes -> stringResource(R.string.reading_minutes, text)
-            ValueType.Speed -> "$text ${stringResource(R.string.logging_speed)}"
-            ValueType.Incline -> "$text%"
-        } + valueType.minutesAndSeconds(number)?.let { " (${it.text})" }.orEmpty()
-    }.joinToString(if (hasWeight) " × " else " · ")
+private fun WorkoutSet.text(columns: List<ValueColumn>, unitOfWeights: WeightUnit?): String {
+    val texts = columns.associateWith { text(it, unitOfWeights, isAlone = columns.size == 1) }
+    val (shared, own) = columns.partition { it.parts.size > 1 }
+    val parts = own.groupBy { it.parts }.values.joinToString(" / ") { columnsOfPart ->
+        val hasWeight = columnsOfPart.first().type == ValueType.Weight
+        columnsOfPart.joinToString(if (hasWeight) " × " else " · ") { texts.getValue(it) }
+    }
+    return (shared.map(texts::getValue) + parts).joinToString(" × ")
+}
+
+/** Next to other numbers, one without a unit is reps. */
+@Composable
+private fun WorkoutSet.text(
+    column: ValueColumn,
+    unitOfWeights: WeightUnit?,
+    isAlone: Boolean
+): String {
+    val number = this[column] ?: return ""
+    val text = column.type.textOf(number)
+    val unit = unitOf(column)
+    return when (column.type) {
+        ValueType.Weight -> if (unit == unitOfWeights) text else "$text ${unit?.symbol}"
+        ValueType.Reps -> if (isAlone) repsText(number) else text
+        ValueType.Seconds -> stringResource(R.string.reading_seconds, text)
+        ValueType.Minutes -> stringResource(R.string.reading_minutes, text)
+        ValueType.Speed -> "$text ${stringResource(R.string.logging_speed)}"
+        ValueType.Incline -> "$text%"
+    } + column.type.minutesAndSeconds(number)?.let { " (${it.text})" }.orEmpty()
 }
 
 @Composable
-private fun PartValues.spokenText(type: ExerciseType): String = type.values.mapNotNull {
-    val number = this[it] ?: return@mapNotNull null
-    val text = it.textOf(number)
-    when (it) {
-        ValueType.Weight -> "$text ${unit?.let { unit -> stringResource(unit.spokenName) }}"
+private fun WorkoutSet.spokenText(column: ValueColumn): String {
+    val number = this[column] ?: return ""
+    val text = column.type.textOf(number)
+    return when (column.type) {
+        ValueType.Weight -> "$text ${unitOf(column)?.let { stringResource(it.spokenName) }}"
 
         ValueType.Reps -> repsText(number)
 
@@ -156,7 +180,7 @@ private fun PartValues.spokenText(type: ExerciseType): String = type.values.mapN
 
         ValueType.Incline -> stringResource(R.string.reading_incline_spoken, text)
     }
-}.joinToString(", ")
+}
 
 @Composable
 private fun repsText(reps: Int) = pluralStringResource(R.plurals.reading_reps, reps, reps)
