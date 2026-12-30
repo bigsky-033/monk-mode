@@ -159,10 +159,18 @@ private fun TextBelowNumber(smallText: SmallText, space: Int) {
  */
 @Composable
 private fun fittingSize(text: CharSequence, style: TextStyle, space: Int): TextUnit {
-    val needed = rememberTextMeasurer().measure("$text", style).size.width
-    if (space == 0 || needed <= space) return style.fontSize
-    // In pixels, because Android enlarges a small text more than a big one
-    return with(LocalDensity.current) { (style.fontSize.toPx() * space / needed).toSp() }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    var size = style.fontSize
+    if (space == 0) return size
+    // More than once, because Android rounds the width of each digit. So a smaller text can still be a bit too wide.
+    repeat(5) {
+        val needed = measurer.measure("$text", style.copy(fontSize = size)).size.width
+        if (needed <= space) return size
+        // In pixels, because Android enlarges a small text more than a big one
+        size = with(density) { (size.toPx() * space / needed).toSp() }
+    }
+    return size
 }
 
 /**
