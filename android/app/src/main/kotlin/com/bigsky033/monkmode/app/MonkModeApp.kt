@@ -81,7 +81,11 @@ fun MonkModeApp() {
                     }
                 }
                 entry<ExerciseDetails> { details ->
-                    ExerciseScreen(details.id, onBack = { backStack.close(details) })
+                    ExerciseScreen(
+                        details.id,
+                        onMerged = { backStack.replace(details, with = ExerciseDetails(it)) },
+                        onBack = { backStack.close(details) }
+                    )
                 }
                 entry<Licenses> { licenses ->
                     LicensesScreen(
@@ -108,6 +112,11 @@ private fun NavBackStack<NavKey>.open(tab: Tab) {
 /** Opens [screen] above the one it is opened [from]. The second of two quick taps does nothing. */
 private fun NavBackStack<NavKey>.open(screen: NavKey, from: NavKey) {
     if (last() == from) add(screen)
+}
+
+/** Opens another screen instead of [screen], so that Back does not lead there any more. */
+private fun NavBackStack<NavKey>.replace(screen: NavKey, with: NavKey) {
+    if (last() == screen) set(lastIndex, with)
 }
 
 /** Leads back from [screen]. The second of two quick taps does nothing. */

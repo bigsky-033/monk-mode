@@ -53,10 +53,11 @@ import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
-/** The page of one Exercise. It closes when there is no such Exercise any more. */
+/** The page of one Exercise. It closes when there is no such Exercise any more, or when it is now part of another one. */
 @Composable
 fun ExerciseScreen(
     id: String,
+    onMerged: (into: String) -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseViewModel =
         hiltViewModel<ExerciseViewModel, ExerciseViewModel.Factory> { it.create(id) }
@@ -64,19 +65,34 @@ fun ExerciseScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shown = state as? ExerciseState.Shown
     var typing by rememberSaveable { mutableStateOf<ExerciseText?>(null) }
+    var isMerging by rememberSaveable { mutableStateOf(false) }
+    val refusal by viewModel.refusal.collectAsStateWithLifecycle()
 
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.leave() } }
     if (state == ExerciseState.Deleted) LaunchedEffect(Unit) { onBack() }
+    (state as? ExerciseState.Merged)?.let { LaunchedEffect(Unit) { onMerged(it.into) } }
     Column {
         ScreenTitle(shown?.exercise?.name.orEmpty(), onBack) {
             if (shown != null) RenameButton(onClick = { typing = ExerciseText.Name })
         }
-        if (shown != null) Page(shown, viewModel, onType = { typing = it })
+        if (shown != null) {
+            Page(shown, viewModel, onType = { typing = it }, onMerge = { isMerging = true })
+        }
     }
     typing?.let { kind ->
         if (shown != null) {
             ExerciseTextSheet(shown.exercise, kind, onClose = { typing = null })
         }
+    }
+    if (isMerging && shown != null) {
+        MergeExerciseSheet(
+            removed = shown.exercise,
+            onMerge = { viewModel.merge(it.id) },
+            onClose = { isMerging = false }
+        )
+    }
+    refusal?.let {
+        if (shown != null) MergeRefusedDialog(it, shown.exercise, viewModel::closeRefusal)
     }
 }
 
@@ -91,7 +107,8 @@ private fun RenameButton(onClick: () -> Unit) {
 private fun Page(
     state: ExerciseState.Shown,
     viewModel: ExerciseViewModel,
-    onType: (ExerciseText) -> Unit
+    onType: (ExerciseText) -> Unit,
+    onMerge: () -> Unit
 ) {
     val exercise = state.exercise
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -141,6 +158,11 @@ private fun Page(
             text = rememberTextInput(state.fixedNote, onChange = viewModel::changeFixedNote),
             label = stringResource(R.string.exercise_fixed_note),
             isLong = true
+        )
+        LastButton(
+            text = stringResource(R.string.exercise_merge),
+            explanation = stringResource(R.string.exercise_merge_text),
+            onClick = onMerge
         )
         if (!state.isUsed) Delete(exercise.name, viewModel::delete)
         if (exercise.hidden) {

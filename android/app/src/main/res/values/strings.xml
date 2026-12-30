@@ -159,6 +159,11 @@
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <string name="exercise_delete_warning">You cannot undo this.</string>
 
+    <string name="exercise_merge">Merge with another exercise</string>
+    <string name="exercise_merge_text">If you created this exercise twice, move everything to the other one.</string>
+    <string name="merge_choose">Choose the exercise that stays</string>
+    <string name="merge_no_other">There is no other exercise.</string>
+    <string name="merge_nothing_found">No exercise found.</string>
     <string name="merge_other_type">Can’t be merged: it has a different exercise type.</string>
     <string name="merge_other_part_types">Can’t be merged: the types of its parts, or their order, are different.</string>
     <string name="merge_other_part_count">Can’t be merged: it has a different number of parts.</string>

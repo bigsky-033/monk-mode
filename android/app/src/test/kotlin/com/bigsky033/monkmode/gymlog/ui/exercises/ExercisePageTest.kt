@@ -146,7 +146,9 @@ class ExercisePageTest {
         }
         val viewModel = ExerciseViewModel(exercise.id, SavedStateHandle(), catalog)
         app.runOnUiThread {
-            app.activity.setContent { ExerciseScreen(exercise.id, onBack = {}, viewModel) }
+            app.activity.setContent {
+                ExerciseScreen(exercise.id, onMerged = {}, onBack = {}, viewModel)
+            }
         }
     }
 
