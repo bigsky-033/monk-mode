@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.theme.MonkModeTheme
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -17,11 +20,15 @@ import com.bigsky033.monkmode.gymlog.domain.HistoryRow
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.SortOrder
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Lb
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
 import java.time.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -52,6 +59,30 @@ class HistoryColorsTest {
         assertTrue(colors.onBackground !in grey)
         assertTrue(colors.onBackground in colorsOf("62.5 kg"))
     }
+
+    @Test
+    fun `the right edge shows that there are more columns, until the last one is in sight`() {
+        val superset = newSuperset(
+            "Leg extension + Back squat",
+            listOf(
+                partOf(WeightAndReps, Lb, "Leg extension"),
+                partOf(WeightAndReps, Kg, "Back squat")
+            )
+        )
+        show(superset, row(PartValues(6_500, Lb, reps = 20), heavy))
+        assertTrue(edge() != colors.background)
+
+        app.onRoot().performTouchInput { swipeLeft() }
+        app.waitForIdle()
+        assertEquals(colors.background, edge())
+
+        show(squat, row(heavy))
+        assertEquals(colors.background, edge())
+    }
+
+    /** At the right edge of the screen, far below the row. */
+    private fun edge(): Color = app.onRoot().captureToImage().toPixelMap()
+        .let { it[it.width - 1, it.height / 2] }
 
     private fun colorsOf(text: String): Set<Color> =
         app.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap().colors()
