@@ -90,6 +90,10 @@ class CatalogStore @Inject constructor(
             val remaining = get(into)
             val problem = removed.mergeProblem(remaining)
             if (problem != null) return@withWriteTransaction MergeResult.DoesNotFit(problem)
+            // A Workout that only the screen has would still have the removed one, and could never be saved
+            if (writes.unsavedWorkouts.value.use(from)) {
+                return@withWriteTransaction MergeResult.WorkoutNotSaved
+            }
             database.workouts().moveEntries(from, into)
             // Before the other one gets its names. The database refuses it if anything still uses the Exercise.
             dao.delete(from)
@@ -145,6 +149,9 @@ sealed interface MergeResult {
 
     /** The Sets of the one do not fit to the other. */
     data class DoesNotFit(val problem: MergeProblem) : Refused
+
+    /** A Workout with the Exercise may still be saved. */
+    data object WorkoutNotSaved : Refused
 }
 
 private fun ExerciseRows.toExercise() = Exercise(

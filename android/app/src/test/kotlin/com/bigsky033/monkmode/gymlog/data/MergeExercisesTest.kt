@@ -12,6 +12,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
@@ -206,6 +207,28 @@ class MergeExercisesTest {
         assertTrue(catalog.merge(squat.id, "unknown").isFailure)
 
         assertEquals(before, tables())
+    }
+
+    @Test
+    fun `refused while a Workout with it is not saved, or Undo can bring one back`() = runTest {
+        train()
+        val onlyOnScreen = Workout(monday.plusDays(2)).add(duplicate)
+        val before = tables()
+
+        listOf<(Workout?) -> Unit>(
+            { workouts.setUnsaved(it) },
+            { workouts.setForUndo(listOfNotNull(it)) }
+        ).forEach { tell ->
+            tell(onlyOnScreen)
+            val refused = Result.success(MergeResult.WorkoutNotSaved)
+            assertEquals(refused, catalog.merge(duplicate.id, squat.id))
+            assertEquals(before, tables())
+            tell(null)
+        }
+
+        // The one that stays can be in such a Workout
+        workouts.setUnsaved(Workout(monday.plusDays(2)).add(squat))
+        assertEquals(merged, catalog.merge(duplicate.id, squat.id))
     }
 
     @Test
