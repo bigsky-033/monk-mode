@@ -4,6 +4,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsProperties.HideFromAccessibility
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -89,6 +91,8 @@ class CalendarCardTest {
         december = "December 2026",
         january = "January 2027",
         views = "Month view" to "Week view",
+        toWeek = "switch to week view",
+        toMonth = "switch to month view",
         dates = listOf("Monday, December 28", "Sunday, January 3", "Monday, January 4")
     )
 
@@ -105,6 +109,8 @@ class CalendarCardTest {
         december = "2026년 12월",
         january = "2027년 1월",
         views = "월간 보기" to "주간 보기",
+        toWeek = "주간 보기로 전환",
+        toMonth = "월간 보기로 전환",
         dates = listOf("12월 28일 월요일", "1월 3일 일요일", "1월 4일 월요일")
     )
 
@@ -113,12 +119,17 @@ class CalendarCardTest {
         december: String,
         january: String,
         views: Pair<String, String>,
+        toWeek: String,
+        toMonth: String,
         dates: List<String>
     ) {
         showCalendar()
         fun button(name: String) = hasContentDescription(names.getValue(name))
         val today = hasText(names.getValue("today"))
-        val (inMonth, inWeek) = views.toList().map(::hasStateDescription)
+        val (month, week) = views.toList()
+        // In the week, the new date is said, and a new month comes only with one
+        val inMonth = hasStateDescription(month) and isSaidWhenItChanges and doesOnTap(toWeek)
+        val inWeek = hasStateDescription(week) and isSaidWhenItChanges.not() and doesOnTap(toMonth)
         val (lastWeek, yesterday, now) = dates.map(::hasText)
         waitFor(now)
         waitFor(hasText(january) and inMonth)
@@ -152,6 +163,20 @@ class CalendarCardTest {
         waitFor(now)
         tap(hasText(january))
         waitFor(hasText(january) and inMonth)
+    }
+
+    /** What a screen reader says after "double tap to". */
+    private fun doesOnTap(what: String) = SemanticsMatcher("does on a tap: $what") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == what
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a screen reader does not read the weekdays, because every day says its own`() {
+        showCalendar()
+        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
+            waitFor(hasText(it) and SemanticsMatcher.keyIsDefined(HideFromAccessibility))
+        }
     }
 
     @Test
