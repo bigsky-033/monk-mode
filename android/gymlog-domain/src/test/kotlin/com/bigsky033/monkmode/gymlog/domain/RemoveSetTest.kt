@@ -15,7 +15,7 @@ class RemoveSetTest {
 
         val sets = listOf(first.sets.first().copy(warmUp = true), first.sets.last())
         assertEquals(workout.copy(entries = listOf(first.copy(sets = sets), last)), changed)
-        assertEquals(listOf(null, 1), changed.entries.first().setNumbers)
+        assertEquals(listOf(1, 1), changed.entries.first().setNumbers)
     }
 
     @Test

@@ -422,10 +422,9 @@ private fun ColumnName(name: String, modifier: Modifier = Modifier, spokenName: 
     )
 }
 
-/** A Warm-up Set has no [number]. */
 @Composable
 private fun SetRow(
-    number: Int?,
+    number: Int,
     set: WorkoutSet,
     columns: List<ValueColumn>,
     state: EntryState,
@@ -481,22 +480,29 @@ private fun SetRow(
     SetLayout(
         exercise = state.exercise,
         modifier = Modifier.padding(vertical = 3.dp),
-        number = { SetNumber(number, onMark = { viewModel.markWarmUp(set.id, it) }) },
+        number = {
+            SetNumber(number, set.warmUp, onMark = { viewModel.markWarmUp(set.id, it) })
+        },
         menu = {
-            MenuButton(ofSet(number, R.string.logging_more_of_set, R.string.more)) {
+            MenuButton(ofSet(number, set.warmUp, R.string.logging_more_of_set, R.string.more)) {
                 onMenu(set.id)
             }
         },
         tick = {
             Tick(
                 isTicked = set.performed,
-                label = ofSet(number, R.string.logging_tick_of_set, R.string.logging_tick),
+                label = ofSet(
+                    number,
+                    set.warmUp,
+                    R.string.logging_tick_of_set,
+                    R.string.logging_tick
+                ),
                 onChange = { isTicked -> if (isTicked) tick() else untick() }
             )
         }
     ) { column, modifier ->
         val text = inputs.getValue(column)
-        val label = ofSet(number, column.type.labelInSet, column.type.labelInWarmUp)
+        val label = ofSet(number, set.warmUp, column.type.labelInSet, column.type.labelInWarmUp)
         NumberInput(
             text = text,
             label = ofPart(state.exercise.partNameOf(column), withUnit(label, state, set, column)),

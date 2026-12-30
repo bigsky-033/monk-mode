@@ -22,12 +22,11 @@ import com.bigsky033.monkmode.R
 
 /**
  * The [number] of a Set, or a W for a Warm-up Set. A tap marks a Warm-up Set, or takes the mark away. A screen reader
- * says the word instead of the W, and what the tap does.
+ * says the word and the number instead of the W, and what the tap does.
  */
 @Composable
-fun SetNumber(number: Int?, onMark: (warmUp: Boolean) -> Unit) {
-    val isWarmUp = number == null
-    val name = setName(number)
+fun SetNumber(number: Int, isWarmUp: Boolean, onMark: (warmUp: Boolean) -> Unit) {
+    val name = setName(number, isWarmUp)
     val tap = stringResource(
         if (isWarmUp) R.string.logging_unmark_warm_up else R.string.logging_mark_warm_up
     )
@@ -42,7 +41,7 @@ fun SetNumber(number: Int?, onMark: (warmUp: Boolean) -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = number?.toString() ?: "W",
+            text = if (isWarmUp) "W" else "$number",
             modifier = Modifier.semantics { contentDescription = name },
             color = if (isWarmUp) colors.primary else colors.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
@@ -50,16 +49,21 @@ fun SetNumber(number: Int?, onMark: (warmUp: Boolean) -> Unit) {
     }
 }
 
-/** What a Set is called. A Warm-up Set has no [number]. */
+/** What a Set is called. */
 @Composable
-fun setName(number: Int?): String = number?.let { stringResource(R.string.logging_set_number, it) }
-    ?: stringResource(R.string.logging_warm_up_set)
+fun setName(number: Int, isWarmUp: Boolean): String = stringResource(
+    if (isWarmUp) R.string.logging_warm_up_number else R.string.logging_set_number,
+    number
+)
 
 /**
- * What a screen reader says about something in a Set. The text [withNumber] has a place for the [number], and
- * [inWarmUp] is the thing alone.
+ * What a screen reader says about something in a Set. The text [inSet] has a place for the [number], and [inWarmUp] is
+ * the thing alone.
  */
 @Composable
-fun ofSet(number: Int?, @StringRes withNumber: Int, @StringRes inWarmUp: Int): String =
-    number?.let { stringResource(withNumber, it) }
-        ?: stringResource(R.string.logging_of_warm_up, stringResource(inWarmUp))
+fun ofSet(number: Int, isWarmUp: Boolean, @StringRes inSet: Int, @StringRes inWarmUp: Int): String =
+    if (isWarmUp) {
+        stringResource(R.string.logging_of_warm_up, number, stringResource(inWarmUp))
+    } else {
+        stringResource(inSet, number)
+    }

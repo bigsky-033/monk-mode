@@ -37,10 +37,11 @@
     <string name="logging_minutes_of_set">%1$d세트 시간, 분</string>
     <string name="logging_speed_of_set">%1$d세트 속도, 시속 킬로미터</string>
     <string name="logging_incline_of_set">%1$d세트 경사, 퍼센트</string>
-    <string name="logging_of_warm_up">워밍업 세트: %1$s</string>
+    <string name="logging_of_warm_up">워밍업 세트 %1$d: %2$s</string>
     <string name="logging_weight">무게</string>
     <string name="logging_tick">완료</string>
     <string name="logging_set_number">%1$d세트</string>
+    <string name="logging_warm_up_number">워밍업 세트 %1$d</string>
     <string name="logging_warm_up_set">워밍업 세트</string>
     <string name="logging_seconds_spoken">시간, 초</string>
     <string name="logging_minutes_spoken">시간, 분</string>

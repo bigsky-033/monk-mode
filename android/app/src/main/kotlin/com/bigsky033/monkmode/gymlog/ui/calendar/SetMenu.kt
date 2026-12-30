@@ -65,7 +65,7 @@ fun MenuSheet(title: String, onClose: () -> Unit, content: @Composable SheetScop
 fun SetMenu(state: EntryState, set: WorkoutSet, viewModel: CalendarViewModel, onClose: () -> Unit) {
     val number = state.entry.setNumbers[state.entry.sets.indexOf(set)]
     // Several Sets can have the same values, but not the same number
-    MenuSheet("${state.exercise.name} · ${setName(number)}", onClose) {
+    MenuSheet("${state.exercise.name} · ${setName(number, set.warmUp)}", onClose) {
         OptionChip(
             text = stringResource(R.string.logging_warm_up_set),
             isSelected = set.warmUp,

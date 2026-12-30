@@ -121,14 +121,21 @@ class SetMenuTest {
     @Test
     fun `the menu marks a Warm-up Set, and is named after it`() {
         calendar.show(entry(25, 22))
+        val chip = hasText(text(R.string.logging_warm_up_set))
+        fun title(number: Int) = "Air squat · " + text(R.string.logging_warm_up_number, number)
+
         openMenu(1)
-
-        val warmUp = text(R.string.logging_warm_up_set)
-        app.onNode(hasText(warmUp)).performClick()
-
-        waitFor(hasText(warmUp) and isSelected())
-        app.onNode(hasText("Air squat · $warmUp")).assertExists()
+        app.onNode(chip).performClick()
+        waitFor(chip and isSelected())
+        app.onNode(hasText(title(1))).assertExists()
+        close()
         assertEquals(listOf(true, false), calendar.savedSets.map { it.warmUp })
+
+        // The second one is the first that is no Warm-up Set now
+        openMenu(1)
+        app.onNode(chip).performClick()
+        waitFor(chip and isSelected())
+        app.onNode(hasText(title(2))).assertExists()
     }
 
     @Test

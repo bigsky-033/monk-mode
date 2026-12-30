@@ -126,10 +126,9 @@ private fun ExerciseName(name: String, unit: WeightUnit?) {
     )
 }
 
-/** A Warm-up Set has no [number]. */
 @Composable
 private fun FinishedSet(
-    number: Int?,
+    number: Int,
     set: WorkoutSet,
     exercise: Exercise,
     unit: WeightUnit?,
@@ -161,7 +160,7 @@ private fun FinishedSet(
 
 @Composable
 private fun spokenText(
-    number: Int?,
+    number: Int,
     set: WorkoutSet,
     columns: List<ValueColumn>,
     exercise: Exercise
@@ -172,8 +171,8 @@ private fun spokenText(
     }
     val all = (listOf(set.label) + numbers + set.note).filter { it.isNotEmpty() }.joinToString(", ")
     return when {
-        all.isEmpty() -> setName(number)
-        number == null -> stringResource(R.string.logging_of_warm_up, all)
+        all.isEmpty() -> setName(number, set.warmUp)
+        set.warmUp -> stringResource(R.string.logging_of_warm_up, number, all)
         else -> stringResource(R.string.reading_set_spoken, number, all)
     }
 }

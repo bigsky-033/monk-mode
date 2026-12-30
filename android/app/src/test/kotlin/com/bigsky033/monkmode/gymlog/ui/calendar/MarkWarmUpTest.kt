@@ -66,7 +66,7 @@ class MarkWarmUpTest {
         app.onNodeWithText(text(R.string.logging_add_set)).performClick()
         assertNumbers("W", "W", "1", "2")
 
-        app.onAllNodes(isWarmUp)[0].performClick()
+        app.onNode(isWarmUp).performClick()
         assertNumbers("1", "W", "2", "3")
     }
 
@@ -75,8 +75,8 @@ class MarkWarmUpTest {
     fun `a screen reader hears that it is a Warm-up Set, and what a tap does, in English`() =
         assertSpoken(
             listOf("Set 1", "mark as a warm-up set"),
-            listOf("Warm-up set", "remove the warm-up mark"),
-            listOf("Warm-up set: Weight", "Warm-up set: Reps", "Warm-up set: Done")
+            listOf("Warm-up set 1", "remove the warm-up mark"),
+            listOf("Warm-up set 1: Weight", "Warm-up set 1: Reps", "Warm-up set 1: Done")
         )
 
     @Test
@@ -84,8 +84,8 @@ class MarkWarmUpTest {
     fun `a screen reader hears that it is a Warm-up Set, and what a tap does, in Korean`() =
         assertSpoken(
             listOf("1세트", "워밍업 세트로 표시"),
-            listOf("워밍업 세트", "워밍업 표시 해제"),
-            listOf("워밍업 세트: 무게", "워밍업 세트: 횟수", "워밍업 세트: 완료")
+            listOf("워밍업 세트 1", "워밍업 표시 해제"),
+            listOf("워밍업 세트 1: 무게", "워밍업 세트 1: 횟수", "워밍업 세트 1: 완료")
         )
 
     /** Compares the name of the number, and then what a tap on it does. */
@@ -120,13 +120,13 @@ class MarkWarmUpTest {
         weight.performClick()
         number(2).performClick()
 
-        val inWarmUp = text(R.string.logging_of_warm_up, text(R.string.logging_weight))
+        val inWarmUp = text(R.string.logging_of_warm_up, 1, text(R.string.logging_weight))
         app.onNode(hasText(inWarmUp)).assertIsFocused().performImeAction()
-        val reps = text(R.string.logging_of_warm_up, text(R.string.logging_reps))
+        val reps = text(R.string.logging_of_warm_up, 1, text(R.string.logging_reps))
         app.onNode(hasText(reps)).assertIsFocused()
     }
 
-    private val isWarmUp get() = hasContentDescription(text(R.string.logging_warm_up_set))
+    private val isWarmUp get() = hasContentDescription(text(R.string.logging_warm_up_number, 1))
 
     private fun number(number: Int) =
         app.onNode(hasContentDescription(text(R.string.logging_set_number, number)))

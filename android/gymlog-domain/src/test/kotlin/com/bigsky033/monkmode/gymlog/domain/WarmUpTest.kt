@@ -12,12 +12,12 @@ class WarmUpTest {
     private val workout = Workout(LocalDate.of(2027, 1, 4), listOf(entry))
 
     @Test
-    fun `Warm-up Sets have no number, and the others are numbered from 1`() {
+    fun `Warm-up Sets and the others are both numbered from 1`() {
         assertEquals(listOf(1, 2, 3, 4), entry.setNumbers)
 
-        assertEquals(listOf(null, null, 1, 2), workout.withWarmUps("1", "2").setNumbers)
-        assertEquals(listOf(1, null, 2, null), workout.withWarmUps("2", "4").setNumbers)
-        assertEquals(List(4) { null }, workout.withWarmUps("1", "2", "3", "4").setNumbers)
+        assertEquals(listOf(1, 2, 1, 2), workout.withWarmUps("1", "2").setNumbers)
+        assertEquals(listOf(1, 1, 2, 2), workout.withWarmUps("2", "4").setNumbers)
+        assertEquals(listOf(1, 2, 3, 4), workout.withWarmUps("1", "2", "3", "4").setNumbers)
     }
 
     @Test
@@ -34,14 +34,14 @@ class WarmUpTest {
     fun `an added Set is no Warm-up Set, also when the one above is`() {
         val changed = workout.markWarmUp("4", true).addSet("a").entries.single()
 
-        assertEquals(listOf(1, 2, 3, null, 4), changed.setNumbers)
+        assertEquals(listOf(1, 2, 3, 1, 4), changed.setNumbers)
     }
 
     @Test
     fun `a ticked Warm-up Set stays one after Finish`() {
         val finished = workout.markWarmUp("1", true).markWarmUp("3", true).finish()
 
-        assertEquals(listOf(null, 1), finished.entries.single().setNumbers)
+        assertEquals(listOf(true, false), finished.entries.single().sets.map { it.warmUp })
     }
 
     private fun Workout.withWarmUps(vararg setIds: String) =

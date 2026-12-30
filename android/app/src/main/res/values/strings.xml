@@ -43,11 +43,12 @@
     <string name="logging_minutes_of_set">Time of set %1$d, minutes</string>
     <string name="logging_speed_of_set">Speed of set %1$d, kilometers per hour</string>
     <string name="logging_incline_of_set">Incline of set %1$d, percent</string>
-    <!-- A warm-up set has no number. This names it together with a short text, such as “Reps” or “Done” -->
-    <string name="logging_of_warm_up">Warm-up set: %1$s</string>
+    <!-- With a short text, such as “Reps” or “Done” -->
+    <string name="logging_of_warm_up">Warm-up set %1$d: %2$s</string>
     <string name="logging_weight">Weight</string>
     <string name="logging_tick">Done</string>
     <string name="logging_set_number">Set %1$d</string>
+    <string name="logging_warm_up_number">Warm-up set %1$d</string>
     <string name="logging_warm_up_set">Warm-up set</string>
     <!-- The name of a Part in a Superset, and one of the texts above -->
     <string name="logging_of_part" translatable="false">%1$s, %2$s</string>

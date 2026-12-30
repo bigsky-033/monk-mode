@@ -286,7 +286,7 @@ class ScreenContrastTest {
         assertEasyToRead()
 
         click(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
-        val warmUp = text(R.string.logging_of_warm_up, text(R.string.logging_tick))
+        val warmUp = text(R.string.logging_of_warm_up, 1, text(R.string.logging_tick))
         click(hasContentDescription(warmUp))
         click(hasText(text(R.string.finish)))
         waitFor(hasText(text(R.string.workout_edit)))
