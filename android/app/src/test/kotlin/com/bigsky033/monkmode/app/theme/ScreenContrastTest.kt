@@ -38,8 +38,13 @@ import com.bigsky033.monkmode.app.MonkModeApp
 import com.bigsky033.monkmode.app.NotSavedDialog
 import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
+import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.exercises.MergeRefusedDialog
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
 import kotlin.test.Test
@@ -94,6 +99,14 @@ class ScreenContrastTest {
     @Test
     fun `the page of an Exercise is easy to read in the dark theme`() =
         assertExercise(darkTheme = true)
+
+    @Test
+    fun `merging two Exercises is easy to read in the light theme`() =
+        assertMerging(darkTheme = false)
+
+    @Test
+    fun `merging two Exercises is easy to read in the dark theme`() =
+        assertMerging(darkTheme = true)
 
     @Test
     fun `logging a Workout is easy to read in the light theme`() = assertLogging(darkTheme = false)
@@ -208,6 +221,42 @@ class ScreenContrastTest {
         app.onNode(field).performTextReplacement(text)
         tap(hasText(text(R.string.exercise_add)))
         app.waitUntilDoesNotExist(field, WAIT_LIMIT)
+    }
+
+    private fun assertMerging(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        open(Tab.Exercises)
+        val names = listOf("Leg extension", "Back squat", "Wall sit")
+        names.zip(listOf(null, null, R.string.exercise_type_time)).forEach { (name, type) ->
+            app.onNode(hasSetTextAction()).performTextReplacement(name)
+            tap(hasText(text(R.string.exercises_create, name)))
+            if (type != null) tap(hasText(text(type)) and isSelectable())
+            tap(hasText(text(R.string.create_exercise_create)))
+            app.waitUntilDoesNotExist(hasText(text(R.string.create_exercise)), WAIT_LIMIT)
+        }
+        tap(hasText("Leg extension"))
+        click(hasText(text(R.string.exercise_merge)))
+        // One that fits, and one that does not
+        waitFor(hasText(text(R.string.merge_other_type)))
+        waitFor(hasText("Back squat"))
+        assertEasyToRead()
+
+        click(hasText("Back squat"))
+        waitFor(hasText(text(R.string.merge_question, "Leg extension", "Back squat")))
+        assertEasyToRead()
+        click(hasText(text(R.string.cancel)))
+
+        app.onNode(hasSetTextAction() and hasText(text(R.string.exercises_search)))
+            .performTextReplacement("Deadlift")
+        waitFor(hasText(text(R.string.merge_nothing_found)))
+        assertEasyToRead()
+
+        val exercise = newExercise("Leg extension", ExerciseType.Reps, WeightUnit.Kg)
+        show(darkTheme) {
+            MergeRefusedDialog(MergeResult.WorkoutNotSaved, exercise, onClose = {})
+        }
+        waitFor(hasText(text(R.string.merge_refused)))
+        assertEasyToRead()
     }
 
     private fun assertLogging(darkTheme: Boolean) {
