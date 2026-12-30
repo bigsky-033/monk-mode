@@ -1,0 +1,181 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import android.content.Context
+import android.net.Uri
+import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.domain.BackupSummary
+import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
+import com.bigsky033.monkmode.gymlog.domain.decodeBackup
+import com.bigsky033.monkmode.gymlog.domain.summary
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.time.OffsetDateTime
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** How far a [replacement] is. Nothing has changed until the last step. */
+sealed interface ImportStep {
+    val replacement: Replacement
+
+    class Reading(override val replacement: Replacement) : ImportStep
+
+    /** The user has to decide. */
+    class Asking(
+        override val replacement: Replacement,
+        val madeAt: OffsetDateTime,
+        val new: BackupSummary,
+        val now: BackupSummary,
+        val kept: Kept,
+        /** The one from before, if there is one. */
+        val previousData: PreviousData?,
+        internal val backup: Backup
+    ) : ImportStep
+
+    class Replacing(override val replacement: Replacement) : ImportStep
+}
+
+/**
+ * Replaces the whole gym log with a Backup or with the Previous Data. It reads the file, asks, keeps the data that is there
+ * as Previous Data, and only then replaces it. Leaving the screen does not stop this.
+ */
+@Singleton
+class BackupImports @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val data: GymLogData,
+    private val previous: PreviousDataFiles
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val mutableStep = MutableStateFlow<ImportStep?>(null)
+
+    /** What is going on. Null most of the time. Only one import can go on at a time. */
+    val step: StateFlow<ImportStep?> = mutableStep.asStateFlow()
+
+    private val mutableDone = MutableStateFlow<Replacement?>(null)
+
+    /** The last one that has worked, until the user knows of it. */
+    val done: StateFlow<Replacement?> = mutableDone.asStateFlow()
+
+    private val mutablePreviousData = MutableStateFlow<PreviousData?>(null)
+    val previousData: StateFlow<PreviousData?> = mutablePreviousData.asStateFlow()
+
+    private val mutableReplacements = MutableStateFlow<Int?>(null)
+
+    /**
+     * How often the gym log was replaced. With each change, all screens have to start anew, because what they hold belongs to
+     * the old one. Null for a moment after the start of the app.
+     */
+    val replacements: StateFlow<Int?> = mutableReplacements.asStateFlow()
+
+    private val start = scope.launch {
+        runCatching { deleteUnfinished() }
+        // If the database does not open, the screens are there anyway, and say so as they always do
+        settle(runCatching { data.replacements() }.getOrDefault(0))
+    }
+
+    /** Only the database knows which ones have happened. If it does not say so, everything stays. */
+    private suspend fun deleteUnfinished() = previous.deleteUnfinished(data.replacements())
+
+    /** Reads the [file] of a Backup, and then asks. */
+    fun read(file: Uri) = read(Replacement.Import) { context.contentResolver.openInputStream(file) }
+
+    fun readPreviousData() = read(Replacement.Restore) { previous.open(last()) }
+
+    private fun last() = checkNotNull(replacements.value)
+
+    private fun read(replacement: Replacement, open: () -> InputStream?) {
+        val reading = ImportStep.Reading(replacement)
+        if (!mutableStep.compareAndSet(null, reading)) return
+        mutableDone.value = null
+        scope.launch {
+            start.join()
+            val result = runCatching {
+                val file = decodeBackup {
+                    val stream = open() ?: throw IOException("There is no such file")
+                    FileOfBackup(stream, isNeeded = { step.value === reading })
+                }
+                check(file is DecodedBackup.Complete)
+                question(replacement, file)
+            }
+            // The user may have cancelled it meanwhile
+            mutableStep.compareAndSet(reading, result.getOrNull())
+        }
+    }
+
+    private suspend fun question(
+        replacement: Replacement,
+        file: DecodedBackup.Complete
+    ): ImportStep.Asking {
+        val last = data.replacements()
+        val now = data.readAll()
+        return ImportStep.Asking(
+            replacement = replacement,
+            madeAt = file.madeAt,
+            new = file.backup.summary(),
+            now = now.summary(),
+            kept = previous.planFor(now, replacement, last),
+            previousData = previous.find(last),
+            backup = file.backup
+        )
+    }
+
+    /** The user does not want it. Once the data is being replaced, it is too late for that. */
+    fun cancel(step: ImportStep) {
+        if (step !is ImportStep.Replacing) mutableStep.compareAndSet(step, null)
+    }
+
+    /** The answer to a [question]. The second of two quick taps does nothing. */
+    fun replace(question: ImportStep.Asking) {
+        val replacement = question.replacement
+        if (!mutableStep.compareAndSet(question, ImportStep.Replacing(replacement))) return
+        scope.launch {
+            var next = last()
+            runCatching {
+                data.replaceAll(question.backup) { now, number ->
+                    previous.keep(now, question.backup, replacement, number)
+                    next = number
+                }
+            }.onSuccess {
+                settle(next)
+                mutableDone.value = replacement
+            }.onFailure {
+                runCatching { deleteUnfinished() }
+            }
+            mutableStep.value = null
+        }
+    }
+
+    /** The replacement [last] has happened, whatever goes wrong here. */
+    private suspend fun settle(last: Int) {
+        mutableReplacements.value = last
+        runCatching {
+            mutablePreviousData.value = previous.find(last)
+            val outdated = previous.findOutdated(last)
+            // If the phone goes off before that, it can still have the old gym log, and with it the older Previous Data
+            if (outdated.isNotEmpty() && data.waitUntilStored()) outdated.forEach { it.delete() }
+        }
+    }
+
+    /** The user knows that it has worked. */
+    fun clearDone() {
+        mutableDone.value = null
+    }
+}
+
+/** Stops when nobody waits for it any more. */
+private class FileOfBackup(file: InputStream, private val isNeeded: () -> Boolean) :
+    FilterInputStream(file) {
+    override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+        if (!isNeeded()) throw IOException("Cancelled")
+        return super.read(bytes, offset, length)
+    }
+}
