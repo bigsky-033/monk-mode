@@ -82,7 +82,7 @@ private fun Day(state: CalendarState, viewModel: CalendarViewModel) {
 
             is CalendarState.Reading -> {
                 ScreenTitle(dateText(state.date))
-                ReadingView(state.entries)
+                ReadingView(state.entries, onEdit = viewModel::edit)
             }
         }
     }

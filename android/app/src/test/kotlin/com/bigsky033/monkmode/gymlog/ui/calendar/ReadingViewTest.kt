@@ -1,14 +1,23 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasNoClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
@@ -16,8 +25,11 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.Message
+import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -102,7 +114,9 @@ class ReadingViewTest {
     private fun assertShows(vararg expected: Pair<String, String>) {
         show(entries)
 
-        val texts = app.onAllNodes(hasText).fetchSemanticsNodes().map { it.config }.map {
+        val texts = app.onAllNodes(hasText and hasNoClickAction()).fetchSemanticsNodes().map {
+            it.config
+        }.map {
             it[SemanticsProperties.Text].single().text to
                 it[SemanticsProperties.ContentDescription].single()
         }
@@ -131,6 +145,33 @@ class ReadingViewTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "en-w360dp", fontScale = 2f)
+    fun `a message does not hide the last button`() {
+        app.runOnUiThread {
+            app.activity.setContent {
+                Box(Modifier.fillMaxSize()) {
+                    ReadingView(entries + entries, onEdit = { })
+                    // Two lines
+                    MessageBar(
+                        message = Message(R.string.finish_number_missing),
+                        onUndo = { },
+                        onTimeout = { },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+            }
+        }
+        repeat(5) { app.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+
+        val edit = app.onNodeWithText(app.activity.getString(R.string.workout_edit))
+        val message = app.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+        val top = message.fetchSemanticsNode().boundsInRoot.top
+        val bottom = edit.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue(bottom <= top, "The button ends at $bottom, and the message starts at $top")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "ko")
     fun `the Sets of one line are on the same line in Korean, too`() {
         val sets =
@@ -151,7 +192,7 @@ class ReadingViewTest {
     }
 
     private fun show(entries: List<EntryState>) {
-        app.runOnUiThread { app.activity.setContent { ReadingView(entries) } }
+        app.runOnUiThread { app.activity.setContent { ReadingView(entries, onEdit = { }) } }
         app.waitForIdle()
     }
 

@@ -19,6 +19,7 @@ import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
@@ -166,6 +167,22 @@ class FinishViewModelTest {
         val names = logging().entries.map { it.exercise.name }
         assertEquals(listOf("Leg Press", "Leg Curl"), names)
         assertEquals(false, saved()?.finished)
+    }
+
+    @Test
+    fun `Edit opens the logging view again, with everything that was ticked`() = onScreen(workout) {
+        viewModel.open(workout.entries.last().id)
+        viewModel.finish()
+        val undo = offered()
+
+        viewModel.edit()
+
+        assertEquals(workout.finish().reopen(), saved())
+        // The entry that was open is gone
+        assertEquals(listOf(true), logging().entries.map { it.isOpen })
+        assertNull(viewModel.message.value)
+        viewModel.undo(undo)
+        assertEquals(1, logging().entries.size)
     }
 
     @Test

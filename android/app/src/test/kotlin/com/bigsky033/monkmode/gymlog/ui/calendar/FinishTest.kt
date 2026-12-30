@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
@@ -188,6 +190,27 @@ class FinishTest {
     }
 
     @Test
+    fun `turning the phone while another tab opens does not save Undo`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.finish)
+        waitFor(hasText(text(R.string.undo)))
+
+        app.mainClock.autoAdvance = false
+        app.onNode(isSelectable() and hasText(text(R.string.tab_exercises))).performClick()
+        // The Calendar is still there, and goes away slowly
+        app.mainClock.advanceTimeBy(100)
+        app.onNode(hasText(text(R.string.workout_edit))).assertExists()
+        activity.recreate()
+        app.mainClock.autoAdvance = true
+
+        tap(R.string.tab_calendar)
+        waitFor(hasText(text(R.string.workout_edit)))
+        app.onNode(hasText(text(R.string.undo))).assertDoesNotExist()
+    }
+
+    @Test
     fun `a weight that the user has deleted in a ticked Set is gone after Finish`() {
         startWith("Leg Press")
         node(weight(1)).performTextInput("100")
@@ -238,6 +261,30 @@ class FinishTest {
 
         node(tick(1)).assertIsOn()
         (2..10).forEach { app.onNode(tick(it)).assertIsOff() }
+    }
+
+    @Test
+    fun `the second of two quick taps on Edit changes nothing in the logging view`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+        tap(R.string.finish)
+        waitFor(hasText(text(R.string.workout_edit)))
+        app.mainClock.advanceTimeBy(1_000)
+        val edit = node(hasText(text(R.string.workout_edit))).fetchSemanticsNode().boundsInRoot
+        val place = edit.centerRight - Offset(5f, 0f)
+
+        app.mainClock.autoAdvance = false
+        repeat(2) {
+            app.onRoot().performTouchInput { click(place) }
+            repeat(3) { app.mainClock.advanceTimeByFrame() }
+        }
+        app.mainClock.autoAdvance = true
+
+        node(weight(1)).assertIsNotFocused()
+        // This field is where the button was
+        val field = node(weight(1)).fetchSemanticsNode().boundsInRoot
+        assertTrue(place in field, "$place is not in $field")
     }
 
     @Test

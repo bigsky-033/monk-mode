@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,15 +35,21 @@ import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
-/** The [entries] of a finished Workout. It shows only what was done, and changes nothing. */
+/** The [entries] of a finished Workout. It shows only what was done. */
 @Composable
-fun ReadingView(entries: List<EntryState>) {
+fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = spaceForMessage())
     ) {
         entries.forEach { FinishedEntry(it) }
+        FlowRow(
+            modifier = Modifier.padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onEdit) { Text(stringResource(R.string.workout_edit)) }
+        }
     }
 }
 

@@ -17,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.performedSets
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.domain.untick
@@ -147,12 +148,16 @@ class CalendarViewModel @Inject constructor(
         following = viewModelScope.launch {
             val workout = ShownWorkout(date, workouts, viewModelScope)
             workout.load()
-            val entries = workout.workout.value?.entries.orEmpty()
-            if (entries.none { it.id == openEntryId.value }) {
-                openEntryId.value = workout.workout.value?.entryToContinue()?.id
-            }
+            openAnEntry(workout.workout.value)
             shown.value = workout
             workout.follow()
+        }
+    }
+
+    /** The one that was open last, if the [workout] still has it. */
+    private fun openAnEntry(workout: Workout?) {
+        if (workout?.entries.orEmpty().none { it.id == openEntryId.value }) {
+            openEntryId.value = workout?.entryToContinue()?.id
         }
     }
 
@@ -248,6 +253,11 @@ class CalendarViewModel @Inject constructor(
             else -> replaceWithUndo(workout.finish(), R.string.finish_done)
         }
         return !isNumberMissing
+    }
+
+    /** Shows a finished Workout in the logging view again. */
+    fun edit() {
+        openAnEntry(changeAlsoFinished { it.reopen() })
     }
 
     fun undo(message: Message) {
