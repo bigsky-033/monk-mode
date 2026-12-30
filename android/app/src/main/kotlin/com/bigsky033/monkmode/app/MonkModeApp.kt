@@ -16,12 +16,15 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -40,7 +43,7 @@ import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
 
 /** The bottom bar, the open screen above it, and what concerns the whole app on top, such as a failed write. */
 @Composable
-fun MonkModeApp() {
+fun MonkModeApp(importViewModel: ImportViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(Tab.Calendar)
     Scaffold(
         bottomBar = {
@@ -50,11 +53,12 @@ fun MonkModeApp() {
             )
         }
     ) { innerPadding ->
-        Screens(backStack, innerPadding)
+        val replacements by importViewModel.replacements.collectAsStateWithLifecycle()
+        AnewAfterReplacement(replacements) { Screens(backStack, innerPadding) }
     }
     NotSavedDialog()
     ExportFailedDialog()
-    ImportDialog()
+    ImportDialog(importViewModel)
 }
 
 /** The open screen. The others on the [backStack] keep their state. */

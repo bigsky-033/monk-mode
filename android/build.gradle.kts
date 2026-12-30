@@ -61,6 +61,7 @@ kover {
                     "UnitChoice",
                     "Menu",
                     "MonkModeApp",
+                    "AnewAfterReplacement",
                     "Theme"
                 ).forEach {
                     classes("com.bigsky033.monkmode.*${it}Kt", "com.bigsky033.monkmode.*${it}Kt\$*")

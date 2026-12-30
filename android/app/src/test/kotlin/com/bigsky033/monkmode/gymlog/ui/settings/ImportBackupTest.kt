@@ -29,6 +29,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -123,6 +124,42 @@ class ImportBackupTest {
         openTab(R.string.tab_settings)
         waitFor(hasText(undoRestore))
         app.onNode(hasText(restore)).assertDoesNotExist()
+    }
+
+    /** The Calendar tab stays below Settings, with the Workout from before. */
+    @Test
+    @Config(qualifiers = "en")
+    fun `no screen shows or saves anything from before the import`() {
+        tap("Start empty")
+        val search = hasSetTextAction() and hasText("Search by name or alias")
+        waitFor(search)
+        app.onNode(search).performTextReplacement("Back squat")
+        tap("+ Create exercise “Back squat”")
+        tap("Create")
+        app.waitUntilDoesNotExist(hasText("Add exercise"), WAIT_LIMIT)
+        waitFor(hasText("Back squat"))
+
+        openTab(R.string.tab_settings)
+        tap("Import backup")
+        answer(nextStarted(), backup("Wall sit"))
+        answerDialog("Replace")
+        waitFor(hasText("Backup imported"))
+        openTab(R.string.tab_calendar)
+
+        waitFor(hasText("Wall sit"))
+        app.onNode(hasText("Back squat")).assertDoesNotExist()
+        // Leaving a screen saves what it has
+        assertHasOnly("Wall sit", "Back squat")
+        openTab(R.string.tab_calendar)
+        tap("+ Add set")
+        app.waitUntil(WAIT_LIMIT) { countSets() == 2 }
+    }
+
+    private fun countSets() = app.activity.openDatabaseOfApp().use { database ->
+        database.prepare("SELECT COUNT(*) FROM workout_set").use {
+            it.step()
+            it.getInt(0)
+        }
     }
 
     @Test

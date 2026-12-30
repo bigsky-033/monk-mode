@@ -13,6 +13,9 @@ class ImportViewModel @Inject constructor(private val imports: BackupImports) : 
     val step: StateFlow<ImportStep?> = imports.step
     val failure: StateFlow<ImportFailure?> = imports.failure
 
+    /** The screens start anew when it changes. */
+    val replacements: StateFlow<Int?> = imports.replacements
+
     fun replace(question: ImportStep.Asking) = imports.replace(question)
 
     fun cancel(step: ImportStep) = imports.cancel(step)
