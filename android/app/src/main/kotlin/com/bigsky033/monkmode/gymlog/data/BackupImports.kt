@@ -56,6 +56,9 @@ sealed interface ImportProblem {
     /** The app does not get to the file. */
     data object NotRead : ImportProblem
 
+    /** The app does not get to its own data. */
+    data object LogNotRead : ImportProblem
+
     /** The phone has too little memory for it. */
     data object TooLarge : ImportProblem
 
@@ -152,7 +155,9 @@ class BackupImports @Inject constructor(
                 }
                 when (file) {
                     is DecodedBackup.Refused -> throw Failed(ImportProblem.Refused(file.problem))
-                    is DecodedBackup.Complete -> question(replacement, file)
+
+                    is DecodedBackup.Complete -> runCatching { question(replacement, file) }
+                        .getOrElse { throw Failed(it.problem(or = ImportProblem.LogNotRead)) }
                 }
             }
             // The user may have cancelled it meanwhile

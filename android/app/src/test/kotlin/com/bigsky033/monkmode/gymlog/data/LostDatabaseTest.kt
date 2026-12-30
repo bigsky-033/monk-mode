@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import java.io.File
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -145,5 +146,22 @@ class LostDatabaseTest {
         assertEquals(emptyList(), fileNames)
         assertEquals(0, imports.replacements.value)
         assertEquals(before, phone.content())
+    }
+
+    @Test
+    fun `when the database cannot be read, everything stays, and the user hears why`() = runTest {
+        phone.edit("Back squat")
+        phone.start().import(phone.file(phone.log("Wall sit")))
+        loseDatabase(content = Random(1).nextBytes(8_192))
+
+        val imports = phone.start()
+        imports.end()
+        assertNull(imports.failure.value)
+        assertEquals(listOf("1.json", "1.notes"), fileNames)
+
+        imports.read(phone.file(phone.log("Air squat")))
+
+        assertEquals(ImportProblem.LogNotRead, imports.failure.first { it != null }?.problem)
+        assertEquals(listOf("1.json", "1.notes"), fileNames)
     }
 }
