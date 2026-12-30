@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -94,6 +95,28 @@ class ExercisesRestoreTest {
         waitFor("Leg Press")
         app.onNodeWithText("Machine").assertIsSelected()
         app.onNodeWithText("Plank").assertDoesNotExist()
+    }
+
+    @Test
+    fun `keeps the search for the Exercise to merge with, and the question about it`() {
+        openExercises()
+        create("Leg Press")
+        create("Leg extension")
+        tap("Leg extension")
+        waitFor("Merge with another exercise")
+        app.onNodeWithText("Merge with another exercise").performScrollTo().performClick()
+        waitFor("Choose the exercise that stays")
+        type("Search by name or alias", "Press")
+
+        endAndRestart()
+
+        waitFor("Press")
+        tap("Leg Press")
+        waitFor("Merge “Leg extension” into “Leg Press”?")
+
+        endAndRestart()
+
+        waitFor("Merge “Leg extension” into “Leg Press”?")
     }
 
     private fun create(name: String) {
