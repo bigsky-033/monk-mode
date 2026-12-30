@@ -18,14 +18,12 @@ Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So 
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise` and `Part` are complete. `Workout`, `WorkoutEntry` and `WorkoutSet` only lack the fields shown here.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `WorkoutEntry` only lacks the fields shown here. The other classes of an Exercise and a Workout are complete.
 
 ```
 Routine        id, name, entries
 RoutineEntry   exerciseId, targetSets?, targetReps, note
-Workout        note
-WorkoutEntry   routineId?, targetSets?, targetReps, routineNote, note
-WorkoutSet     warmUp, label, note
+WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in a history or an export. `Exercise.columns` has one column for each value of a Set. The logging and the reading view use it, and a history (#26) can, too. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
@@ -34,7 +32,7 @@ WorkoutSet     warmUp, label, note
 
 ### Rules as functions
 
-Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine, swap, move and remove entries, remove and mark Sets, write Set Labels and notes. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
+Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine, swap, move and remove entries. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
 
 | Function | Does |
 |---|---|
@@ -47,15 +45,13 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 
 The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
 
-The four tables of an Exercise are complete. The four tables of a Workout exist, and only lack the columns shown here.
+The four tables of an Exercise are complete. The four tables of a Workout exist, and only `workout_entry` lacks the columns shown here.
 
 | Table | Columns | Notes |
 |---|---|---|
 | `routine` | `id` PK, `name`, `position` | |
 | `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
-| `workout` | `note` | |
-| `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note`, `note` | `routine_id` becomes null when the Routine is deleted |
-| `workout_set` | `warm_up`, `label`, `note` | |
+| `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note` | `routine_id` becomes null when the Routine is deleted |
 
 An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`). `CatalogStore` looks only at Workouts so far.
 
@@ -81,7 +77,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
-- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`: removing a Set (#11) or an entry (#12), and starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
+- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`: removing an entry (#12), and starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them or change their type, and Undo can always save what it brings back.
 - The calendar (#25) takes the place of `DayButtons`, which is only there until then. The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
