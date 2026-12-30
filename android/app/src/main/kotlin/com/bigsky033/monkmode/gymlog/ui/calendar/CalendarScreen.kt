@@ -105,34 +105,13 @@ private fun SelectedDate(
                 key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
             }
         }
-        when (state) {
-            is CalendarState.NoWorkout ->
-                if (state.date > today) {
-                    Text(
-                        text = stringResource(R.string.calendar_future),
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    MainButton(
-                        text = stringResource(R.string.calendar_start_empty),
-                        onClick = viewModel::startEmpty,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-
-            is CalendarState.Logging -> LoggingView(state, viewModel, onMenu = { menuOf = it })
-
-            // Without the key, it would be scrolled as far as the one of the date before
-            is CalendarState.Reading -> key(state.date) {
-                ReadingView(
-                    entries = state.entries,
-                    note = state.note,
-                    onEdit = viewModel::edit,
-                    onDelete = { askedDate = state.date }
-                )
-            }
-        }
+        Workout(
+            state = state,
+            today = today,
+            viewModel = viewModel,
+            onMenu = { menuOf = it },
+            onDelete = { askedDate = state.date }
+        )
     }
     val entries = (state as? CalendarState.Logging)?.entries.orEmpty()
     LoggingMenu(
@@ -149,6 +128,40 @@ private fun SelectedDate(
             onConfirm = { viewModel.delete(state.date) },
             onClose = { askedDate = null }
         )
+    }
+}
+
+/** The [state] of the selected date below its title. */
+@Composable
+private fun Workout(
+    state: CalendarState.OfDate,
+    today: LocalDate,
+    viewModel: CalendarViewModel,
+    onMenu: (id: String) -> Unit,
+    onDelete: () -> Unit
+) {
+    when (state) {
+        is CalendarState.NoWorkout ->
+            if (state.date > today) {
+                Text(
+                    text = stringResource(R.string.calendar_future),
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                MainButton(
+                    text = stringResource(R.string.calendar_start_empty),
+                    onClick = viewModel::startEmpty,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+
+        is CalendarState.Logging -> LoggingView(state, viewModel, onMenu)
+
+        // Without the key, it would be scrolled as far as the one of the date before
+        is CalendarState.Reading -> key(state.date) {
+            ReadingView(state.entries, state.note, onEdit = viewModel::edit, onDelete = onDelete)
+        }
     }
 }
 
