@@ -56,6 +56,10 @@ interface WorkoutDao {
         values: List<SetValueRow>
     )
 
+    /** Gives all entries of the Exercise [from] to the Exercise [into], in every Workout. */
+    @Query("UPDATE workout_entry SET exercise_id = :into WHERE exercise_id = :from")
+    suspend fun moveEntries(from: String, into: String)
+
     /**
      * Gives the Default Unit to all values without a unit, if their Part has one, in the Workout of [date] or in every
      * entry of [exerciseId]. They are from before the Part had a weight. So a weight that is entered there later has a

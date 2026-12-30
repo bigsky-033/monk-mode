@@ -3,8 +3,11 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.MergeProblem
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.isSuperset
+import com.bigsky033.monkmode.gymlog.domain.mergeProblem
+import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -70,6 +73,31 @@ class CatalogStore @Inject constructor(
         }
     }
 
+    /**
+     * Merges the Exercise [from] into the one with the ID [into], and deletes it. All its entries then belong to that one,
+     * and nothing else about them changes. It does all of this or nothing.
+     *
+     * [change] is a last change to [from] that may not be saved yet. So it cannot get lost while the merge succeeds.
+     */
+    suspend fun merge(
+        from: String,
+        into: String,
+        change: (Exercise) -> Exercise = { it }
+    ): Result<MergeResult> = writes.run {
+        require(from != into) { "It cannot be merged into itself" }
+        database.withWriteTransaction {
+            val removed = change(get(from))
+            val remaining = get(into)
+            val problem = removed.mergeProblem(remaining)
+            if (problem != null) return@withWriteTransaction MergeResult.DoesNotFit(problem)
+            database.workouts().moveEntries(from, into)
+            // Before the other one gets its names. The database refuses it if anything still uses the Exercise.
+            dao.delete(from)
+            update(remaining.mergeWith(removed))
+            MergeResult.Merged
+        }
+    }
+
     private fun Exercise.canBecomeWhileUsed(after: Exercise): Boolean {
         fun Exercise.fixed() = parts.map { it.name to it.type } to sharedWeight
         if (isSuperset || after.isSuperset) return fixed() == after.fixed()
@@ -107,6 +135,16 @@ sealed interface SaveResult {
 
     /** Nothing was saved, because [by] already has one of the names, as its own name or as an Alias. */
     data class NameTaken(val by: Exercise) : SaveResult
+}
+
+sealed interface MergeResult {
+    data object Merged : MergeResult
+
+    /** Nothing has changed. */
+    sealed interface Refused : MergeResult
+
+    /** The Sets of the one do not fit to the other. */
+    data class DoesNotFit(val problem: MergeProblem) : Refused
 }
 
 private fun ExerciseRows.toExercise() = Exercise(
