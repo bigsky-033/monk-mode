@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.history
 
 import androidx.activity.compose.setContent
+import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -8,13 +9,16 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.SavedStateHandle
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -167,6 +171,14 @@ class HistoryScreenTest {
         assertEquals(before, marks())
     }
 
+    @Test
+    fun `says so when there is no performed Set`() {
+        show(squat, monday to listOf(set(PartValues(6_250, Kg, reps = 5)).copy(performed = false)))
+
+        app.waitUntilExactlyOneExists(hasText(text(R.string.history_empty)), WAIT_LIMIT)
+        app.onNodeWithText("Date").assertDoesNotExist()
+    }
+
     private fun show(
         exercise: Exercise,
         vararg sets: Pair<LocalDate, List<WorkoutSet>>,
@@ -223,4 +235,6 @@ class HistoryScreenTest {
 
     private fun left(text: String): Float =
         app.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+
+    private fun text(@StringRes id: Int) = app.activity.getString(id)
 }

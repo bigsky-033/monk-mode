@@ -183,6 +183,8 @@
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <string name="exercise_delete_warning">You cannot undo this.</string>
 
+    <!-- What was done of one exercise so far -->
+    <string name="history_empty">No history yet.</string>
     <string name="history_date">Date</string>
     <string name="history_date_pattern">MMM d, yyyy</string>
     <string name="history_label_and_note">Label\u00A0· note</string>

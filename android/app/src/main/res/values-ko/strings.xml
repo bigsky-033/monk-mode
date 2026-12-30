@@ -164,6 +164,7 @@
     <string name="exercise_delete_question">“%1$s” 운동을 삭제할까요?</string>
     <string name="exercise_delete_warning">삭제한 운동은 되돌릴 수 없습니다.</string>
 
+    <string name="history_empty">아직 기록이 없습니다.</string>
     <string name="history_date">날짜</string>
     <string name="history_date_pattern">yy.MM.dd</string>
     <string name="history_label_and_note">라벨\u00A0· 메모</string>
