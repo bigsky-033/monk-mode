@@ -38,13 +38,24 @@ import java.time.OffsetDateTime
 
 /**
  * Covers the whole app while an import is going on, so that nobody changes the data that is about to be replaced. It also
- * asks the user.
+ * asks the user, and says when it has failed.
  */
 @Composable
 fun ImportDialog(viewModel: ImportViewModel = hiltViewModel()) {
     val shown by viewModel.step.collectAsStateWithLifecycle()
-    val step = shown ?: return
-    StepDialog(step, onReplace = viewModel::replace, onCancel = { viewModel.cancel(step) })
+    // Starts with nothing, so that the dialog opens after a sheet that comes back with the screen, and not below it
+    val failed by viewModel.failure.collectAsStateWithLifecycle(initialValue = null)
+    val step = shown
+    val failure = failed
+    if (step != null) {
+        StepDialog(
+            step,
+            onReplace = viewModel::replace,
+            onCancel = { viewModel.cancel(step) }
+        )
+    } else if (failure != null) {
+        ImportFailedDialog(failure, onClose = { viewModel.close(failure) })
+    }
 }
 
 /** One dialog for all steps. With a small file, two of them would only flicker. */
