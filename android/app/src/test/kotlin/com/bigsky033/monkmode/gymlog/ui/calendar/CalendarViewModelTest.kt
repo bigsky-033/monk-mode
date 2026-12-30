@@ -139,11 +139,11 @@ class CalendarViewModelTest {
             viewModel.state.first { it is CalendarState.Logging && it.date == monday }
 
             clock.time = tuesday.atTime(0, 30)
-            viewModel.comeToFront().join()
+            leaveAndComeBack()
             assertEquals(monday, (viewModel.state.value as CalendarState.Logging).date)
 
             clock.time = tuesday.atTime(8, 0)
-            viewModel.comeToFront()
+            leaveAndComeBack()
             viewModel.state.first { it == CalendarState.NoWorkout(tuesday) }
         }
 
@@ -311,11 +311,11 @@ class CalendarViewModelTest {
         viewModel.changeValue(id, ValueType.Reps, "8")
 
         clock.time = tuesday.atTime(8, 0)
-        viewModel.comeToFront().join()
+        leaveAndComeBack()
         assertEquals(8, entries().single().entry.sets.single().values.single().reps)
 
         saveAgain()
-        viewModel.comeToFront().join()
+        leaveAndComeBack()
         assertEquals(8, savedValues()?.reps)
     }
 
@@ -330,6 +330,11 @@ class CalendarViewModelTest {
         // Nobody can save it any more when the screen has ended
         ViewModelStore().apply { put("calendar", viewModel) }.clear()
         assertFalse(catalog.observeIsUsed(legPress.id).first())
+    }
+
+    private suspend fun leaveAndComeBack() {
+        viewModel.leave()
+        viewModel.comeToFront().join()
     }
 
     private suspend fun refuseToSave() = execute(

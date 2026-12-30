@@ -1,12 +1,16 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -54,17 +58,65 @@ class CalendarDateTest {
         waitFor("Tuesday, January 5")
     }
 
-    private fun assertShows(date: String) {
+    @Test
+    @Config(qualifiers = "en")
+    fun `turning the phone after midnight keeps the date`() {
+        assertShows("Monday, January 4")
+        clock.time = clock.time.plusHours(8)
+
+        app.activityRule.scenario.recreate()
+        show()
+        // A new date would come from the database, a moment later
+        repeat(20) {
+            Thread.sleep(10)
+            app.waitForIdle()
+        }
+        waitFor("Monday, January 4")
+
+        app.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        app.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitFor("Tuesday, January 5")
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `shows the new day also when the user comes back before the screen has stopped`() {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        app.runOnUiThread {
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+            app.activity.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    CalendarScreen(viewModel)
+                }
+            }
+        }
+        waitFor("Monday, January 4")
+        clock.time = clock.time.plusHours(8)
+
+        app.runOnUiThread {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+
+        waitFor("Tuesday, January 5")
+    }
+
+    private val viewModel by lazy {
         val database = inMemoryDatabase()
         val writes = WriteQueue()
-        val viewModel = CalendarViewModel(
-            SavedStateHandle(),
-            WorkoutStore(database, writes, clock),
-            CatalogStore(database, writes),
-            clock
-        )
-        app.runOnUiThread { app.activity.setContent { CalendarScreen(viewModel) } }
+        val workouts = WorkoutStore(database, writes, clock)
+        CalendarViewModel(SavedStateHandle(), workouts, CatalogStore(database, writes), clock)
+    }
+
+    private fun assertShows(date: String) {
+        show()
         waitFor(date)
+    }
+
+    private fun show() = app.runOnUiThread {
+        app.activity.setContent { CalendarScreen(viewModel) }
     }
 
     private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)

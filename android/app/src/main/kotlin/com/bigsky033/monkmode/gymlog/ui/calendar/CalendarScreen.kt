@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
@@ -21,9 +23,19 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
         viewModel.comeToFront()
-        onStopOrDispose { viewModel.leave() }
+        onStopOrDispose { }
+    }
+    // Another tab takes over at once, but this screen only stops when it is out of sight. In between, the phone can be
+    // turned, or the user can come back.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.comeToFront()
+        onPauseOrDispose {
+            // When the phone is turned, Android only creates the screen again
+            if (activity?.isChangingConfigurations != true) viewModel.leave()
+        }
     }
 
     Column {

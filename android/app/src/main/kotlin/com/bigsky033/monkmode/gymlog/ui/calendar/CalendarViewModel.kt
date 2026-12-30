@@ -95,16 +95,25 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
+    private var isInFront = false
+
     /**
      * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A Workout
      * that still cannot be saved stays, because it is nowhere else.
+     *
+     * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
      */
     fun comeToFront() = viewModelScope.launch {
+        if (isInFront) return@launch
+        isInFront = true
         if (shown.value?.save() != false) show(workouts.currentDate())
     }
 
-    /** The last chance to save what could not be saved before. */
-    fun leave() = saveAgain()
+    /** The user goes to another screen or app. It is the last chance to save what could not be saved before. */
+    fun leave() {
+        isInFront = false
+        saveAgain()
+    }
 
     /** What is still not saved is lost now. So it must not hold on to its Exercises any more. */
     override fun onCleared() = workouts.setUnsaved(null)
