@@ -45,7 +45,7 @@ class GymLogDataTest {
     private val clock = TestClock(LocalDateTime.of(2030, 5, 12, 19, 0))
     private val catalog = CatalogStore(database, writes)
     private val workouts = WorkoutStore(database, writes, clock)
-    private val data = GymLogData(database, writes)
+    private val data = GymLogData(database, writes, clock)
 
     @AfterTest
     fun close() = database.close()
@@ -160,7 +160,7 @@ class GymLogDataTest {
             }
         }
         var differences = 0
-        val data = GymLogData(database, writes)
+        val data = GymLogData(database, writes, clock)
         while (writer.isAlive) {
             val backup = data.readAll()
             val name = backup.exercises.single().name
