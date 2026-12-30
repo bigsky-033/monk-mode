@@ -64,6 +64,10 @@ _Avoid_: Abandoned, stale, unfinished. Only on screen, where nobody should feel 
 One **Exercise** as it appears in one **Workout**, with its **Sets** and a note for that day.
 _Avoid_: Workout exercise, item
 
+**Swap**:
+To put another **Exercise** in the place of a **Workout Entry**. It gets a new **Workout Entry**. If the old one has **Performed Sets**, it stays above with only those.
+_Avoid_: Replace, change, exchange
+
 **Set**:
 One effort within a **Workout Entry**, measured according to the **Exercise Type**. For a **Superset**, one **Set** is one round through all its **Parts**.
 _Avoid_: Row, line, record
