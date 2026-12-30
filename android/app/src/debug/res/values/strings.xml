@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The difference comes first, because the home screen cuts off long names -->
+    <string name="app_name">Test Monk Mode</string>
+</resources>

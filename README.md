@@ -33,6 +33,8 @@ cd android
 
 The first build takes a few minutes, because it downloads Gradle, the libraries and missing parts of the Android SDK.
 
+Both ways install an app called **Test Monk Mode** with a gray icon. For Android, it is another app than the real Monk Mode with the blue icon. Both can be on one phone, and each has its own data.
+
 ## Check your changes
 
 ```sh

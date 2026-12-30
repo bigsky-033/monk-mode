@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gray instead of blue, to tell it apart from the real app -->
+    <color name="ic_launcher_background">#5F6B7A</color>
+</resources>
