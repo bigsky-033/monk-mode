@@ -42,6 +42,12 @@ android {
             // uninstall that one first, because it has another key. The training log would be gone.
             applicationIdSuffix = ".debug"
         }
+        release {
+            // R8 would make the app smaller, by leaving out and renaming code. A mistake there, for example in how the
+            // database or a Backup is read, would show up only in the release, and the tests run with the debug build.
+            // The app is installed by hand on one phone, so its size does not matter.
+            isMinifyEnabled = false
+        }
     }
 
     // Libraries bring texts in about 80 languages. Without this, a French phone would mix French into the English app.
