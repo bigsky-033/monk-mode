@@ -15,6 +15,7 @@ import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -195,6 +196,29 @@ class WorkoutStoreTest {
 
         clock.time = tuesday.atTime(5, 1)
         assertEquals(tuesday, workouts.currentDate())
+    }
+
+    @Test
+    fun `a Workout that was finished past midnight does not hold the date`() = runTest {
+        clock.time = monday.atTime(23, 0)
+        workouts.edit(monday) { Workout(monday) }
+        clock.time = tuesday.atTime(0, 30)
+        workouts.edit(monday) { it?.copy(finished = true) }
+        assertEquals(tuesday, workouts.currentDate())
+
+        // Edited again, it goes on
+        workouts.edit(monday) { it?.reopen() }
+        assertEquals(monday, workouts.currentDate())
+    }
+
+    @Test
+    fun `a finished Workout does not hide an older one that is still going on`() = runTest {
+        clock.time = monday.atTime(23, 0)
+        workouts.edit(monday) { Workout(monday) }
+        clock.time = tuesday.atTime(1, 0)
+        workouts.edit(tuesday) { Workout(tuesday, finished = true) }
+
+        assertEquals(monday, workouts.currentDate())
     }
 
     @Test

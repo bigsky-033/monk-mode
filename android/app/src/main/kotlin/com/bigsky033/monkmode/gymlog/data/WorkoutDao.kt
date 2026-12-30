@@ -16,11 +16,12 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE date = :date")
     suspend fun find(date: String): WorkoutRows?
 
-    /** The date of the Workout that was changed last, if that was between [from] and [to]. */
+    /** The date of the Workout in progress that was changed last, if that was between [from] and [to]. */
     @Query(
-        "SELECT date FROM workout WHERE changed_at BETWEEN :from AND :to ORDER BY changed_at DESC LIMIT 1"
+        "SELECT date FROM workout WHERE finished = 0 AND changed_at BETWEEN :from AND :to " +
+            "ORDER BY changed_at DESC LIMIT 1"
     )
-    suspend fun findLastChanged(from: Long, to: Long): String?
+    suspend fun findInProgress(from: Long, to: Long): String?
 
     /** Once for each time an Exercise was used, the latest one first. */
     @Query("SELECT exercise_id FROM workout_entry ORDER BY workout_date DESC, position DESC")

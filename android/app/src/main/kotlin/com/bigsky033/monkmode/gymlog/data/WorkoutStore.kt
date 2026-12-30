@@ -29,12 +29,12 @@ class WorkoutStore @Inject constructor(
 
     /**
      * The date to log on now. It is today, or the date of a Workout that is still going on. So training past midnight
-     * stays in the Workout it started in.
+     * stays in the Workout it started in, until that one is finished.
      */
     suspend fun currentDate(): LocalDate {
         val now = clock.instant()
         // A time in the future comes from a clock that was wrong, and must not hold the date for long
-        val goingOn = dao.findLastChanged((now - ForgottenAfter).toEpochMilli(), now.toEpochMilli())
+        val goingOn = dao.findInProgress((now - ForgottenAfter).toEpochMilli(), now.toEpochMilli())
         return goingOn?.let(LocalDate::parse) ?: LocalDate.now(clock)
     }
 
