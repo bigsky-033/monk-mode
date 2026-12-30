@@ -66,9 +66,9 @@ internal data class UnsavedWorkouts(
     /** The Workout on screen. After a failed write, it can take a while until it is saved. */
     val onScreen: Workout? = null,
     /** What Undo would bring back, as long as it is offered. */
-    val forUndo: Workout? = null
+    val forUndo: List<Workout> = emptyList()
 ) {
-    fun use(exerciseId: String) = listOfNotNull(onScreen, forUndo).any { workout ->
+    fun use(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
         workout.entries.any { it.exerciseId == exerciseId }
     }
 }

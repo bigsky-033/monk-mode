@@ -69,11 +69,11 @@ class WorkoutStore @Inject constructor(
     }
 
     /**
-     * The same for a [workout] that Undo would bring back. It has to be told before the Workout changes, and to stay
-     * until Undo is not offered any more. Then Undo can always save what it brings back.
+     * The same for the [workouts] that Undo would bring back. It has to be told before they change, and to stay until
+     * Undo is not offered any more. Then Undo can always save what it brings back.
      */
-    fun setForUndo(workout: Workout?) {
-        writes.unsavedWorkouts.update { it.copy(forUndo = workout) }
+    fun setForUndo(workouts: List<Workout>) {
+        writes.unsavedWorkouts.update { it.copy(forUndo = workouts) }
     }
 
     private suspend fun insert(workout: Workout) {

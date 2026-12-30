@@ -103,7 +103,7 @@ class CalendarViewModel @Inject constructor(
     /** Says it instead of the last [message]. The Undo of that one ends, and so nothing has to wait for it any more. */
     private fun say(message: Message?) {
         mutableMessage.value = message
-        workouts.setForUndo(null)
+        workouts.setForUndo(emptyList())
     }
 
     private fun entries(
@@ -313,7 +313,7 @@ class CalendarViewModel @Inject constructor(
         val before = shown.workout.value
         if (after == before) return
         isAdding.value = false
-        workouts.setForUndo(before)
+        workouts.setForUndo(listOfNotNull(before))
         shown.replace(after)
         mutableMessage.value = Message(text, undo = { shown.replace(before) })
     }
