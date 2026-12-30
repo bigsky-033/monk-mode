@@ -1,0 +1,24 @@
+package com.bigsky033.monkmode.gymlog.domain
+
+/** The Sets of all entries that count as training done. */
+val Workout.performedSets: List<WorkoutSet>
+    get() = entries.flatMap { it.sets }.filter { it.performed }
+
+/**
+ * Keeps only the [performedSets], and the entries that have one. Without any, nothing changes.
+ *
+ * The [PartValues.originalWeight] goes too. It is only there to switch back while the Workout is in progress.
+ */
+fun Workout.finish(): Workout {
+    if (performedSets.isEmpty()) return this
+    val performed = entries.map { entry ->
+        entry.copy(sets = entry.sets.filter { it.performed }.map { it.withoutOriginalWeight() })
+    }
+    return copy(entries = performed.filter { it.sets.isNotEmpty() }, finished = true)
+}
+
+private fun WorkoutSet.withoutOriginalWeight() =
+    copy(values = values.map { it.copy(originalWeight = null) })
+
+/** Makes a finished Workout one in progress again, with everything it has. */
+fun Workout.reopen(): Workout = copy(finished = false)

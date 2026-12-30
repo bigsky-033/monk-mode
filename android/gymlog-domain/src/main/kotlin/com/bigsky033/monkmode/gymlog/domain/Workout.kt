@@ -4,7 +4,12 @@ import java.time.LocalDate
 import java.util.UUID
 
 /** Everything trained on one calendar date. The date identifies it. */
-data class Workout(val date: LocalDate, val entries: List<WorkoutEntry> = emptyList())
+data class Workout(
+    val date: LocalDate,
+    val entries: List<WorkoutEntry> = emptyList(),
+    /** Whether it is over. It then has only performed Sets. */
+    val finished: Boolean = false
+)
 
 /** One [Exercise] as it appears in one [Workout]. It has at least one Set. */
 data class WorkoutEntry(val id: String, val exerciseId: String, val sets: List<WorkoutSet>)
@@ -58,10 +63,11 @@ data class PartValues(
 fun Workout.entryToContinue(): WorkoutEntry? =
     entries.find { entry -> entry.sets.any { !it.performed } } ?: entries.lastOrNull()
 
-/** Adds [exercise] at the end, with one empty Set in the Default Unit. */
+/** Adds [exercise] at the end, with one empty Set in the Default Unit. So a finished Workout is in progress again. */
 fun Workout.add(exercise: Exercise): Workout {
     val empty = WorkoutSet(newId(), exercise.parts.map { PartValues(unit = it.defaultUnit) })
-    return copy(entries = entries + WorkoutEntry(newId(), exercise.id, listOf(empty)))
+    val entry = WorkoutEntry(newId(), exercise.id, listOf(empty))
+    return copy(entries = entries + entry, finished = false)
 }
 
 /** Adds a Set to the entry, with the values of the one above. It is not performed yet. */
