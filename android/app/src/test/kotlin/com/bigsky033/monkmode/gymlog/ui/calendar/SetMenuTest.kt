@@ -18,6 +18,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
@@ -145,6 +146,43 @@ class SetMenuTest {
         app.onNode(hasText(text(R.string.undo))).performClick()
         waitFor(hasContentDescription(text(R.string.logging_more_of_set, 3)))
         assertEquals(before, calendar.savedSets)
+    }
+
+    @Test
+    fun `a Set that comes back with Undo is on screen as a whole, and so is an added one`() {
+        calendar.show(entry(20, 20, 20, 20, 20, id = "b", exercise = superset))
+        val addSet = app.onNode(hasText(text(R.string.logging_add_set)))
+        addSet.performScrollTo()
+        waitForWhole(set = 5)
+
+        // After both, there are as many Sets as when the entry was opened
+        delete(5)
+        app.onNode(hasText(text(R.string.undo))).performClick()
+        waitForWhole(set = 5)
+        delete(5)
+        addSet.performClick()
+        waitForWhole(set = 5)
+
+        menu(1).performScrollTo()
+        delete(1)
+        app.onNode(hasText(text(R.string.undo))).performClick()
+        waitForWhole(set = 1)
+    }
+
+    private fun delete(set: Int) {
+        openMenu(set)
+        app.onNode(hasText(text(R.string.logging_delete_set))).performClick()
+        waitFor(hasText(text(R.string.logging_set_deleted)))
+    }
+
+    /** Both Parts of the Superset, with nothing cut off. */
+    private fun waitForWhole(set: Int) = app.waitUntil(WAIT_LIMIT) {
+        app.waitForIdle()
+        val labels = listOf(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
+        val fields = labels.flatMap {
+            app.onAllNodes(hasText(text(it, set), substring = true)).fetchSemanticsNodes()
+        }
+        fields.size == 4 && fields.all { it.boundsInRoot.height == it.size.height.toFloat() }
     }
 
     @Test

@@ -215,13 +215,12 @@ private fun OpenEntry(
     onMenu: (id: String) -> Unit
 ) {
     val card = remember { BringIntoViewRequester() }
-    val addSet = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
-    val setCount = state.entry.sets.size
-    val firstSetCount = remember { setCount }
-    LaunchedEffect(setCount) {
+    var isCardOnScreen by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        isCardOnScreen = true
         // The entry that was open above has just closed, so this one is somewhere else now
-        if (setCount == firstSetCount) card.bringIntoView() else addSet.bringIntoView()
+        card.bringIntoView()
     }
     Surface(
         modifier = Modifier.bringIntoViewRequester(card).padding(vertical = 8.dp),
@@ -255,11 +254,17 @@ private fun OpenEntry(
             }
             state.entry.sets.zip(state.entry.setNumbers).forEach { (set, number) ->
                 key(set.id) {
-                    // Without it, the lines of the Sets would run into each other
-                    val hasLines = !state.exercise.fitsOneRow
-                    if (hasLines) HorizontalDivider(Modifier.padding(CardPadding, 3.dp))
-                    SetRow(number, set, columns, state, viewModel, onMenu)
-                    LabelAndNote(set)
+                    // Added, or brought back with Undo. The first Sets come together with the card.
+                    val isLater = remember { isCardOnScreen }
+                    val row = remember { BringIntoViewRequester() }
+                    LaunchedEffect(Unit) { if (isLater) row.bringIntoView() }
+                    Column(Modifier.bringIntoViewRequester(row)) {
+                        // Without it, the lines of the Sets would run into each other
+                        val hasLines = !state.exercise.fitsOneRow
+                        if (hasLines) HorizontalDivider(Modifier.padding(CardPadding, 3.dp))
+                        SetRow(number, set, columns, state, viewModel, onMenu)
+                        LabelAndNote(set)
+                    }
                 }
             }
             // An Exercise that is just done is done once
@@ -269,9 +274,7 @@ private fun OpenEntry(
                         focus.clearFocus()
                         viewModel.addSet(state.entry.id)
                     },
-                    modifier = Modifier
-                        .padding(horizontal = CardPadding)
-                        .bringIntoViewRequester(addSet)
+                    modifier = Modifier.padding(horizontal = CardPadding)
                 ) {
                     Text(stringResource(R.string.logging_add_set))
                 }
