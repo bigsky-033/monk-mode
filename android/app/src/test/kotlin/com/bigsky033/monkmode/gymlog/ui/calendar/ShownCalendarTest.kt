@@ -24,6 +24,7 @@ import java.time.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -224,12 +225,31 @@ class ShownCalendarTest {
     }
 
     @Test
+    fun `whatever the user does with the calendar saves what could not be saved before`() =
+        onScreen(ticked(monday)) {
+            val actions = listOf<() -> Unit>(
+                { viewModel.switchCalendar() },
+                // Now it is the month view, which selects no date
+                { viewModel.turnCalendar(-1) },
+                // There is none
+                { viewModel.goToNextWorkout() }
+            )
+            actions.forEachIndexed { index, action ->
+                refuseWorkouts()
+                viewModel.changeNote(monday, "$index")
+                allowWorkouts()
+                assertNotEquals("$index", workouts.observe(monday).first()?.note)
+
+                action()
+                writes.run { }
+                assertEquals("$index", workouts.observe(monday).first()?.note)
+            }
+        }
+
+    @Test
     fun `nothing in the calendar moves while the Workout on screen cannot be saved`() =
         onScreen(ticked(monday)) {
-            execute(
-                "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
-                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
-            )
+            refuseWorkouts()
             viewModel.changeNote(monday, "출장지 헬스장")
             viewModel.switchCalendar()
             viewModel.turnCalendar(-1)
@@ -245,7 +265,7 @@ class ShownCalendarTest {
             writes.run { }
             assertEquals(monday, waitFor { !it.isMonth }.selected)
 
-            execute("DROP TRIGGER refuse")
+            allowWorkouts()
             goTo(sunday)
             waitFor { it.selected == sunday }
         }
@@ -286,6 +306,13 @@ class ShownCalendarTest {
         test(restarted)
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
     }
+
+    private suspend fun refuseWorkouts() = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun allowWorkouts() = execute("DROP TRIGGER refuse")
 
     private suspend fun execute(sql: String) {
         writes.run { }

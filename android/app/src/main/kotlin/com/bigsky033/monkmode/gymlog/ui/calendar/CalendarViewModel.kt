@@ -282,8 +282,8 @@ class CalendarViewModel @Inject constructor(
     fun goToNextWorkout() = goToWorkout { firstAfter(it) }
 
     private fun goToWorkout(find: List<LocalDate>.(from: LocalDate) -> LocalDate?) {
-        val from = latestDate ?: return
-        workoutDates.value?.find(from)?.let(::goTo)
+        val next = latestDate?.let { workoutDates.value?.find(it) }
+        if (next != null) goTo(next) else saveAgain()
     }
 
     /** False when the date on screen has to stay. Then the calendar stays as it is, too. */
@@ -301,6 +301,7 @@ class CalendarViewModel @Inject constructor(
     fun switchCalendar() {
         wantsMonth.value = !isMonthShown
         otherMonth.value = null
+        saveAgain()
     }
 
     /** Lets the Workout decide again what the calendar shows. */
@@ -317,6 +318,7 @@ class CalendarViewModel @Inject constructor(
         val date = latestDate ?: return
         if (isMonthShown) {
             otherMonth.value = (otherMonth.value ?: YearMonth.from(date)).plusMonths(pages)
+            saveAgain()
         } else {
             goTo(date.plusWeeks(pages), onShown = { wantsMonth.value = false })
         }
