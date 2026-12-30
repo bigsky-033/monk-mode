@@ -99,10 +99,10 @@ fun LoggingView(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 8.dp, end = 8.dp, bottom = spaceForMessage())
         ) {
-            state.entries.forEach {
+            state.entries.forEachIndexed { index, it ->
                 key(it.entry.id) {
                     if (it.isOpen) {
-                        OpenEntry(it, viewModel, onMenu)
+                        OpenEntry(it, index, viewModel, onMenu)
                     } else {
                         ClosedEntry(it, viewModel::open)
                     }
@@ -223,15 +223,16 @@ private fun Progress(state: EntryState) {
 @Composable
 private fun OpenEntry(
     state: EntryState,
+    index: Int,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit
 ) {
     val card = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
     var isCardOnScreen by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(index) {
         isCardOnScreen = true
-        // The entry that was open above has just closed, so this one is somewhere else now
+        // It has moved, or the entry that was open above has just closed. So this one is somewhere else now.
         card.bringIntoView()
     }
     Surface(

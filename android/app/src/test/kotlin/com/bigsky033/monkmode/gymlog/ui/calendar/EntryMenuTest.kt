@@ -88,6 +88,24 @@ class EntryMenuTest {
     }
 
     @Test
+    fun `an entry that moves far is still on screen`() {
+        val twelve = IntArray(12) { 20 }
+        calendar.show(entry(airSquat, 25), entry(wallSit, 60), entry(hipThrust, *twelve))
+        app.onNode(hasText("Hip thrust")).performScrollTo().performClick()
+        openMenu(hipThrust)
+
+        repeat(2) { action(R.string.logging_move_up).performClick() }
+        close()
+        app.onNode(menuOf(hipThrust)).assertIsDisplayed()
+
+        app.onNode(hasText("Air squat")).performScrollTo().performClick()
+        openMenu(airSquat)
+        action(R.string.logging_move_down).performClick()
+        close()
+        app.onNode(menuOf(airSquat)).assertIsDisplayed()
+    }
+
+    @Test
     fun `a note that is being typed goes on in its entry when that one moves`() {
         calendar.show(*entries)
         openMenu(airSquat)
