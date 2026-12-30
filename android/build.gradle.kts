@@ -46,6 +46,7 @@ kover {
                     "LoggingView",
                     "PartName",
                     "ReadingView",
+                    "SetLayout",
                     "SpokenTime",
                     "WorkoutMenu",
                     "MonkModeApp",

@@ -11,13 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -55,7 +53,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
@@ -162,9 +159,6 @@ private fun Progress(state: EntryState) {
     )
 }
 
-private val SetNumberWidth = 40.dp
-private val TickSize = 48.dp
-
 @Composable
 private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
     val card = remember { BringIntoViewRequester() }
@@ -225,19 +219,17 @@ private fun ColumnNames(
     state: EntryState,
     onSwitchUnit: (ValueColumn) -> Unit
 ) {
-    SetColumns {
-        ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
-        columns.forEach {
-            val modifier = Modifier.weight(1f)
-            val partName = state.exercise.partNameOf(it)
-            val spokenName = ofPart(partName, stringResource(it.type.spokenColumnName))
-            when {
-                it.type == ValueType.Weight -> UnitButton(state, it, onSwitchUnit, modifier)
-                partName != null -> PartName(partName, modifier, spokenName)
-                else -> ColumnName(stringResource(it.type.columnName), modifier, spokenName)
-            }
+    SetLayout(
+        columns = columns,
+        number = { ColumnName(stringResource(R.string.logging_set)) }
+    ) { column, modifier ->
+        val partName = state.exercise.partNameOf(column)
+        val spokenName = ofPart(partName, stringResource(column.type.spokenColumnName))
+        when {
+            column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
+            partName != null -> PartName(partName, modifier, spokenName)
+            else -> ColumnName(stringResource(column.type.columnName), modifier, spokenName)
         }
-        Spacer(Modifier.width(TickSize))
     }
 }
 
@@ -319,7 +311,7 @@ private fun UnitButton(
 
 /** A screen reader says the [spokenName] instead, so that a short [name] is clear. */
 @Composable
-private fun ColumnName(name: String, modifier: Modifier, spokenName: String = name) {
+private fun ColumnName(name: String, modifier: Modifier = Modifier, spokenName: String = name) {
     Text(
         text = name,
         modifier = modifier
@@ -329,16 +321,6 @@ private fun ColumnName(name: String, modifier: Modifier, spokenName: String = na
         maxLines = 1,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall
-    )
-}
-
-@Composable
-private fun SetColumns(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
     )
 }
 
@@ -394,34 +376,33 @@ private fun SetRow(
         missingOnScreen().forEach { viewModel.changeValue(set.id, it, "") }
     }
 
-    SetColumns(Modifier.bringIntoViewRequester(row).padding(vertical = 3.dp)) {
-        Text(
-            text = "$number",
-            modifier = Modifier.width(SetNumberWidth),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
-        columns.forEach {
-            key(it) {
-                ValueInput(
-                    column = it,
-                    text = inputs.getValue(it),
-                    partName = state.exercise.partNameOf(it),
-                    number = number,
-                    set = set,
-                    columnUnit = state.entry.unitOf(it),
-                    modifier = Modifier.weight(1f)
-                        .focusRequester(focusRequesters.getValue(it)),
-                    onDone = if (it == columns.last()) ::tick else null
-                )
-            }
+    SetLayout(
+        columns = columns,
+        modifier = Modifier.bringIntoViewRequester(row).padding(vertical = 3.dp),
+        number = {
+            Text(
+                text = "$number",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        tick = {
+            Tick(
+                isTicked = set.performed,
+                label = stringResource(R.string.logging_tick_of_set, number),
+                onChange = { isTicked -> if (isTicked) tick() else untick() }
+            )
         }
-        if (columns.isEmpty()) Spacer(Modifier.weight(1f))
-        Tick(
-            isTicked = set.performed,
-            label = stringResource(R.string.logging_tick_of_set, number),
-            onChange = { isTicked -> if (isTicked) tick() else untick() }
+    ) { column, modifier ->
+        ValueInput(
+            column = column,
+            text = inputs.getValue(column),
+            partName = state.exercise.partNameOf(column),
+            number = number,
+            set = set,
+            columnUnit = state.entry.unitOf(column),
+            modifier = modifier.focusRequester(focusRequesters.getValue(column)),
+            onDone = if (column == columns.last()) ::tick else null
         )
     }
 }
