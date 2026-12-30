@@ -6,6 +6,7 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +44,19 @@ class CatalogStoreTest {
         catalog.save(Exercise(id = "1", name = "Shrug + Burpee + Pullover", parts))
 
         assertEquals(parts, catalog.observeAll().first().single().parts)
+    }
+
+    @Test
+    fun `reads whether the Parts share a weight`() = runTest {
+        val parts = listOf("Preacher", "Hammer").map {
+            Part(ExerciseType.WeightAndReps, WeightUnit.Lb, it)
+        }
+        val shared = newSuperset("Preacher curl + Hammer curl", parts, sharedWeight = true)
+        val separate = newSuperset("Hammer curl + Preacher curl", parts)
+
+        listOf(shared, separate).forEach { catalog.save(it) }
+
+        assertEquals(setOf(shared, separate), catalog.observeAll().first().toSet())
     }
 
     @Test

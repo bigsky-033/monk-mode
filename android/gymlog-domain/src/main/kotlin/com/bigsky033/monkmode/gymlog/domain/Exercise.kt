@@ -7,6 +7,8 @@ data class Exercise(
     val id: String,
     val name: String,
     val parts: List<Part>,
+    /** Whether all its Parts with a weight use the same one. Each of them still has it, together with its unit. */
+    val sharedWeight: Boolean = false,
     /** Other names that find it, in the order they were added. */
     val aliases: List<String> = emptyList(),
     val tags: Set<String> = emptySet(),
@@ -23,6 +25,10 @@ data class Exercise(
         if (isSuperset) {
             require(parts.all { isName(it.name) }) { "Each Part of a Superset needs a name" }
             require(repeatedName(parts.map { it.name }) == null) { "Two Parts have the same name" }
+        }
+        if (sharedWeight) {
+            require(canShareWeight(parts.map { it.type })) { "There is no weight to share" }
+            require(parts.mapNotNull { it.defaultUnit }.distinct().size == 1) { "It has one unit" }
         }
     }
 }
@@ -79,11 +85,26 @@ fun newExercise(name: String, type: ExerciseType, unit: WeightUnit) = Exercise(
     parts = listOf(partOf(type, unit))
 )
 
-/** A Superset that is not in the catalog yet. Each of its [parts] needs its own name. */
-fun newSuperset(name: String, parts: List<Part>): Exercise {
+/**
+ * A Superset that is not in the catalog yet. Each of its [parts] needs its own name. With a [sharedWeight], they all get
+ * the Default Unit of the first one that has a weight.
+ */
+fun newSuperset(name: String, parts: List<Part>, sharedWeight: Boolean = false): Exercise {
     require(parts.size > 1) { "A Superset has two or more Parts" }
-    return Exercise(UUID.randomUUID().toString(), name.trim(), parts)
+    val unit = parts.firstNotNullOfOrNull { it.defaultUnit }
+    return Exercise(
+        id = UUID.randomUUID().toString(),
+        name = name.trim(),
+        parts = if (sharedWeight) parts.map { it.withUnit(unit) } else parts,
+        sharedWeight = sharedWeight
+    )
 }
+
+private fun Part.withUnit(unit: WeightUnit?) =
+    if (type.hasWeight) copy(defaultUnit = unit) else this
+
+/** Whether Parts of these [types] have a weight that they can share. */
+fun canShareWeight(types: List<ExerciseType>): Boolean = types.count { it.hasWeight } > 1
 
 /** Gives the Exercise another [name], and forgets the old one. If the new name was an Alias, it is none any more. */
 fun Exercise.rename(name: String): Exercise = copy(
@@ -102,7 +123,7 @@ fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
 
 /** For the Sets of entries that are added from now on. The ones that are there keep their unit. */
 fun Exercise.changeDefaultUnit(unit: WeightUnit): Exercise =
-    copy(parts = parts.map { if (it.type.hasWeight) it.copy(defaultUnit = unit) else it })
+    copy(parts = parts.map { it.withUnit(unit) })
 
 /** The [unit] only matters for a [type] with a weight, and the [name] only in a Superset. */
 fun partOf(type: ExerciseType, unit: WeightUnit, name: String = "") =

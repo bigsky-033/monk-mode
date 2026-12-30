@@ -6,14 +6,19 @@ package com.bigsky033.monkmode.gymlog.domain
  */
 data class ValueColumn(
     val type: ValueType,
-    /** Their places in [Exercise.parts]. Usually one. */
+    /** Their places in [Exercise.parts]. Only a Shared Weight is for several. */
     val parts: List<Int>
 )
 
-/** In the order on screen. */
+/** In the order on screen. A Shared Weight comes first. */
 val Exercise.columns: List<ValueColumn>
-    get() = parts.flatMapIndexed { index, part ->
-        part.type.values.map { ValueColumn(it, listOf(index)) }
+    get() {
+        val withWeight = parts.indices.filter { parts[it].type.hasWeight }
+        val shared = ValueColumn(ValueType.Weight, withWeight).takeIf { sharedWeight }
+        val own = parts.flatMapIndexed { index, part ->
+            part.type.values.map { ValueColumn(it, listOf(index)) }
+        }
+        return listOfNotNull(shared) + own.filter { shared == null || it.type != ValueType.Weight }
     }
 
 /** Null while the value is empty. */

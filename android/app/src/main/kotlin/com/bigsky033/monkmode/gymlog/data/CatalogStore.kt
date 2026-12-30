@@ -101,13 +101,14 @@ private fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
     parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit, it.name) },
+    sharedWeight = exercise.sharedWeight,
     aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name },
     tags = tags.map { it.tag }.toSet(),
     fixedNote = exercise.fixedNote,
     hidden = exercise.hidden
 )
 
-private fun Exercise.toRow() = ExerciseRow(id, fixedNote = fixedNote, hidden = hidden)
+private fun Exercise.toRow() = ExerciseRow(id, sharedWeight, fixedNote, hidden)
 
 private fun Exercise.toNameRows() = names.mapIndexed { position, name ->
     ExerciseNameRow(nameKey(name), id, name, isMain = position == 0, position)
