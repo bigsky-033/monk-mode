@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.addTag
 import com.bigsky033.monkmode.gymlog.domain.changeDefaultUnit
@@ -89,9 +90,9 @@ class ExerciseViewModel @AssistedInject constructor(
         return saved["unit"] ?: shown?.exercise?.parts?.singleOrNull()?.defaultUnit ?: WeightUnit.Kg
     }
 
-    fun changeUnit(unit: WeightUnit) {
+    fun changeUnit(column: ValueColumn, unit: WeightUnit) {
         saved["unit"] = unit
-        edit { it.changeDefaultUnit(unit) }
+        edit { it.changeDefaultUnit(column, unit) }
     }
 
     /** Saves every change of the text at once. */

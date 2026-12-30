@@ -29,6 +29,15 @@ val Exercise.fitsOneRow: Boolean
 fun Exercise.partNameOf(column: ValueColumn): String? =
     if (isSuperset && column.parts.size == 1) parts[column.parts.single()].name else null
 
+/** The Default Unit of a weight, and null for any other [column]. */
+fun Exercise.defaultUnitOf(column: ValueColumn): WeightUnit? =
+    parts[column.parts.first()].defaultUnit.takeIf { column.type == ValueType.Weight }
+
+/** For the Sets of entries that are added from now on. The ones that are there keep their unit. */
+fun Exercise.changeDefaultUnit(column: ValueColumn, unit: WeightUnit): Exercise = copy(
+    parts = parts.mapIndexed { index, it -> if (index in column.parts) it.withUnit(unit) else it }
+)
+
 /** Null while the value is empty. */
 operator fun WorkoutSet.get(column: ValueColumn): Int? = values[column.parts.first()][column.type]
 

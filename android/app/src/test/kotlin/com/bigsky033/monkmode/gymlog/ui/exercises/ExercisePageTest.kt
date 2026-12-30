@@ -27,6 +27,8 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
 import kotlin.test.Test
@@ -98,6 +100,35 @@ class ExercisePageTest {
         app.waitUntilExactlyOneExists(hide, WAIT_LIMIT)
         assertFalse(saved().hidden)
     }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `each weight of a used Superset has its own Default Unit`() {
+        val names = listOf("Pullover", "Shrug")
+        val parts = names.map { partOf(ExerciseType.WeightAndReps, WeightUnit.Kg, it) }
+        showUsed(newSuperset("Pullover + Shrug", parts))
+        waitFor("Default unit of Pullover")
+        app.onAllNodes(hasText("lb"))[1].performScrollTo().performClick()
+
+        app.waitUntilExactlyOneExists(hasText("lb") and isSelected(), WAIT_LIMIT)
+        assertEquals(listOf(WeightUnit.Kg, WeightUnit.Lb), saved().parts.map { it.defaultUnit })
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `a Shared Weight has one Default Unit for all Parts`() {
+        val names = listOf("Preacher", "Hammer")
+        val parts = names.map { partOf(ExerciseType.WeightAndReps, WeightUnit.Kg, it) }
+        showUsed(newSuperset("Curls", parts, sharedWeight = true))
+        waitFor("Default unit")
+
+        app.onNodeWithText("lb").performScrollTo().performClick()
+
+        app.waitUntilExactlyOneExists(hasText("lb") and isSelected(), WAIT_LIMIT)
+        assertEquals(listOf(WeightUnit.Lb, WeightUnit.Lb), saved().parts.map { it.defaultUnit })
+    }
+
+    private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
 
     private fun showUsed(exercise: Exercise) {
         val monday = LocalDate.of(2027, 1, 4)

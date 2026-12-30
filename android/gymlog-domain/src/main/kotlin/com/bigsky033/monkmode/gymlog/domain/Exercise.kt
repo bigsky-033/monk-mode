@@ -100,7 +100,7 @@ fun newSuperset(name: String, parts: List<Part>, sharedWeight: Boolean = false):
     )
 }
 
-private fun Part.withUnit(unit: WeightUnit?) =
+internal fun Part.withUnit(unit: WeightUnit?) =
     if (type.hasWeight) copy(defaultUnit = unit) else this
 
 /** Whether Parts of these [types] have a weight that they can share. */
@@ -120,10 +120,6 @@ fun Exercise.changeType(type: ExerciseType, unit: WeightUnit): Exercise {
     require(parts.size == 1) { "Each Part has its own type" }
     return copy(parts = listOf(partOf(type, unit)))
 }
-
-/** For the Sets of entries that are added from now on. The ones that are there keep their unit. */
-fun Exercise.changeDefaultUnit(unit: WeightUnit): Exercise =
-    copy(parts = parts.map { it.withUnit(unit) })
 
 /** The [unit] only matters for a [type] with a weight, and the [name] only in a Superset. */
 fun partOf(type: ExerciseType, unit: WeightUnit, name: String = "") =

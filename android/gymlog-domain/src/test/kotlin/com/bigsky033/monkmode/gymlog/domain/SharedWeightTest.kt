@@ -29,6 +29,15 @@ class SharedWeightTest {
     }
 
     @Test
+    fun `it has one Default Unit`() {
+        assertEquals(Lb, curls.defaultUnitOf(weight))
+
+        val inKg = curls.changeDefaultUnit(weight, Kg)
+
+        assertEquals(listOf(Kg, Kg), inKg.parts.map { it.defaultUnit })
+    }
+
+    @Test
     fun `it leaves out a Part without a weight`() {
         val superset = superset(
             partOf(ExerciseType.Reps, Kg, "Air squat"),

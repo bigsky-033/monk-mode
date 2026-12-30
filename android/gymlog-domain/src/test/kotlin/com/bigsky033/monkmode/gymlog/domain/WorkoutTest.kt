@@ -137,7 +137,7 @@ class WorkoutTest {
     @Test
     fun `a new Default Unit is for new entries, and an old one stays in its unit`() {
         val inKg = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg)
-        val inLb = inKg.changeDefaultUnit(WeightUnit.Lb)
+        val inLb = inKg.changeDefaultUnit(inKg.columns.first(), WeightUnit.Lb)
 
         val workout = Workout(LocalDate.of(2027, 1, 4)).add(inKg)
         val changed = workout.addSet(workout.entries.single().id).add(inLb)

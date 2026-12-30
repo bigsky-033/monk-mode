@@ -37,7 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.defaultUnitOf
 import com.bigsky033.monkmode.gymlog.domain.hasTag
+import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.ui.ChipShape
 import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
@@ -123,9 +126,14 @@ private fun Page(
                 )
             }
         }
-        // A Superset has a unit for each Part, which comes with #14
-        exercise.parts.singleOrNull()?.defaultUnit?.let { unit ->
-            UnitChoice(unit, viewModel::changeUnit)
+        exercise.columns.forEach { column ->
+            exercise.defaultUnitOf(column)?.let { unit ->
+                UnitChoice(
+                    selected = unit,
+                    onSelect = { viewModel.changeUnit(column, it) },
+                    partName = exercise.partNameOf(column)
+                )
+            }
         }
         TextInput(
             text = rememberTextInput(state.fixedNote, onChange = viewModel::changeFixedNote),

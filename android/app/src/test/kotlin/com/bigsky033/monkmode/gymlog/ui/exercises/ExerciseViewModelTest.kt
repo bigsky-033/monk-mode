@@ -17,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeDefaultUnit
 import com.bigsky033.monkmode.gymlog.domain.changeType
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
@@ -108,7 +109,7 @@ class ExerciseViewModelTest {
     fun `changes the Default Unit`() = runTest {
         catalog.save(legPress)
 
-        viewModel.changeUnit(WeightUnit.Lb)
+        viewModel.changeUnit(legPress.columns.first(), WeightUnit.Lb)
 
         shown { it.exercise.parts == listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)) }
     }
@@ -125,7 +126,8 @@ class ExerciseViewModelTest {
 
     @Test
     fun `the unit comes back after a type without a weight, also in a new process`() = runTest {
-        catalog.save(legPress.changeDefaultUnit(WeightUnit.Lb))
+        val weight = legPress.columns.first()
+        catalog.save(legPress.changeDefaultUnit(weight, WeightUnit.Lb))
         shown { true }
         viewModel.changeType(ExerciseType.Time)
         shown { it.exercise.parts.single().type == ExerciseType.Time }

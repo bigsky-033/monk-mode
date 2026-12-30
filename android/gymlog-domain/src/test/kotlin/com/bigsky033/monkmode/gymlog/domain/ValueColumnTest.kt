@@ -27,6 +27,23 @@ class ValueColumnTest {
     }
 
     @Test
+    fun `each weight has a Default Unit of its own`() {
+        val (weightOfPullover, _, weightOfShrug) = exercise.columns
+        val units = exercise.columns.map(exercise::defaultUnitOf)
+        assertEquals(listOf(WeightUnit.Lb, null, WeightUnit.Kg, null), units)
+
+        val inKg = exercise.changeDefaultUnit(weightOfPullover, WeightUnit.Kg)
+        val shrugInLb = inKg.changeDefaultUnit(weightOfShrug, WeightUnit.Lb)
+
+        assertEquals(
+            listOf(WeightUnit.Kg, null, WeightUnit.Lb),
+            shrugInLb.parts.map {
+                it.defaultUnit
+            }
+        )
+    }
+
+    @Test
     fun `up to three values without cardio fit into one row, and one Part always does`() {
         fun fits(vararg types: ExerciseType, sharedWeight: Boolean = false): Boolean {
             val parts = types.mapIndexed { index, it -> partOf(it, WeightUnit.Kg, "Part $index") }
