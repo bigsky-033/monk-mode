@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.HistoryRow
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.ui.calendar.dateText
 import com.bigsky033.monkmode.gymlog.ui.calendar.ofPart
@@ -136,13 +138,19 @@ private fun PerformedSet(
             )
         }
         Text(
-            text = row.labelAndNote(hasNoteOfEntry),
+            text = listOfNotNull(doneText(row.set, exercise), row.labelAndNote(hasNoteOfEntry))
+                .filter { it.isNotEmpty() }.joinToString(" · "),
             modifier = Modifier.padding(top = 7.dp, end = ScreenEdge, bottom = 7.dp),
             color = colors.onSurfaceVariant,
             style = cellStyle
         )
     }
 }
+
+/** A row without any number says at least that something was done. */
+@Composable
+private fun doneText(set: WorkoutSet, exercise: Exercise): String? =
+    if (exercise.columns.all { set[it] == null }) stringResource(R.string.logging_tick) else null
 
 /** What a screen reader says for a row. It hears a date only where it is shown. */
 @Composable
@@ -156,6 +164,7 @@ private fun spokenText(
     val texts = listOfNotNull(
         if (hasDate) dateText(row.date, R.string.date_pattern_with_year) else null,
         if (set.warmUp) stringResource(R.string.logging_warm_up_set) else null,
+        doneText(set, exercise),
         set.label
     ) + spokenNumbers(set, exercise) + listOfNotNull(
         set.note,

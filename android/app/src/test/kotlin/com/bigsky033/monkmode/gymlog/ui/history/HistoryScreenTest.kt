@@ -17,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
@@ -86,6 +87,22 @@ class HistoryScreenTest {
             listOf("", "", "4", ""),
             listOf("26.12.28", "100 lb", "5", "출장지 헬스장")
         )
+    }
+
+    @Test
+    fun `an Exercise that is just done says so in each row, in English`() = assertDone("Done")
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `an Exercise that is just done says so in each row, in Korean`() = assertDone("완료")
+
+    private fun assertDone(done: String) {
+        val stretching = newExercise("Stretching", ExerciseType.Done, Kg)
+        show(stretching, monday to List(2) { set(PartValues()) }, noteOfEntry = "출장지 헬스장")
+
+        val expected = listOf("$done · 출장지 헬스장", done)
+        app.waitUntil(WAIT_LIMIT) { cells().map { it.last() } == expected }
+        assertEquals(done, rows().last().config[SemanticsProperties.ContentDescription].single())
     }
 
     @Test
