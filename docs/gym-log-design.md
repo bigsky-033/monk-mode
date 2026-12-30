@@ -53,7 +53,7 @@ The four tables of an Exercise are complete. The four tables of a Workout exist,
 |---|---|---|
 | `routine` | `id` PK, `name`, `position` | |
 | `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
-| `workout` | `note` | The column `changed_at` is also there to find forgotten Workouts |
+| `workout` | `note` | |
 | `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note`, `note` | `routine_id` becomes null when the Routine is deleted |
 | `workout_set` | `warm_up`, `label`, `note` | |
 
@@ -83,12 +83,12 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`: removing a Set (#11) or an entry (#12), and starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them or change their type, and Undo can always save what it brings back.
-- A forgotten Workout (#10) is not on screen. So it changes through `WorkoutStore.edit(date)`, which returns the Workout as it was before, and `edit(date) { before }` brings it back. It needs `setForUndo` as well, and its message has to go in the same cases.
+- The calendar (#25) takes the place of `DayButtons`, which is only there until then. The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
 - A text field with the focus keeps the user's text, whatever is stored. So a change to a number that comes from somewhere else first takes the focus away.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
-- `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. Today is decided when the app comes to the front, never at midnight by itself. So is the check for forgotten Workouts.
+- `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. Today is decided when the app comes to the front or the user goes to another date, never at midnight by itself.
 - The rest timer shows the clock minus the stored start time. Nothing runs in the background.
 - Numbers use the same width digits.
 
@@ -147,6 +147,8 @@ File names, in the phone's local time:
 | Table Export | `gym-log-sets-20300514-193200.csv` |
 
 ## Automatic Backup
+
+It starts after each Finish. When `WorkoutStore.finishForgotten` has finished a Workout, that counts as one, too. When it has only deleted some, nothing was finished, and so no Backup starts.
 
 1. Encode, write a new file, then read it back and decode it.
 2. Only after that succeeds, delete the oldest files that match `gym-log-auto-<8 digits>-<6 digits>.json` exactly, keeping 10.

@@ -33,18 +33,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 | `←` `→` | Next to the date, unless the Workout is in progress | The previous or next date that has a Workout |
 | Swipe | On the Workout | Same as `←` `→` |
 
-- The app opens on today, or on a Workout in progress from today or yesterday that was changed in the last 4 hours, for example past midnight. Today's comes first. An older one never holds the date, because the user is only correcting it. This is decided each time the app comes to the front.
-- **A date that the user has chosen** stays when the user was away for less than 5 minutes, for example to look something up in another app. That is also so when Android has ended the app in the meantime. After that, the app decides again. Today is no such choice: whoever goes back to today lets the app decide again.
-- Another date is shown only when everything on the old one is saved.
-- "Start empty" starts on the date that the user has chosen, or else on today.
-- When the date on screen is not today, the app says how far away it is, such as "Yesterday" or "7 days ago".
-
-What the selected date shows:
-
-| Date | Without a Workout | With a Workout |
-|---|---|---|
-| Today or past | Routines as buttons, and "Start empty" | The logging view or the reading view |
-| Future | A message that future dates cannot be logged | Not possible. If the phone's clock was wrong, there can be one. It is shown like any other |
+On today or a past date without a Workout, the Routines are there as buttons, above "Start empty".
 
 ## Logging a Workout
 
@@ -85,17 +74,10 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ### Finishing
 
-- **Finish** also stops the rest timer, unless another Workout is still in progress.
+- **Finish** also stops the rest timer, unless another Workout is still in progress. The same is true when a forgotten Workout is finished automatically.
 - A finished Workout also has "Save as new Routine", between Edit and Delete.
 - Adding an entry to a finished Workout opens it again.
 - The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup.
-- **Forgotten Workouts:** when the app is opened, an unfinished Workout from an earlier date that has not changed for 4 hours is finished in the same way. One with nothing ticked is deleted. A message says so and offers Undo.
-  - All forgotten Workouts are finished or deleted together, with one message and one Undo. When this cannot be saved, all of them stay as they are until the next time.
-  - The Workout on screen is not forgotten. It can only be one that the user has chosen a moment ago.
-  - After Undo, they are in progress for another 4 hours, as after any other change. So the app opens on yesterday's until then, if it is one of them, but not on an older one. After that, it finishes them again.
-  - The message stays while the user goes to other dates, for example to look at what was finished. A change to the Workout on screen ends it.
-  - A Workout whose last change is in the future stays in progress, because the phone's clock was wrong. Nobody knows how long ago that was.
-- Training past midnight therefore continues normally.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
 ## Rest timer
