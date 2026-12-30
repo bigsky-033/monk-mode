@@ -69,6 +69,10 @@ jobs:
           -Dorg.gradle.internal.repository.max.tentatives=6
           2>&1
 
+      # Not a part of `./gradlew build`, because it makes keys and runs Gradle several times
+      - name: Check that a signed release can be made
+        run: .github/scripts/check-release.sh -Dorg.gradle.jvmargs=-Xmx4g
+
   commit-size:
     name: Commit size
     runs-on: ubuntu-latest
