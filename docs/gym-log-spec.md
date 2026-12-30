@@ -21,7 +21,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 ## Calendar tab
 
-- Month view, with weeks starting on Monday and a dot on every date that has a Workout.
+- Month view, with weeks starting on Monday and a dot on every date that has a Workout, also one that is in progress.
 - The selected date's Workout is below the calendar.
 - While the selected Workout is in progress, the calendar shows one week. Tapping the month name switches between week and month.
 - Ways to move around:
@@ -29,9 +29,19 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 | Control | Where | Does |
 |---|---|---|
 | `‹` `›` | Next to the month name | Month view: one month back or forward. Week view: the same weekday one week back or forward |
-| Today | Next to the month name, unless today is already selected | Selects today |
+| Today | Next to the month name, unless today is already selected and its month is on screen | Selects today |
 | `←` `→` | Next to the date, unless the Workout is in progress | The previous or next date that has a Workout |
-| Swipe | On the Workout | Same as `←` `→` |
+| Swipe | On the Workout, unless it is in progress | Same as `←` `→` |
+
+- **Another month:** `‹` `›` in the month view select no date. The calendar comes back to the month of the selected date when the user selects a date or switches the view.
+- **The view stays** when the user has switched it, or has gone to another week with `‹` `›`. It follows the Workout again after Today, after starting, finishing or editing a Workout, and when the user comes back after 5 minutes or more. That also ends looking at another month.
+- **A month** shows only the weeks it needs, with the dates of the months next to it in grey. They can be selected, too. All months are equally high, so `←` `→` stay in their place.
+- **A Workout in progress on another date than today** says below its date how far away that is, such as "Yesterday". Today can be outside of the week on screen, and nobody should log on another date by mistake.
+- **At the first or last Workout,** `←` or `→` is disabled, and a swipe does nothing.
+- **A swipe** has to be clearly sideways. A movement that scrolls never changes the date. During a Workout in progress there is no swipe, because one by accident between two Sets would be worse than none.
+- **When the Workout on screen cannot be saved,** the calendar stays as it is, too.
+- **With little room,** such as on a phone on its side, the calendar scrolls away before the Workout does.
+- **A screen reader** says for each day its full date, whether it is today, whether it has a Workout, and whether it is selected.
 
 On today or a past date without a Workout, the Routines are there as buttons, above "Start empty".
 
