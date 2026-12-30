@@ -54,6 +54,7 @@
     </plurals>
     <string name="logging_tick_of_set">%1$d세트 완료</string>
     <string name="logging_more_of_set">%1$d세트 더 보기</string>
+    <string name="logging_label">라벨</string>
     <string name="logging_note">메모</string>
     <string name="logging_progress">%2$d세트 중 %1$d세트 완료</string>
     <string name="logging_weight_unit">무게 단위</string>

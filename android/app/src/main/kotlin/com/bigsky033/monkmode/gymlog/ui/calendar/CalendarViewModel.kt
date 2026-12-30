@@ -13,10 +13,13 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeLabel
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.labelsOf
 import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.performedSets
 import com.bigsky033.monkmode.gymlog.domain.reopen
@@ -33,6 +36,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -316,6 +320,24 @@ class CalendarViewModel @Inject constructor(
 
     fun markWarmUp(setId: String, warmUp: Boolean) {
         change { it.markWarmUp(setId, warmUp) }
+    }
+
+    /** The Set Labels of the other Sets with the Exercise: first those on screen, and then the latest ones. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun usedLabels(exerciseId: String, setId: String): Flow<List<String>> =
+        shown.filterNotNull().flatMapLatest { shown ->
+            combine(
+                shown.workout,
+                workouts.observeLabels(exerciseId, exceptDate = shown.date)
+            ) { workout, others ->
+                val onScreen = workout?.labelsOf(exerciseId, exceptSetId = setId).orEmpty()
+                (onScreen + others).distinctLabels()
+            }
+        }
+
+    /** If the [label] is one of the [used] ones, it gets their spelling. */
+    fun changeLabel(setId: String, label: String, used: List<String>) {
+        change { it.changeLabel(setId, label, used) }
     }
 
     fun changeNoteOfSet(setId: String, note: String) {

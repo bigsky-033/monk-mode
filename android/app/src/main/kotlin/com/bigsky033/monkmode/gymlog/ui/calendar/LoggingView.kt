@@ -56,7 +56,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -225,7 +228,7 @@ private fun OpenEntry(
                     val hasLines = !state.exercise.fitsOneRow
                     if (hasLines) HorizontalDivider(Modifier.padding(CardPadding, 3.dp))
                     SetRow(number, set, columns, state, viewModel, onMenu)
-                    Note(set.note)
+                    LabelAndNote(set)
                 }
             }
             // An Exercise that is just done is done once
@@ -461,12 +464,18 @@ private fun SetRow(
     }
 }
 
-/** Below its Set, and only when there is one. */
+/** Below the values of the [set], and only when there is something to show. */
 @Composable
-private fun Note(note: String) {
-    if (note.isEmpty()) return
+private fun LabelAndNote(set: WorkoutSet) {
+    if (set.label.isEmpty() && set.note.isEmpty()) return
+    val labelStyle =
+        SpanStyle(MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
     Text(
-        text = note,
+        text = buildAnnotatedString {
+            withStyle(labelStyle) { append(set.label) }
+            if (set.label.isNotEmpty() && set.note.isNotEmpty()) append(" · ")
+            append(set.note)
+        },
         modifier = Modifier.padding(start = NumberWidth, end = CardPadding, bottom = 6.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium

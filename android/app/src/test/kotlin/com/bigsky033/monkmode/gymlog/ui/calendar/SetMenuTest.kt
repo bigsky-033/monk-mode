@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -8,9 +9,12 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -18,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -135,6 +140,95 @@ class SetMenuTest {
 
         assertEquals("천천히 내려가기", calendar.savedSets.single().note)
     }
+
+    /** [sets] with these labels, in a Workout from some days ago. */
+    private fun earlier(days: Long, exercise: Exercise, vararg labels: String): Workout {
+        val sets = labels.mapIndexed { index, it ->
+            WorkoutSet("$days$index", listOf(PartValues(reps = 25)), performed = true, label = it)
+        }
+        val entry = WorkoutEntry("$days", exercise.id, sets)
+        return Workout(calendar.today.minusDays(days), listOf(entry), finished = true)
+    }
+
+    @Test
+    fun `a tap on a label replaces the one that is being typed, which is not offered itself`() {
+        calendar.show(entry(25, 22), others = listOf(earlier(9, airSquat, "와이드")))
+        openMenu(1)
+        label.performTextInput("내로우")
+        assertEquals("내로우", calendar.savedSets.first().label)
+        assertOffered("와이드")
+
+        app.onNode(hasText("와이드")).performClick()
+
+        waitFor(hasText("와이드") and isSelected())
+        label.assertTextContains("와이드")
+        assertEquals("와이드", calendar.savedSets.first().label)
+    }
+
+    @Test
+    fun `offers the labels of this Exercise in all Workouts, and also takes a new one`() {
+        val wallSit = newExercise("Wall sit", ExerciseType.Time, WeightUnit.Kg)
+        val calendar = CalendarOnScreen(app, airSquat, wallSit)
+        calendar.show(
+            entry(25, 22, 20),
+            others = listOf(earlier(9, airSquat, "와이드", "내로우"), earlier(2, wallSit, "본운동"))
+        )
+        fun labels() = calendar.savedSets.map { it.label }
+
+        openMenu(1)
+        assertOffered("내로우", "와이드")
+        app.onNode(hasText("와이드") and isSelectable()).performClick()
+        label.assertTextContains("와이드")
+        close()
+        app.onNode(hasText("와이드")).assertExists()
+
+        // Not only what is saved is offered, but also what is on screen
+        openMenu(2)
+        assertOffered("와이드", "내로우")
+        label.performTextInput("정리")
+        close()
+        openMenu(3)
+        assertOffered("정리", "와이드", "내로우")
+        assertEquals(listOf("와이드", "정리", ""), labels())
+
+        app.onNode(hasText("정리") and isSelectable()).performClick()
+        waitFor(hasText("정리") and isSelected())
+        assertEquals("정리", labels().last())
+        app.onNode(hasText("정리") and isSelectable()).performClick()
+        label.assertTextContains("")
+        assertEquals("", labels().last())
+    }
+
+    @Test
+    fun `a typed label gets the spelling of the other Sets, but not under the hands of the user`() {
+        calendar.show(entry(25, 22), others = listOf(earlier(9, airSquat, "본운동")))
+        openMenu(1)
+        waitFor(hasText("본운동"))
+
+        label.performTextInput("본 운동")
+        label.assertTextContains("본 운동")
+        waitFor(hasText("본운동") and isSelected())
+        assertEquals("본운동", calendar.savedSets.first().label)
+
+        note.performClick()
+        label.assertTextContains("본운동")
+        note.performTextInput("천천히 내려가기")
+        close()
+        app.onNode(hasText("본운동 · 천천히 내려가기")).assertExists()
+    }
+
+    /** The labels to choose from, in their order. */
+    private fun assertOffered(vararg labels: String) {
+        val isLabel = isSelectable() and hasText(text(R.string.logging_warm_up_set)).not() and
+            hasAnyAncestor(isDialog())
+        app.waitUntilNodeCount(isLabel, labels.size, WAIT_LIMIT)
+        val offered = app.onAllNodes(isLabel).fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.Text].single().text }
+        assertEquals(labels.toList(), offered)
+    }
+
+    private val label
+        get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_label)))
 
     private val note
         get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_note)))
