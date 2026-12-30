@@ -194,7 +194,7 @@ class CalendarDateTest {
             owner.lifecycle.currentState = Lifecycle.State.RESUMED
             app.activity.setContent {
                 CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                    CalendarScreen(viewModel)
+                    CalendarScreen(onHistory = {}, viewModel)
                 }
             }
         }
@@ -278,7 +278,7 @@ class CalendarDateTest {
     }
 
     private fun show() = app.runOnUiThread {
-        app.activity.setContent { CalendarScreen(viewModel) }
+        app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) }
     }
 
     private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)

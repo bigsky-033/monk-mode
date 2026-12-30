@@ -43,7 +43,10 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
-fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
+fun CalendarScreen(
+    onHistory: (exerciseId: String) -> Unit,
+    viewModel: CalendarViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
@@ -68,7 +71,7 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
             CalendarAboveWorkout(
                 height = maxHeight,
                 calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
-                workout = { SelectedDate(it, viewModel) }
+                workout = { SelectedDate(it, viewModel, onHistory) }
             )
         }
         MessageBar(
@@ -81,7 +84,11 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
+private fun SelectedDate(
+    state: CalendarState.OfDate,
+    viewModel: CalendarViewModel,
+    onHistory: (exerciseId: String) -> Unit
+) {
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
@@ -131,6 +138,7 @@ private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewMod
                 state = state,
                 viewModel = viewModel,
                 onMenu = { menuOf = it },
+                onHistory = onHistory,
                 onDelete = { askedDate = state.date }
             )
         }
@@ -159,6 +167,7 @@ private fun Workout(
     state: CalendarState.OfDate,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit,
+    onHistory: (exerciseId: String) -> Unit,
     onDelete: () -> Unit
 ) {
     when (state) {
@@ -177,7 +186,7 @@ private fun Workout(
                 )
             }
 
-        is CalendarState.Logging -> LoggingView(state, viewModel, onMenu)
+        is CalendarState.Logging -> LoggingView(state, viewModel, onMenu, onHistory)
 
         // Without the key, it would be scrolled as far as the one of the date before
         is CalendarState.Reading -> key(state.date) {

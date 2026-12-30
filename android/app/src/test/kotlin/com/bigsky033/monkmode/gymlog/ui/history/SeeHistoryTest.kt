@@ -1,16 +1,31 @@
 package com.bigsky033.monkmode.gymlog.ui.history
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -19,6 +34,7 @@ import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.openDatabase
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
@@ -29,9 +45,13 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.endAndRestart
+import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -48,9 +68,10 @@ class SeeHistoryTest {
     @get:Rule
     val app = createEmptyComposeRule()
 
-    private val activity = Robolectric.buildActivity(MainActivity::class.java)
+    private var activity = Robolectric.buildActivity(MainActivity::class.java)
     private val today = LocalDate.now()
     private val squat = newExercise("Back squat", WeightAndReps, Kg)
+    private val airSquat = newExercise("Air squat", Reps, Kg)
 
     @BeforeTest
     fun train() = runBlocking {
@@ -60,7 +81,7 @@ class SeeHistoryTest {
         val writes = WriteQueue()
         val catalog = CatalogStore(database, writes)
         val workouts = WorkoutStore(database, writes, TestClock())
-        catalog.save(squat).getOrThrow()
+        listOf(squat, airSquat).forEach { catalog.save(it).getOrThrow() }
         val before = listOf(
             WorkoutSet("1", listOf(PartValues(10_000, Lb, reps = 5)), performed = true),
             WorkoutSet("2", listOf(PartValues(4_500, Kg, reps = 5)), performed = true),
@@ -69,6 +90,12 @@ class SeeHistoryTest {
         val lastWeek = today.minusDays(7)
         val finished = Workout(lastWeek, listOf(WorkoutEntry("before", squat.id, before))).finish()
         workouts.edit(lastWeek) { finished }.getOrThrow()
+        fun open(id: String) = listOf(WorkoutSet(id, listOf(PartValues(unit = Kg))))
+        val entries = listOf(
+            WorkoutEntry("squat", squat.id, open("Set of squat")),
+            WorkoutEntry("air squat", airSquat.id, open("Set of air squat"))
+        )
+        workouts.edit(today) { Workout(today, entries) }.getOrThrow()
         database.close()
     }
 
@@ -88,6 +115,125 @@ class SeeHistoryTest {
         pressBack()
         waitFor(hasText(text(R.string.history_see)))
         app.onNode(hasText(text(R.string.exercise_hide))).assertExists()
+    }
+
+    @Test
+    fun `opens from the name of the open entry, and Back leads to the same place`() {
+        activity.setup()
+        tap(hasText("Air squat") and hasText("0/1"))
+        val reps = hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1))
+        waitFor(reps)
+        app.onNode(reps).performScrollTo().performTextInput("25")
+        settle()
+        val end = scrolled()
+        // Now the end of the card is below the screen
+        app.onNode(workout).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -20f) }
+        settle()
+        val place = scrolled()
+        assertTrue(place in 1f..<end, "$place of $end")
+
+        tap(nameOf("Air squat"))
+        waitFor(hasText(text(R.string.history_empty)))
+        pressBack()
+
+        waitFor(nameOf("Air squat"))
+        settle()
+        app.onNode(reps).assertTextContains("25").assertIsNotFocused()
+        assertEquals(place, scrolled())
+        // The number is saved, not only on screen
+        app.onNode(hasText("Back squat") and hasText("0/1")).assertExists()
+        assertEquals("25", saved("SELECT reps FROM set_value WHERE set_id = 'Set of air squat'"))
+    }
+
+    @Test
+    fun `the keyboard starts to close with the tap on the name`() {
+        activity.setup()
+        val reps = hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1))
+        tap(reps)
+        app.onNode(reps).assertIsFocused()
+        settle()
+
+        // The history is only there with the next frame
+        app.mainClock.autoAdvance = false
+        app.onNode(nameOf("Back squat")).performClick()
+
+        app.onNode(reps).assertIsNotFocused()
+    }
+
+    @Test
+    fun `two quick taps on the name open one history`() {
+        activity.setup()
+        waitFor(nameOf("Back squat"))
+        settle()
+        val place = app.onNode(nameOf("Back squat")).fetchSemanticsNode().boundsInRoot.center
+        app.mainClock.autoAdvance = false
+        repeat(2) {
+            app.onRoot().performTouchInput { click(place) }
+            app.mainClock.advanceTimeBy(100)
+        }
+        app.mainClock.autoAdvance = true
+        assertWeights("100 lb", "45 kg", "46 kg")
+        pressBack()
+    }
+
+    @Test
+    fun `two quick taps on an entry that was closed only open it`() {
+        activity.setup()
+        tap(hasText("Air squat") and hasText("0/1"))
+        waitFor(nameOf("Air squat"))
+        settle()
+        // The first entry stays where it is, so the second tap lands on the name of the open one
+        val closed = app.onNode(hasText("Back squat") and hasText("0/1")).performScrollTo()
+        settle()
+        val place = closed.fetchSemanticsNode().boundsInRoot.run { Offset(left + 40, center.y) }
+
+        app.mainClock.autoAdvance = false
+        app.onRoot().performTouchInput { click(place) }
+        app.waitUntil(WAIT_LIMIT) {
+            app.mainClock.advanceTimeByFrame()
+            app.onAllNodes(nameOf("Back squat")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val name = app.onNode(nameOf("Back squat")).fetchSemanticsNode()
+        assertTrue(place in name.boundsInRoot, "$place, ${name.boundsInRoot}")
+        app.onRoot().performTouchInput { click(place) }
+        app.mainClock.autoAdvance = true
+        settle()
+
+        app.onNode(nameOf("Back squat")).assertExists()
+        tap(nameOf("Back squat"))
+        assertWeights("100 lb", "45 kg", "46 kg")
+    }
+
+    @Test
+    fun `leads back to the Workout also after Android has ended the app`() {
+        activity.setup()
+        tap(hasText("Air squat") and hasText("0/1"))
+        tap(nameOf("Air squat"))
+        waitFor(hasText(text(R.string.history_empty)))
+        settle()
+
+        activity = activity.endAndRestart()
+
+        waitFor(hasText(text(R.string.history_empty)))
+        pressBack()
+        waitFor(nameOf("Air squat"))
+        app.onNode(hasText(text(R.string.history_empty))).assertDoesNotExist()
+    }
+
+    /** Only the name of the open entry is a heading that can be tapped. */
+    private fun nameOf(exercise: String) = hasText(exercise) and isHeading() and hasClickAction()
+
+    private val workout = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and
+        hasAnyDescendant(isHeading() and hasClickAction())
+
+    private fun scrolled(): Float = app.onNode(workout).fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun saved(sql: String): String = activity.get().openDatabaseOfApp().use { database ->
+        database.prepare(sql).use {
+            it.step()
+            it.getText(0)
+        }
     }
 
     private fun assertWeights(vararg expected: String) {

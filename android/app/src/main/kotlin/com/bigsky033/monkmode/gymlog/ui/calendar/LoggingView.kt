@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -80,18 +81,24 @@ import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
+import com.bigsky033.monkmode.gymlog.ui.hasJustOpened
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.shortName
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 import kotlinx.coroutines.launch
 
-/** The Workout in progress. One entry is open, and the others are one line. It asks for a [LoggingMenu] with [onMenu]. */
+/**
+ * The Workout in progress. One entry is open, and the others are one line. [onMenu] opens the menu of an entry or of a Set,
+ * and [onHistory] the history of the open Exercise.
+ */
 @Composable
 fun LoggingView(
     state: CalendarState.Logging,
     viewModel: CalendarViewModel,
-    onMenu: (id: String) -> Unit
+    onMenu: (id: String) -> Unit,
+    onHistory: (exerciseId: String) -> Unit
 ) {
     val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     val openCard = rememberOpenCard(state.entries)
@@ -110,6 +117,7 @@ fun LoggingView(
                             state = it,
                             viewModel = viewModel,
                             onMenu = onMenu,
+                            onHistory = onHistory,
                             modifier = Modifier.bringIntoViewRequester(openCard)
                         )
                     } else {
@@ -281,6 +289,7 @@ private fun OpenEntry(
     state: EntryState,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit,
+    onHistory: (exerciseId: String) -> Unit,
     modifier: Modifier
 ) {
     val focus = LocalFocusManager.current
@@ -299,7 +308,23 @@ private fun OpenEntry(
             ) {
                 ExerciseName(
                     state,
-                    Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
+                    Modifier
+                        .weight(1f)
+                        // The first of two quick taps on the name has opened the entry, and is not meant for this
+                        .ignoreTaps(hasJustOpened())
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(
+                            onClickLabel = stringResource(R.string.history_see_on_tap),
+                            role = Role.Button,
+                            onClick = {
+                                // Otherwise the keyboard covers the history until the Workout is gone
+                                focus.clearFocus()
+                                onHistory(state.exercise.id)
+                            }
+                        )
+                        .semantics { heading() }
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight()
                 )
                 MenuButton(state.exercise.name) {
                     onMenu(state.entry.id)

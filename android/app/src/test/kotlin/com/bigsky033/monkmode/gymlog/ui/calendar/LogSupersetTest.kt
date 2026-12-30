@@ -552,7 +552,7 @@ class LogSupersetTest {
             workouts.edit(today) { Workout(today).add(superset) }.getOrThrow()
         }
         val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
-        app.runOnUiThread { app.activity.setContent { CalendarScreen(viewModel) } }
+        app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
         app.waitUntilExactlyOneExists(hasText(superset.name), WAIT_LIMIT)
     }
 

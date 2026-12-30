@@ -85,7 +85,7 @@ class CalendarOnScreen(
         app.runOnUiThread {
             app.activity.setContent {
                 CompositionLocalProvider(LocalSaveableStateRegistry provides savedScreen) {
-                    theme { CalendarScreen(viewModel) }
+                    theme { CalendarScreen(onHistory = {}, viewModel) }
                 }
             }
         }

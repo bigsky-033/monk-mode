@@ -190,6 +190,7 @@
     <string name="history_date_pattern">MMM d, yyyy</string>
     <string name="history_label_and_note">Label\u00A0· note</string>
     <!-- For a screen reader. How the table is sorted, and what comes after “Double-tap to” -->
+    <string name="history_see_on_tap">see the history</string>
     <string name="history_newest_first">newest first</string>
     <string name="history_oldest_first">oldest first</string>
     <string name="history_largest_first">largest first</string>

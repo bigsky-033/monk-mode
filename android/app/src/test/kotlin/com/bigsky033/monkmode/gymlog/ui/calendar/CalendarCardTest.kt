@@ -432,7 +432,7 @@ class CalendarCardTest {
     private fun showCalendar(): CalendarViewModel {
         val catalog = CatalogStore(database, writes)
         val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
-        activity.setup().get().setContent { CalendarScreen(viewModel) }
+        activity.setup().get().setContent { CalendarScreen(onHistory = {}, viewModel) }
         return viewModel
     }
 

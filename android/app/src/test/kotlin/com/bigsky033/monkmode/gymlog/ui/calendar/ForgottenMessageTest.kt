@@ -94,7 +94,7 @@ class ForgottenMessageTest {
         }
         clock.time = monday.plusDays(1).atTime(10, 0)
         val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
-        app.runOnUiThread { app.activity.setContent { CalendarScreen(viewModel) } }
+        app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
 
         waitFor(hasText(message))
         tap(hasText(undo))

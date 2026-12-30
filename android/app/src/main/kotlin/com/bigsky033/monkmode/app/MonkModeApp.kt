@@ -95,7 +95,10 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
         entryProvider = entryProvider {
             entry<Tab> { tab ->
                 when (tab) {
-                    Tab.Calendar -> CalendarScreen()
+                    Tab.Calendar ->
+                        CalendarScreen(onHistory = {
+                            backStack.open(ExerciseHistory(it), from = tab)
+                        })
 
                     Tab.Routines -> RoutinesScreen()
 
