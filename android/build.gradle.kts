@@ -48,6 +48,7 @@ kover {
                     "ReadingView",
                     "SetLayout",
                     "SpokenTime",
+                    "UnitChoice",
                     "WorkoutMenu",
                     "MonkModeApp",
                     "Theme"

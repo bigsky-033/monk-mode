@@ -16,7 +16,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.ui.Choice
 import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.Sheet
@@ -69,13 +68,7 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
             onSelect = viewModel::changeType
         )
         if (state.type?.hasWeight == true) {
-            Choice(
-                label = stringResource(R.string.create_exercise_unit),
-                options = WeightUnit.entries,
-                selected = state.unit,
-                text = { it.symbol },
-                onSelect = viewModel::changeUnit
-            )
+            UnitChoice(state.unit, viewModel::changeUnit)
         }
         MainButton(
             text = stringResource(R.string.create_exercise_create),

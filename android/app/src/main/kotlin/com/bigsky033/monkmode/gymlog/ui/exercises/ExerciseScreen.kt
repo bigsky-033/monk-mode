@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.hasTag
 import com.bigsky033.monkmode.gymlog.ui.ChipShape
 import com.bigsky033.monkmode.gymlog.ui.Choice
@@ -126,13 +125,7 @@ private fun Page(
         }
         // A Superset has a unit for each Part, which comes with #14
         exercise.parts.singleOrNull()?.defaultUnit?.let { unit ->
-            Choice(
-                label = stringResource(R.string.create_exercise_unit),
-                options = WeightUnit.entries,
-                selected = unit,
-                text = { it.symbol },
-                onSelect = viewModel::changeUnit
-            )
+            UnitChoice(unit, viewModel::changeUnit)
         }
         TextInput(
             text = rememberTextInput(state.fixedNote, onChange = viewModel::changeFixedNote),

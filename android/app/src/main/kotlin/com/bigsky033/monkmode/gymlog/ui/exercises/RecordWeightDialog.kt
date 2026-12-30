@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
-import com.bigsky033.monkmode.gymlog.ui.Choice
 
 /** Asks before an Exercise with reps only gets a weight, because there is no way back once a Workout uses it. */
 @Composable
@@ -41,13 +40,7 @@ fun RecordWeightDialog(onConfirm: (WeightUnit) -> Unit, onClose: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(stringResource(R.string.exercise_record_weight_text))
-                Choice(
-                    label = stringResource(R.string.create_exercise_unit),
-                    options = WeightUnit.entries,
-                    selected = unit,
-                    text = { it.symbol },
-                    onSelect = { unit = it }
-                )
+                UnitChoice(unit, onSelect = { unit = it })
             }
         }
     )
