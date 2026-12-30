@@ -10,7 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -63,6 +63,20 @@ class HistoryColorsTest {
     }
 
     @Test
+    fun `the date is grey only when it belongs to nothing but a Warm-up Set`() {
+        fun showWarmUp(sorting: Sorting) {
+            show(squat, row(warmUp).copy(isWarmUp = true), row(heavy), sorting = sorting)
+        }
+        val date = "Jan 4, 2027"
+        showWarmUp(Sorting(column = null, SortOrder.Descending))
+        assertTrue(colors.onBackground in colorsOf(date))
+
+        showWarmUp(Sorting(squat.columns.first(), SortOrder.Ascending))
+        assertTrue(colors.onBackground !in colorsOf(date, index = 0))
+        assertTrue(colors.onBackground in colorsOf(date, index = 1))
+    }
+
+    @Test
     fun `the arrow points down for the largest first, and up for the smallest first`() {
         assertEquals(true, isArrowWideAbove(SortOrder.Descending))
         assertEquals(false, isArrowWideAbove(SortOrder.Ascending))
@@ -108,8 +122,9 @@ class HistoryColorsTest {
     private fun edge(): Color = app.onRoot().captureToImage().toPixelMap()
         .let { it[it.width - 1, it.height / 2] }
 
-    private fun colorsOf(text: String): Set<Color> =
-        app.onNodeWithText(text, useUnmergedTree = true).captureToImage().toPixelMap().colors()
+    private fun colorsOf(text: String, index: Int = 0): Set<Color> =
+        app.onAllNodesWithText(text, useUnmergedTree = true)[index]
+            .captureToImage().toPixelMap().colors()
 
     private fun PixelMap.colors() =
         (0 until width).flatMap { x -> (0 until height).map { y -> this[x, y] } }.toSet()
