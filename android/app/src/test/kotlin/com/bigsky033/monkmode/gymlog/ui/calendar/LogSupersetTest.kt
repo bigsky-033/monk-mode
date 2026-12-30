@@ -276,11 +276,13 @@ class LogSupersetTest {
     @Test
     fun `a Part in lb and one in kg have a line and a unit of their own`() {
         show(squats)
-        val labels = listOf("Leg extension", "Back squat").flatMap { listOf(weight(it), reps(it)) }
+        val weightInLb = weight("Leg extension") + ", " + text(R.string.unit_lb)
+        val weightInKg = weight("Back squat") + ", " + text(R.string.unit_kg)
+        val labels = listOf(weightInLb, reps("Leg extension"), weightInKg, reps("Back squat"))
         assertEquals(labels, shownFields().map { it.label })
         assertEquals(listOf(0, 0, 1, 1), lineOfEachField())
-        assertNameInFrontOf(weight("Leg extension"), "Leg extension")
-        assertNameInFrontOf(weight("Back squat"), "Back squat")
+        assertNameInFrontOf(weightInLb, "Leg extension")
+        assertNameInFrontOf(weightInKg, "Back squat")
         assertUnits("lb", "kg")
         // Each weight has the unit above it, so none is repeated below
         app.onAllNodes(hasText("lb"), useUnmergedTree = true).assertCountEquals(1)
@@ -296,6 +298,8 @@ class LogSupersetTest {
         app.onNode(unitOf("Back squat")).assertHeightIsAtLeast(48.dp).performClick()
 
         assertUnits("lb", "lb")
+        // With one unit, the one above is enough
+        field(weight("Back squat")).assertExists()
         val inLb = squat.copy(weight = 13_800, unit = Lb, originalWeight = 6_250)
         assertEquals(listOf(extension, inLb), savedSets().single().values)
     }
@@ -367,7 +371,7 @@ class LogSupersetTest {
         names.forEach { name ->
             assertEquals(1, layoutOf(name).lineCount)
         }
-        val field = shownFields().last { it.label == weight("Back squat") }
+        val field = shownFields().first { it.label.startsWith("Back squat") }
         assertTrue(names.last().boundsInRoot.bottom <= field.place.top)
         assertLargeEnoughToTap()
     }

@@ -139,12 +139,11 @@ class CreateSupersetTest {
         app.onAllNodes(hasText("lb")).onLast().performScrollTo().performClick()
         create()
 
-        val fields = listOf("Weight of set 1", "Reps of set 1")
         type(
-            "Preacher, ${fields[0]}" to "9",
-            "Preacher, ${fields[1]}" to "12",
-            "hammer, ${fields[0]}" to "20",
-            "hammer, ${fields[1]}" to "11"
+            "Preacher, Weight of set 1, kilograms" to "9",
+            "Preacher, Reps of set 1" to "12",
+            "hammer, Weight of set 1, pounds" to "20",
+            "hammer, Reps of set 1" to "11"
         )
         assertEquals(listOf("9", "12", "20", "11"), shownNumbers())
         app.onNodeWithContentDescription("Preacher, Weight unit").assert(hasText("kg"))

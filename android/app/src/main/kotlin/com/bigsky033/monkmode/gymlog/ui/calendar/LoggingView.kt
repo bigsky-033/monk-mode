@@ -422,7 +422,7 @@ private fun SetRow(
         val label = stringResource(column.type.labelInSet, number)
         NumberInput(
             text = text,
-            label = ofPart(state.exercise.partNameOf(column), label),
+            label = ofPart(state.exercise.partNameOf(column), withUnit(label, state, set, column)),
             modifier = modifier.focusRequester(focusRequesters.getValue(column)),
             isDone = set.performed,
             hasDecimals = column.type.hasDecimals,
@@ -444,12 +444,34 @@ private val ValueType.labelInSet: Int
         ValueType.Incline -> R.string.logging_incline_of_set
     }
 
+/** Null for a value without a unit, and for a weight that the user has left out. */
+private fun WorkoutSet.shownUnitOf(column: ValueColumn): WeightUnit? = unitOf(column).takeIf {
+    column.type == ValueType.Weight && (this[column] != null || !performed)
+}
+
 /** The unit of a weight, when it is not the one above its [column]. */
 @Composable
-private fun otherUnit(entry: WorkoutEntry, set: WorkoutSet, column: ValueColumn): SmallText? {
-    val hasWeight = column.type == ValueType.Weight && (set[column] != null || !set.performed)
-    val unit = set.unitOf(column).takeIf { hasWeight && it != entry.unitOf(column) }
-    return unit?.let { SmallText(it.symbol, stringResource(it.spokenName)) }
+private fun otherUnit(entry: WorkoutEntry, set: WorkoutSet, column: ValueColumn): SmallText? =
+    set.shownUnitOf(column)?.takeIf { it != entry.unitOf(column) }
+        ?.let { SmallText(it.symbol, stringResource(it.spokenName)) }
+
+/** Whether not all weights on screen have the same unit. */
+private val EntryState.hasMixedUnits: Boolean
+    get() = entry.sets.flatMap { set -> exercise.columns.mapNotNull(set::shownUnitOf) }
+        .distinct().size > 1
+
+/** With mixed units, a screen reader says the one of every weight. An [otherUnit] says itself. */
+@Composable
+private fun withUnit(
+    label: String,
+    state: EntryState,
+    set: WorkoutSet,
+    column: ValueColumn
+): String {
+    val unit = set.shownUnitOf(column)?.takeIf {
+        state.hasMixedUnits && it == state.entry.unitOf(column)
+    }
+    return if (unit == null) label else "$label, ${stringResource(unit.spokenName)}"
 }
 
 /** What the time on screen means. So it changes with every key. */

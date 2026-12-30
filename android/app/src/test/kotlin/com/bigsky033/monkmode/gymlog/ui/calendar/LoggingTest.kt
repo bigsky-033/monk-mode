@@ -291,15 +291,21 @@ class LoggingTest {
         )
     }
 
-    /** Compares the unit above the weights, and each weight with the unit that its Set shows. */
+    /**
+     * Compares the unit above the weights, and each weight with the unit that its Set shows. When there is such a unit,
+     * a screen reader says the one of the other Sets too.
+     */
     private fun assertWeights(unit: String, vararg weights: String) {
         this.unit.assert(hasText(unit))
+        val spokenUnit = text(if (unit == "kg") R.string.unit_kg else R.string.unit_lb)
         weights.forEachIndexed { index, expected ->
             val field = weight(index + 1).fetchSemanticsNode()
             val shown = field.config[SemanticsProperties.EditableText].text
+            val texts = field.config[SemanticsProperties.Text].map { it.text }
+            assertEquals(expected, (listOf(shown) + texts.drop(1)).joinToString(" "))
             val label = text(R.string.logging_weight_of_set, index + 1)
-            val shownUnit = field.config[SemanticsProperties.Text].map { it.text } - label
-            assertEquals(expected, (listOf(shown) + shownUnit).joinToString(" "))
+            val saysUnit = weights.any { " " in it } && " " !in expected
+            assertEquals(if (saysUnit) "$label, $spokenUnit" else label, texts.first())
         }
     }
 
@@ -444,8 +450,13 @@ class LoggingTest {
         app.onNodeWithText(text(R.string.calendar_start_empty)).performClick()
     }
 
-    private fun weight(set: Int) =
-        app.onNode(hasSetTextAction() and hasText(text(R.string.logging_weight_of_set, set)))
+    private fun weight(set: Int): SemanticsNodeInteraction {
+        val label = text(R.string.logging_weight_of_set, set)
+        // With mixed units, it says its own
+        val inKg = hasText("$label, " + text(R.string.unit_kg))
+        val inLb = hasText("$label, " + text(R.string.unit_lb))
+        return app.onNode(hasSetTextAction() and (hasText(label) or inKg or inLb))
+    }
 
     /** The one above the weights. */
     private val unit get() = app.onNodeWithContentDescription(text(R.string.logging_weight_unit))
