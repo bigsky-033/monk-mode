@@ -83,10 +83,23 @@ private fun SelectedDate(
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
+    val isLogging = state is CalendarState.Logging
     Column(Modifier.ignoreTaps(isNew)) {
+        // The same one for every date. Otherwise a screen reader would not notice that it has changed.
+        ScreenTitle(
+            text = dateText(
+                state.date,
+                if (isLogging) R.string.date_pattern_short else R.string.date_pattern
+            ),
+            isLive = true
+        ) {
+            if (isLogging) {
+                FinishButton(viewModel::finish)
+                WorkoutMenu(onDelete = { askedDate = state.date })
+            }
+        }
         when (state) {
-            is CalendarState.NoWorkout -> {
-                ScreenTitle(dateText(state.date))
+            is CalendarState.NoWorkout ->
                 if (state.date > today) {
                     Text(
                         text = stringResource(R.string.calendar_future),
@@ -100,26 +113,16 @@ private fun SelectedDate(
                         modifier = Modifier.padding(16.dp)
                     )
                 }
-            }
 
-            is CalendarState.Logging -> {
-                ScreenTitle(dateText(state.date, R.string.date_pattern_short)) {
-                    FinishButton(viewModel::finish)
-                    WorkoutMenu(onDelete = { askedDate = state.date })
-                }
-                LoggingView(state, viewModel)
-            }
+            is CalendarState.Logging -> LoggingView(state, viewModel)
 
-            is CalendarState.Reading -> {
-                ScreenTitle(dateText(state.date))
-                // Without the key, it would be scrolled as far as the one of the date before
-                key(state.date) {
-                    ReadingView(
-                        entries = state.entries,
-                        onEdit = viewModel::edit,
-                        onDelete = { askedDate = state.date }
-                    )
-                }
+            // Without the key, it would be scrolled as far as the one of the date before
+            is CalendarState.Reading -> key(state.date) {
+                ReadingView(
+                    entries = state.entries,
+                    onEdit = viewModel::edit,
+                    onDelete = { askedDate = state.date }
+                )
             }
         }
     }

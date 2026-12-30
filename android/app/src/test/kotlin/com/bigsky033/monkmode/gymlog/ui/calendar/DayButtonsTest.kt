@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -171,6 +172,27 @@ class DayButtonsTest {
         waitFor(hasText(before))
         app.onNode(hasText("Leg Press", substring = true)).assertIsDisplayed()
     }
+
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a screen reader says the new date, whatever that date shows`() {
+        save(Workout(sunday).add(legPress).copy(finished = true))
+        save(Workout(monday).add(legPress))
+        showCalendar()
+
+        // Only when it is the same title does the screen reader notice that it has changed
+        val ids = listOf("Mon, Jan 4", "Sunday, January 3", "Saturday, January 2").map { date ->
+            val title = isHeading() and hasText(date) and isSaidWhenItChanges
+            waitFor(title)
+            val id = app.onNode(title).fetchSemanticsNode().id
+            tap(hasContentDescription("Previous day"))
+            id
+        }
+        assertEquals(1, ids.distinct().size)
+    }
+
+    private val isSaidWhenItChanges =
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)

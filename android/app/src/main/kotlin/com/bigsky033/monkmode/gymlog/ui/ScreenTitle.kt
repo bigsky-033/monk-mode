@@ -13,7 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,9 +24,16 @@ import com.bigsky033.monkmode.R
 /**
  * The line at the top of a screen that says where you are. A screen above a tab also has a button for [onBack], and can
  * have another [button] at the end.
+ *
+ * With [isLive], a screen reader says the [text] again when it changes.
  */
 @Composable
-fun ScreenTitle(text: String, onBack: (() -> Unit)? = null, button: @Composable () -> Unit = {}) {
+fun ScreenTitle(
+    text: String,
+    onBack: (() -> Unit)? = null,
+    isLive: Boolean = false,
+    button: @Composable () -> Unit = {}
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -41,7 +50,10 @@ fun ScreenTitle(text: String, onBack: (() -> Unit)? = null, button: @Composable 
         }
         Text(
             text = text,
-            modifier = Modifier.weight(1f).padding(end = 12.dp).semantics { heading() },
+            modifier = Modifier.weight(1f).padding(end = 12.dp).semantics {
+                heading()
+                if (isLive) liveRegion = LiveRegionMode.Polite
+            },
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
