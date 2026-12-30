@@ -208,23 +208,92 @@ class ReadingViewTest {
         }
     }
 
+    private val withNotes = listOf(
+        entry("Stretching", Done, PartValues()).with { it.copy(note = "천천히 내려가기") },
+        entry("Burpee", Done, PartValues()).with { it.copy(warmUp = true) },
+        entry(
+            "Back squat",
+            WeightAndReps,
+            PartValues(2_500, Kg, 8),
+            PartValues(6_250, Kg, 5),
+            PartValues(6_250, Kg, 4)
+        ).with {
+            when (it.id.last()) {
+                '0' -> it.copy(warmUp = true)
+                '1' -> it.copy(label = "와이드")
+                else -> it.copy(label = "내로우", note = "벨트 없이\n천천히 내려가기")
+            }
+        }.let { it.copy(entry = it.entry.copy(note = "출장지 헬스장")) }
+    )
+
+    private fun EntryState.with(change: (WorkoutSet) -> WorkoutSet) =
+        copy(entry = entry.copy(sets = entry.sets.map(change)))
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `shows warm-ups, labels and notes, in English`() = assertShows(
+        "Stretching" to "Stretching",
+        "천천히 내려가기" to "Set 1: 천천히 내려가기",
+        "Burpee" to "Burpee",
+        "W" to "Warm-up set",
+        "Back squat kg" to "Back squat",
+        "출장지 헬스장" to null,
+        "25 × 8 W" to "Warm-up set: 25 kilograms, 8 reps",
+        "와이드 62.5 × 5" to "Set 1: 와이드, 62.5 kilograms, 5 reps",
+        "내로우 62.5 × 4 벨트 없이\n천천히 내려가기" to
+            "Set 2: 내로우, 62.5 kilograms, 4 reps, 벨트 없이\n천천히 내려가기",
+        "벤치 낮은 쪽" to null,
+        entries = withNotes,
+        note = "벤치 낮은 쪽"
+    )
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `shows warm-ups, labels and notes, in Korean`() = assertShows(
+        "Stretching" to "Stretching",
+        "천천히 내려가기" to "1세트: 천천히 내려가기",
+        "Burpee" to "Burpee",
+        "W" to "워밍업 세트",
+        "Back squat kg" to "Back squat",
+        "출장지 헬스장" to null,
+        "25 × 8 W" to "워밍업 세트: 25 킬로그램, 8회",
+        "와이드 62.5 × 5" to "1세트: 와이드, 62.5 킬로그램, 5회",
+        "내로우 62.5 × 4 벨트 없이\n천천히 내려가기" to
+            "2세트: 내로우, 62.5 킬로그램, 4회, 벨트 없이\n천천히 내려가기",
+        "벤치 낮은 쪽" to null,
+        entries = withNotes,
+        note = "벤치 낮은 쪽"
+    )
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a Set with a note has a line of its own`() {
+        show(listOf(withNotes.last()))
+
+        val (warmUp, first, noted) = listOf("25 × 8 W", "와이드 62.5 × 5", "내로우 62.5 × 4")
+            .map { app.onNodeWithText(it, substring = true).fetchSemanticsNode().boundsInRoot }
+        assertTrue(warmUp.bottom > first.top && warmUp.right <= first.left)
+        assertTrue(noted.top >= first.bottom)
+    }
+
     private fun superset(vararg parts: Pair<ExerciseType, String>) = newSuperset(
         parts.joinToString(" + ") { (_, name) -> name },
         parts.map { (type, name) -> partOf(type, Kg, name) }
     )
 
-    /** Compares the texts, and what a screen reader says for each of them. */
+    /** Compares the texts, and what a screen reader says for each of them, unless that is the text. */
     private fun assertShows(
-        vararg expected: Pair<String, String>,
-        entries: List<EntryState> = this.entries
+        vararg expected: Pair<String, String?>,
+        entries: List<EntryState> = this.entries,
+        note: String = ""
     ) {
-        show(entries)
+        show(entries, note)
 
         val texts = app.onAllNodes(hasText and hasNoClickAction()).fetchSemanticsNodes().map {
             it.config
         }.map {
             it[SemanticsProperties.Text].single().text to
-                it[SemanticsProperties.ContentDescription].single()
+                it.getOrNull(SemanticsProperties.ContentDescription)?.single()
         }
         assertEquals(expected.toList(), texts)
     }
@@ -256,7 +325,7 @@ class ReadingViewTest {
         app.runOnUiThread {
             app.activity.setContent {
                 Box(Modifier.fillMaxSize()) {
-                    ReadingView(entries + entries, { }, { })
+                    ReadingView(entries + entries, note = "", { }, { })
                     // Two lines
                     MessageBar(
                         message = Message(R.string.finish_number_missing),
@@ -297,8 +366,8 @@ class ReadingViewTest {
         it.config.getOrNull(SemanticsProperties.Text) != null
     }
 
-    private fun show(entries: List<EntryState>) {
-        app.runOnUiThread { app.activity.setContent { ReadingView(entries, { }, { }) } }
+    private fun show(entries: List<EntryState>, note: String = "") {
+        app.runOnUiThread { app.activity.setContent { ReadingView(entries, note, { }, { }) } }
         app.waitForIdle()
     }
 

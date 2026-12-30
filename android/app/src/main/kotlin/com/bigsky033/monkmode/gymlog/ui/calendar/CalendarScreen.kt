@@ -120,6 +120,7 @@ private fun SelectedDate(
             is CalendarState.Reading -> key(state.date) {
                 ReadingView(
                     entries = state.entries,
+                    note = state.note,
                     onEdit = viewModel::edit,
                     onDelete = { askedDate = state.date }
                 )

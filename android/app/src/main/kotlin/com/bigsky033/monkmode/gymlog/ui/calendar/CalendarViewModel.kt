@@ -71,7 +71,12 @@ sealed interface CalendarState {
     ) : OfDate
 
     /** The Workout is finished. */
-    data class Reading(override val date: LocalDate, val entries: List<EntryState>) : OfDate
+    data class Reading(
+        override val date: LocalDate,
+        val entries: List<EntryState>,
+        /** About the whole day. */
+        val note: String
+    ) : OfDate
 }
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
@@ -111,7 +116,7 @@ class CalendarViewModel @Inject constructor(
                 val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
                 when {
                     workout == null -> CalendarState.NoWorkout(shown.date)
-                    workout.finished -> CalendarState.Reading(shown.date, entries)
+                    workout.finished -> CalendarState.Reading(shown.date, entries, workout.note)
                     else -> CalendarState.Logging(shown.date, entries, workout.note, isAdding)
                 }
             }

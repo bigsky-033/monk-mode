@@ -34,19 +34,21 @@ import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
+import com.bigsky033.monkmode.gymlog.domain.setNumbers
 import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
-/** The [entries] of a finished Workout. It shows only what was done. */
+/** The [entries] of a finished Workout, and its [note]. It shows only what was done. */
 @Composable
-fun ReadingView(entries: List<EntryState>, onEdit: () -> Unit, onDelete: () -> Unit) {
+fun ReadingView(entries: List<EntryState>, note: String, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = spaceForMessage())
     ) {
         entries.forEach { FinishedEntry(it) }
+        if (note.isNotEmpty()) Text(note, Modifier.padding(vertical = 12.dp))
         FlowRow(
             modifier = Modifier.padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -62,13 +64,29 @@ private fun FinishedEntry(state: EntryState) {
     val unit = state.unitOfWeights
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         ExerciseName(state.exercise.name, unit)
+        if (state.entry.note.isNotEmpty()) {
+            Text(
+                text = state.entry.note,
+                modifier = Modifier.padding(bottom = 2.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            state.entry.sets.forEachIndexed { index, set ->
-                // Korean letters are higher than numbers
-                FinishedSet(index + 1, set, state.exercise, unit, Modifier.alignByBaseline())
+            state.entry.sets.zip(state.entry.setNumbers).forEach { (set, number) ->
+                FinishedSet(
+                    number = number,
+                    set = set,
+                    exercise = state.exercise,
+                    unit = unit,
+                    // Korean letters are higher than numbers
+                    modifier = Modifier.alignByBaseline()
+                        // A note has a line of its own
+                        .then(if (set.note.isEmpty()) Modifier else Modifier.fillMaxWidth())
+                )
             }
         }
     }
@@ -108,28 +126,56 @@ private fun ExerciseName(name: String, unit: WeightUnit?) {
     )
 }
 
+/** A Warm-up Set has no [number]. */
 @Composable
 private fun FinishedSet(
-    number: Int,
+    number: Int?,
     set: WorkoutSet,
     exercise: Exercise,
     unit: WeightUnit?,
     modifier: Modifier
 ) {
     val columns = exercise.columns.filter { set[it] != null }
-    // An Exercise that is just done has only its name
-    if (columns.isEmpty()) return
-    val spokenNumbers = columns.groupBy { it.parts }.values.map { columnsOfPart ->
-        val numbers = columnsOfPart.map { set.spokenText(it) }.joinToString(", ")
-        ofPart(exercise.partNameOf(columnsOfPart.first()), numbers)
-    }
-    val spoken =
-        stringResource(R.string.reading_set_spoken, number, spokenNumbers.joinToString(", "))
+    val quiet = SpanStyle(MaterialTheme.colorScheme.onSurfaceVariant)
+    val plain = SpanStyle()
+    val texts = listOf(
+        set.label to quiet,
+        set.text(columns, unit) to if (set.warmUp) quiet else plain,
+        (if (set.warmUp) "W" else "") to quiet,
+        set.note to quiet
+    ).filter { (text) -> text.isNotEmpty() }
+    // An Exercise that is just done often has only its name
+    if (texts.isEmpty()) return
+    val spoken = spokenText(number, set, columns, exercise)
     Text(
-        text = set.text(columns, unit),
+        text = buildAnnotatedString {
+            texts.forEachIndexed { index, (text, style) ->
+                if (index > 0) append(" ")
+                withStyle(style) { append(text) }
+            }
+        },
         modifier = modifier.semantics { contentDescription = spoken },
         style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
     )
+}
+
+@Composable
+private fun spokenText(
+    number: Int?,
+    set: WorkoutSet,
+    columns: List<ValueColumn>,
+    exercise: Exercise
+): String {
+    val numbers = columns.groupBy { it.parts }.values.map { columnsOfPart ->
+        val ofPart = columnsOfPart.map { set.spokenText(it) }.joinToString(", ")
+        ofPart(exercise.partNameOf(columnsOfPart.first()), ofPart)
+    }
+    val all = (listOf(set.label) + numbers + set.note).filter { it.isNotEmpty() }.joinToString(", ")
+    return when {
+        all.isEmpty() -> setName(number)
+        number == null -> stringResource(R.string.logging_of_warm_up, all)
+        else -> stringResource(R.string.reading_set_spoken, number, all)
+    }
 }
 
 /** Such as `47.5 × 5`, `8.5 km/h · 12 min · 4%`, or `9 × 11 / 12` with a Shared Weight. */
