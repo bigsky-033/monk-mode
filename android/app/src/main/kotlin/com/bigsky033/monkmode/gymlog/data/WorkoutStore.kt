@@ -71,7 +71,7 @@ class WorkoutStore @Inject constructor(
         val date = workout.date.toString()
         val sets = workout.entries.flatMap { it.sets }
         dao.insert(
-            WorkoutRow(date, changedAt = clock.millis()),
+            WorkoutRow(date, workout.finished, changedAt = clock.millis()),
             workout.entries.mapIndexed { position, it ->
                 WorkoutEntryRow(it.id, date, position, it.exerciseId)
             },
@@ -91,7 +91,8 @@ class WorkoutStore @Inject constructor(
 
 private fun WorkoutRows.toWorkout() = Workout(
     date = LocalDate.parse(workout.date),
-    entries = entries.sortedBy { it.entry.position }.map { it.toEntry() }
+    entries = entries.sortedBy { it.entry.position }.map { it.toEntry() },
+    finished = workout.finished
 )
 
 private fun WorkoutEntryRows.toEntry() = WorkoutEntry(

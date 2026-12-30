@@ -45,7 +45,7 @@ class GymLogDatabaseTest {
             "INSERT INTO exercise_name VALUES ('레그프레스', '1', '레그 프레스', 0, 1)",
             "INSERT INTO exercise_part VALUES ('1', 0, '', 'WeightAndReps', 'Lb')",
             "INSERT INTO exercise_tag VALUES ('1', '하체')",
-            "INSERT INTO workout VALUES ('2027-01-04', 1799085600000)",
+            "INSERT INTO workout VALUES ('2027-01-04', 1, 1799085600000)",
             "INSERT INTO workout_entry VALUES ('2', '2027-01-04', 0, '1')",
             "INSERT INTO workout_set VALUES ('3', '2', 0, 1)",
             "INSERT INTO set_value VALUES ('3', 0, 9000, 'Lb', 8, 720, 850, 400, 4100)"
@@ -67,7 +67,7 @@ class GymLogDatabaseTest {
         val values = PartValues(9_000, WeightUnit.Lb, 8, 720, 850, 400, originalWeight = 4_100)
         val set = WorkoutSet("3", listOf(values), performed = true)
         assertEquals(
-            Workout(monday, listOf(WorkoutEntry("2", "1", listOf(set)))),
+            Workout(monday, listOf(WorkoutEntry("2", "1", listOf(set))), finished = true),
             openDatabase(file).use { workoutsIn(it).observe(monday).first() }
         )
     }

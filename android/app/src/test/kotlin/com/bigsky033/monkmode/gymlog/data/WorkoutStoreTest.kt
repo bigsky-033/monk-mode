@@ -13,7 +13,9 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -86,6 +88,20 @@ class WorkoutStoreTest {
         workouts.edit(monday) { Workout(monday, listOf(entry, other)) }
 
         assertEquals(listOf(entry, other), workouts.observe(monday).first()?.entries)
+    }
+
+    @Test
+    fun `knows whether a Workout is finished, and gives back how it was before`() = runTest {
+        val workout = Workout(monday).add(legPress).add(legCurl)
+        val set = workout.entries.first().sets.single()
+        val before = workout.changeValue(set.id, ValueType.Reps, 8).tick(set.id, legPress)
+        workouts.edit(monday) { before }
+
+        val given = workouts.edit(monday) { it?.finish() }
+        assertEquals(before.finish(), workouts.observe(monday).first())
+
+        workouts.edit(monday) { given.getOrThrow() }
+        assertEquals(before, workouts.observe(monday).first())
     }
 
     @Test
