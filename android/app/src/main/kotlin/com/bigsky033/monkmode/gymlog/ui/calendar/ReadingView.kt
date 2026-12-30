@@ -1,19 +1,26 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,13 +44,19 @@ import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 
 /** The [entries] of a finished Workout, and its [note]. It shows only what was done. */
 @Composable
-fun ReadingView(entries: List<EntryState>, note: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+fun ReadingView(
+    entries: List<EntryState>,
+    note: String,
+    onHistory: (exerciseId: String) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = spaceForMessage())
     ) {
-        entries.forEach { FinishedEntry(it) }
+        entries.forEach { FinishedEntry(it, onHistory) }
         if (note.isNotEmpty()) Text(note, Modifier.padding(vertical = 12.dp))
         FlowRow(
             modifier = Modifier.padding(vertical = 12.dp),
@@ -56,10 +69,10 @@ fun ReadingView(entries: List<EntryState>, note: String, onEdit: () -> Unit, onD
 }
 
 @Composable
-private fun FinishedEntry(state: EntryState) {
+private fun FinishedEntry(state: EntryState, onHistory: (exerciseId: String) -> Unit) {
     val unit = state.unitOfWeights
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        ExerciseName(state.exercise.name, unit)
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        ExerciseName(state.exercise.name, unit, onClick = { onHistory(state.exercise.id) })
         if (state.entry.note.isNotEmpty()) {
             Text(
                 text = state.entry.note,
@@ -99,7 +112,7 @@ private val EntryState.unitOfWeights: WeightUnit?
         .distinct().singleOrNull()
 
 @Composable
-private fun ExerciseName(name: String, unit: WeightUnit?) {
+private fun ExerciseName(name: String, unit: WeightUnit?, onClick: () -> Unit) {
     val unitStyle = SpanStyle(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = MaterialTheme.typography.bodyMedium.fontSize,
@@ -111,12 +124,20 @@ private fun ExerciseName(name: String, unit: WeightUnit?) {
             if (unit != null) withStyle(unitStyle) { append(" ${unit.symbol}") }
         },
         modifier = Modifier
-            .padding(bottom = 2.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+                onClickLabel = stringResource(R.string.history_see_on_tap),
+                role = Role.Button,
+                onClick = onClick
+            )
             // Without the unit, because a screen reader says it with each weight
             .semantics {
                 heading()
                 contentDescription = name
-            },
+            }
+            .heightIn(min = 48.dp)
+            .wrapContentHeight(Alignment.Bottom)
+            .padding(top = 8.dp, bottom = 2.dp),
         fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.titleMedium
     )

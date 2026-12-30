@@ -191,7 +191,13 @@ private fun Workout(
 
         // Without the key, it would be scrolled as far as the one of the date before
         is CalendarState.Reading -> key(state.date) {
-            ReadingView(state.entries, state.note, onEdit = viewModel::edit, onDelete = onDelete)
+            ReadingView(
+                entries = state.entries,
+                note = state.note,
+                onHistory = onHistory,
+                onEdit = viewModel::edit,
+                onDelete = onDelete
+            )
         }
     }
 }

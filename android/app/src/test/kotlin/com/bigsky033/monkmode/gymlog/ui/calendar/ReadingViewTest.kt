@@ -289,12 +289,13 @@ class ReadingViewTest {
     ) {
         show(entries, note)
 
-        val texts = app.onAllNodes(hasText and hasNoClickAction()).fetchSemanticsNodes().map {
-            it.config
-        }.map {
-            it[SemanticsProperties.Text].single().text to
-                it.getOrNull(SemanticsProperties.ContentDescription)?.single()
-        }
+        val texts = app.onAllNodes(hasText and (isHeading() or hasNoClickAction()))
+            .fetchSemanticsNodes().map {
+                it.config
+            }.map {
+                it[SemanticsProperties.Text].single().text to
+                    it.getOrNull(SemanticsProperties.ContentDescription)?.single()
+            }
         assertEquals(expected.toList(), texts)
     }
 
@@ -325,7 +326,7 @@ class ReadingViewTest {
         app.runOnUiThread {
             app.activity.setContent {
                 Box(Modifier.fillMaxSize()) {
-                    ReadingView(entries + entries, note = "", { }, { })
+                    ReadingView(entries + entries, note = "", { }, { }, { })
                     // Two lines
                     MessageBar(
                         message = Message(R.string.finish_number_missing),
@@ -367,7 +368,7 @@ class ReadingViewTest {
     }
 
     private fun show(entries: List<EntryState>, note: String = "") {
-        app.runOnUiThread { app.activity.setContent { ReadingView(entries, note, { }, { }) } }
+        app.runOnUiThread { app.activity.setContent { ReadingView(entries, note, { }, { }, { }) } }
         app.waitForIdle()
     }
 

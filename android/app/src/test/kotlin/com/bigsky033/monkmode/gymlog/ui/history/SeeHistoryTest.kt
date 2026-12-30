@@ -88,7 +88,12 @@ class SeeHistoryTest {
             WorkoutSet("3", listOf(PartValues(4_600, Kg, reps = 5)), performed = true)
         )
         val lastWeek = today.minusDays(7)
-        val finished = Workout(lastWeek, listOf(WorkoutEntry("before", squat.id, before))).finish()
+        val finished = Workout(
+            date = lastWeek,
+            entries = listOf(WorkoutEntry("before", squat.id, before)),
+            // Long enough to scroll
+            note = "출장지 헬스장\n".repeat(20)
+        ).finish()
         workouts.edit(lastWeek) { finished }.getOrThrow()
         fun open(id: String) = listOf(WorkoutSet(id, listOf(PartValues(unit = Kg))))
         val entries = listOf(
@@ -217,6 +222,33 @@ class SeeHistoryTest {
     }
 
     @Test
+    fun `opens from a finished Workout, and Back leads to the same place on the same date`() {
+        activity.setup()
+        tap(hasText("Air squat") and hasText("0/1"))
+        val reps = hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1))
+        waitFor(reps)
+        app.onNode(reps).performScrollTo().performTextInput("25")
+        tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
+        tap(hasText(text(R.string.finish)))
+        // Only the Workout of last week has this Exercise
+        tap(hasContentDescription(text(R.string.calendar_previous_workout)))
+        val name = hasContentDescription("Back squat") and isHeading()
+        waitFor(name)
+        app.onNode(hasText(text(R.string.workout_delete))).performScrollTo()
+        settle()
+        val places = allScrolled()
+        assertTrue(places.last() > 0, "$places")
+
+        app.onNode(name).performSemanticsAction(SemanticsActions.OnClick)
+        assertWeights("100 lb", "45 kg", "46 kg")
+        pressBack()
+
+        waitFor(name)
+        settle()
+        assertEquals(places, allScrolled())
+    }
+
+    @Test
     fun `leads back to the Workout also after Android has ended the app`() {
         activity.setup()
         tap(hasText("Air squat") and hasText("0/1"))
@@ -238,8 +270,11 @@ class SeeHistoryTest {
     private val workout = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and
         hasAnyDescendant(isHeading() and hasClickAction())
 
-    private fun scrolled(): Float = app.onNode(workout).fetchSemanticsNode()
-        .config[SemanticsProperties.VerticalScrollAxisRange].value()
+    private fun scrolled(): Float = allScrolled().single()
+
+    /** The calendar can be scrolled away together with the Workout. Then the Workout scrolls alone. */
+    private fun allScrolled(): List<Float> = app.onAllNodes(workout).fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.VerticalScrollAxisRange].value() }
 
     private fun saved(sql: String): String = activity.get().openDatabaseOfApp().use { database ->
         database.prepare(sql).use {
