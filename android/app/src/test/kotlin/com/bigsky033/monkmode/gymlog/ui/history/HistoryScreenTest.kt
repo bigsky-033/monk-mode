@@ -68,6 +68,7 @@ class HistoryScreenTest {
         "Leg extension + Back squat",
         listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
     )
+    private var timesBack = 0
 
     private fun showSquats() = show(
         squat,
@@ -179,10 +180,18 @@ class HistoryScreenTest {
         app.onNodeWithText("Date").assertDoesNotExist()
     }
 
+    @Test
+    fun `closes when there is no such Exercise any more`() {
+        show(squat, exerciseId = "unknown")
+
+        app.waitUntil(WAIT_LIMIT) { timesBack == 1 }
+    }
+
     private fun show(
         exercise: Exercise,
         vararg sets: Pair<LocalDate, List<WorkoutSet>>,
-        noteOfEntry: String = "출장지"
+        noteOfEntry: String = "출장지",
+        exerciseId: String = exercise.id
     ) {
         runBlocking {
             catalog.save(exercise).getOrThrow()
@@ -191,10 +200,10 @@ class HistoryScreenTest {
                 workouts.edit(date) { Workout(date, listOf(entry)) }.getOrThrow()
             }
         }
-        val viewModel = HistoryViewModel(exercise.id, SavedStateHandle(), workouts, catalog)
+        val viewModel = HistoryViewModel(exerciseId, SavedStateHandle(), workouts, catalog)
         app.runOnUiThread {
             app.activity.setContent {
-                HistoryScreen(exercise.id, onBack = {}, viewModel)
+                HistoryScreen(exerciseId, onBack = { timesBack++ }, viewModel)
             }
         }
     }
