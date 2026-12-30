@@ -4,6 +4,9 @@ import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.InputStream
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.security.KeyStore
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -95,6 +98,20 @@ val listLicenses = tasks.register<ListLicenses>("listLicenses") {
     additions = layout.projectDirectory.dir("licenses")
     apacheLicense = layout.settingsDirectory.file("../LICENSE")
 }
+
+/** Where the key for releases is. The variable is for another place, and for tests with a key to throw away. */
+val releaseKey = layout.projectDirectory.dir(
+    providers.environmentVariable("MONK_MODE_KEY")
+        .orElse(providers.systemProperty("user.home").map { "$it/monk-mode-key" })
+)
+
+val checkReleaseKey = tasks.register<CheckReleaseKey>("checkReleaseKey") {
+    folder = releaseKey
+    repository = layout.settingsDirectory.dir("..")
+}
+
+// A release that cannot be signed stops before anything is built
+tasks.named("preBuild") { mustRunAfter(checkReleaseKey) }
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { release ->
@@ -222,6 +239,76 @@ abstract class CheckPermissions : DefaultTask() {
                     "app/build/outputs/logs/manifest-merger-release-report.txt"
             )
         }
+    }
+}
+
+/** Stops when a release could not be signed, and says what to do. */
+abstract class CheckReleaseKey : DefaultTask() {
+    // Neither the files nor their content are inputs, so that Gradle keeps nothing of them
+    @get:Internal
+    abstract val folder: DirectoryProperty
+
+    @get:Internal
+    abstract val repository: DirectoryProperty
+
+    @TaskAction
+    fun check() {
+        val folder = folder.get().asFile.canonicalFile
+        val key = ReleaseKey(folder)
+        if (folder.startsWith(repository.get().asFile.canonicalFile)) {
+            throw GradleException(
+                "The key for releases must not be in the folder of the project, because the\n" +
+                    "project is public. Move this folder to another place:\n" +
+                    "  $folder"
+            )
+        }
+        if (!key.file.isFile || !key.password.isFile) {
+            throw GradleException(
+                "There is no key to sign the release with. These two files should be there:\n" +
+                    "  ${key.file}\n" +
+                    "  ${key.password}\n" +
+                    "If you have never made a release, create them. README.md says how, under\n" +
+                    "\"Create the key\".\n" +
+                    "If you have, copy both back from your password manager. Do not create a\n" +
+                    "new key: the phone would refuse the update, and removing the app deletes\n" +
+                    "the training log."
+            )
+        }
+        if (key.isOpenToOthers) {
+            throw GradleException(
+                "Others on this computer can read the key for releases. To change that, run:\n" +
+                    "  chmod 700 '$folder'"
+            )
+        }
+        runCatching { key.open() }.onFailure {
+            throw GradleException(
+                "The password does not open the key for releases, or a file is damaged:\n" +
+                    "  ${key.file}\n" +
+                    "  ${key.password}\n" +
+                    "Copy both back from your password manager. Do not create a new key: the\n" +
+                    "phone would refuse the update, and removing the app deletes the training log."
+            )
+        }
+    }
+}
+
+/** The key that signs a release, and the file with its password. */
+class ReleaseKey(private val folder: File) {
+    val file = folder.resolve("key.p12")
+    val password = folder.resolve("password.txt")
+
+    /** Windows has no such permissions. */
+    val isOpenToOthers
+        get() = "posix" in FileSystems.getDefault().supportedFileAttributeViews() &&
+            Files.getPosixFilePermissions(folder.toPath()).any { !it.name.startsWith("OWNER") }
+
+    fun open(): KeyStore.PrivateKeyEntry {
+        val password = password.useLines { it.first() }.toCharArray()
+        val store = KeyStore.getInstance("PKCS12")
+        file.inputStream().use { store.load(it, password) }
+        val protection = KeyStore.PasswordProtection(password)
+        return store.getEntry(store.aliases().toList().single(), protection)
+            as KeyStore.PrivateKeyEntry
     }
 }
 
