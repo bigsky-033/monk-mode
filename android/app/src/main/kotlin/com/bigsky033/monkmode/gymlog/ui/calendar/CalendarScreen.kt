@@ -162,7 +162,7 @@ private fun FinishButton(onFinish: () -> Boolean) {
 
 /** In the language of the app, which can differ from the one of the phone. */
 @Composable
-private fun dateText(date: LocalDate, @StringRes pattern: Int = R.string.date_pattern): String {
+fun dateText(date: LocalDate, @StringRes pattern: Int = R.string.date_pattern): String {
     val locale = Locale.forLanguageTag(stringResource(R.string.language_tag))
     return date.format(DateTimeFormatter.ofPattern(stringResource(pattern), locale))
 }

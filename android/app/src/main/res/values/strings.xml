@@ -7,6 +7,11 @@
     <string name="date_pattern">EEEE, MMMM d</string>
     <!-- Next to buttons, where the date has less room -->
     <string name="date_pattern_short">EEE, MMM d</string>
+    <!-- For a screen reader -->
+    <string name="date_pattern_with_year">EEEE, MMMM d, yyyy</string>
+    <string name="month_pattern">MMMM yyyy</string>
+    <string name="month_pattern_short">MMM yyyy</string>
+    <string name="weekday_pattern">EEE</string>
 
     <string name="back">Back</string>
     <string name="ok">OK</string>
@@ -27,6 +32,18 @@
     <string name="calendar_today">Today</string>
     <string name="calendar_previous_day">Previous day</string>
     <string name="calendar_next_day">Next day</string>
+    <!-- What the calendar shows, for a screen reader. The other two come after “Double-tap to” -->
+    <string name="calendar_month">Month view</string>
+    <string name="calendar_week">Week view</string>
+    <string name="calendar_switch_to_month">switch to month view</string>
+    <string name="calendar_switch_to_week">switch to week view</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_previous_week">Previous week</string>
+    <string name="calendar_next_week">Next week</string>
+    <!-- About a date, after its name -->
+    <string name="calendar_is_today">today</string>
+    <string name="calendar_has_workout">workout</string>
     <string name="calendar_start_empty">Start empty</string>
     <string name="calendar_future">You can’t log a future date.</string>
     <string name="logging_add_exercise">Add exercise</string>

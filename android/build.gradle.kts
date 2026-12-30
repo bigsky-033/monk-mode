@@ -43,6 +43,7 @@ kover {
                     "Keyboard",
                     "Choice",
                     "DayButtons",
+                    "CalendarCard",
                     "MessageBar",
                     "ExerciseList",
                     "LoggingView",

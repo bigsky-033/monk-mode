@@ -3,6 +3,10 @@
     <string name="language_tag">ko</string>
     <string name="date_pattern">M월 d일 EEEE</string>
     <string name="date_pattern_short">M월 d일 EEEE</string>
+    <string name="date_pattern_with_year">yyyy년 M월 d일 EEEE</string>
+    <string name="month_pattern">yyyy년 M월</string>
+    <string name="month_pattern_short">yyyy년 M월</string>
+    <string name="weekday_pattern">EEE</string>
 
     <string name="back">뒤로</string>
     <string name="ok">확인</string>
@@ -22,6 +26,16 @@
     <string name="calendar_today">오늘</string>
     <string name="calendar_previous_day">이전 날짜</string>
     <string name="calendar_next_day">다음 날짜</string>
+    <string name="calendar_month">월간 보기</string>
+    <string name="calendar_week">주간 보기</string>
+    <string name="calendar_switch_to_month">월간 보기로 전환</string>
+    <string name="calendar_switch_to_week">주간 보기로 전환</string>
+    <string name="calendar_previous_month">이전 달</string>
+    <string name="calendar_next_month">다음 달</string>
+    <string name="calendar_previous_week">이전 주</string>
+    <string name="calendar_next_week">다음 주</string>
+    <string name="calendar_is_today">오늘</string>
+    <string name="calendar_has_workout">운동 기록 있음</string>
     <string name="calendar_start_empty">빈 기록으로 시작</string>
     <string name="calendar_future">미래 날짜에는 기록할 수 없습니다.</string>
     <string name="logging_add_exercise">운동 추가</string>
