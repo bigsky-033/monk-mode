@@ -18,6 +18,7 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.isOnTop
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
 import com.bigsky033.monkmode.gymlog.data.forgetSharedFolder
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -25,6 +26,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -132,6 +134,48 @@ class ExportBackupTest {
         app.onNodeWithContentDescription(spoken(R.string.export_save)).performClick()
 
         app.waitUntilExactlyOneExists(hasText(text(R.string.export_no_file_dialog)), WAIT_LIMIT)
+    }
+
+    @Test
+    fun `a save goes on without Settings, and Settings says so later`() {
+        documents.gate.acquire()
+        openTab(R.string.tab_settings)
+        val save = app.onNodeWithContentDescription(spoken(R.string.export_save))
+        save.performClick()
+        answer(nextStarted(), documents.create("a.json"))
+
+        openTab(R.string.tab_exercises)
+        openTab(R.string.tab_settings)
+        save.performClick()
+        app.waitForIdle()
+        assertNull(shadowOf(app.activity).nextStartedActivity)
+
+        openTab(R.string.tab_exercises)
+        documents.gate.release()
+        app.waitUntil(WAIT_LIMIT) { documents.file("a.json").length() > 0 }
+        openTab(R.string.tab_settings)
+        app.waitUntilExactlyOneExists(hasText(text(R.string.backup_saved)), WAIT_LIMIT)
+    }
+
+    @Test
+    fun `says on another tab that the Backup is not complete`() {
+        documents.isFull = true
+        openTab(R.string.tab_settings)
+        app.onNodeWithContentDescription(spoken(R.string.export_save)).performClick()
+        val dialog = nextStarted()
+        answer(dialog, documents.create("a.json"))
+        openTab(R.string.tab_exercises)
+
+        val failed = text(R.string.export_not_saved)
+        app.waitUntilExactlyOneExists(hasText(failed), WAIT_LIMIT)
+        assertFalse(documents.file("a.json").exists())
+
+        // It also stays above an open sheet
+        openCreateExercise("Leg Press")
+        app.activityRule.scenario.recreate()
+        app.waitUntilExactlyOneExists(hasText(text(R.string.create_exercise_create)), WAIT_LIMIT)
+        app.waitUntilExactlyOneExists(hasText(failed), WAIT_LIMIT)
+        assertTrue(app.isOnTop(failed))
     }
 
     private fun typeFixedNote(exercise: String, note: String) {
