@@ -24,6 +24,8 @@ import com.bigsky033.monkmode.gymlog.domain.untick
 import com.bigsky033.monkmode.gymlog.ui.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineStart
@@ -63,6 +65,9 @@ sealed interface CalendarState {
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
 
+/** Long enough to look something up in another app. */
+private val ChosenDateStays = Duration.ofMinutes(5)
+
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     saved: SavedStateHandle,
@@ -72,6 +77,12 @@ class CalendarViewModel @Inject constructor(
 ) : ViewModel() {
     private val isAdding = saved.getMutableStateFlow("adding", false)
     private val openEntryId = saved.getMutableStateFlow<String?>("openEntry", null)
+
+    /** The date on screen when the user has gone there. Null when the app has chosen it, and always for today. */
+    private val chosenDate = saved.getMutableStateFlow<LocalDate?>("chosenDate", null)
+
+    /** When the user went to another screen or app, in milliseconds since 1970. */
+    private val leftAt = saved.getMutableStateFlow("leftAt", 0L)
 
     private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
@@ -95,6 +106,11 @@ class CalendarViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState.Loading)
+
+    private val mutableToday = MutableStateFlow(LocalDate.now(clock))
+
+    /** It never changes at midnight by itself, only when the app or the user chooses a date. */
+    val today: StateFlow<LocalDate> = mutableToday.asStateFlow()
 
     private val mutableMessage = MutableStateFlow<Message?>(null)
 
@@ -122,7 +138,8 @@ class CalendarViewModel @Inject constructor(
     private var isInFront = false
 
     /**
-     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands.
+     * Chooses the date. Only when the screen comes to the front, so it never changes under the user's hands. A date that
+     * the user has chosen stays for a short time.
      *
      * Android also calls this after the phone was turned. Without [leave] before it, nothing happens.
      */
@@ -131,8 +148,29 @@ class CalendarViewModel @Inject constructor(
         isInFront = true
         move {
             // First, because a Workout that is saved only now goes on
-            if (shown.value?.save() != false) show(workouts.currentDate())
+            if (shown.value?.save() == false) return@move
+            val chosen = chosenDate.value?.takeIf { isBackSoon() }
+            if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
         }.join()
+    }
+
+    private fun isBackSoon(): Boolean {
+        val away = Duration.between(Instant.ofEpochMilli(leftAt.value), clock.instant())
+        // Below zero, the clock was changed meanwhile, and nobody knows how long it was
+        return !away.isNegative && away < ChosenDateStays
+    }
+
+    /** Shows another [date], because the user wants to see it. */
+    fun goTo(date: LocalDate): Job {
+        // Its Undo is for the date so far
+        say(null)
+        return move { choose(date) }
+    }
+
+    fun goToToday(): Job = goTo(LocalDate.now(clock))
+
+    private suspend fun choose(date: LocalDate) {
+        if (show(date)) chosenDate.value = date.takeIf { it != today.value }
     }
 
     /**
@@ -142,6 +180,7 @@ class CalendarViewModel @Inject constructor(
      */
     fun leave() {
         isInFront = false
+        leftAt.value = clock.millis()
         say(null)
         saveAgain()
     }
@@ -173,7 +212,10 @@ class CalendarViewModel @Inject constructor(
         }
         // Last, so that nothing can change any more before the next one is there. Most often, all is saved already.
         if (shown.value?.save() == false) return false
+        mutableToday.value = LocalDate.now(clock)
         if (next != null) {
+            // The search was open for the old date. After a restart, there is none, and it opens again.
+            if (shown.value != null) isAdding.value = false
             following?.cancel()
             openAnEntry(next.workout.value)
             shown.value = next
@@ -192,8 +234,8 @@ class CalendarViewModel @Inject constructor(
     private var starting: Job? = null
 
     /**
-     * Starts a Workout today, also when midnight has passed since the date was chosen, and then lets the user choose
-     * the first Exercise.
+     * Starts a Workout on the date that the user has chosen, or else today, and then lets the user choose the first
+     * Exercise. Midnight can have passed since the app has chosen the date.
      */
     fun startEmpty() {
         if (starting?.isActive == true) return
@@ -203,9 +245,9 @@ class CalendarViewModel @Inject constructor(
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
             if (shown.value?.save() == false) return@move
-            val today = LocalDate.now(clock)
-            workouts.edit(today) { it ?: Workout(today) }.onSuccess { before ->
-                show(today)
+            val date = chosenDate.value ?: LocalDate.now(clock)
+            workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
+                choose(date)
                 // The screen may not have known of a finished one. It is only shown then.
                 if (before?.finished != true) startAdding()
             }
