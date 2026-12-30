@@ -113,6 +113,18 @@ class ExportBackupTest {
     }
 
     @Test
+    fun `the share menu does not open again when Android recreates the screen`() {
+        openTab(R.string.tab_settings)
+        app.onNodeWithContentDescription(spoken(R.string.export_share)).performClick()
+        nextStarted()
+
+        app.activityRule.scenario.recreate()
+
+        app.waitForIdle()
+        assertNull(shadowOf(app.activity).nextStartedActivity)
+    }
+
+    @Test
     fun `says that a phone has no file dialog`() {
         shadowOf(app.activity.application).checkActivities(true)
         openTab(R.string.tab_settings)
