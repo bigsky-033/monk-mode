@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.app
 
+import androidx.activity.ComponentDialog
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,17 +13,21 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.gymlog.data.BackupImports
+import com.bigsky033.monkmode.gymlog.data.ImportStep
 import com.bigsky033.monkmode.gymlog.data.ImportTestPhone
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -119,6 +124,36 @@ class ImportDialogTest {
 
         waitFor("2 exercises, 2 workouts")
         waitFor("May 14, 2030 – Jun 14, 2030")
+    }
+
+    @Test
+    fun `a double tap from before does not answer the question`() {
+        app.mainClock.autoAdvance = false
+        imports.read(phone.file(phone.log("Back squat")))
+        app.waitUntil(WAIT_LIMIT) { imports.step.value is ImportStep.Asking }
+        app.mainClock.advanceTimeBy(100)
+
+        app.onNodeWithText("Replace").performClick()
+        app.mainClock.advanceTimeBy(100)
+        assertIs<ImportStep.Asking>(imports.step.value)
+
+        app.mainClock.advanceTimeBy(1_000)
+        app.mainClock.autoAdvance = true
+        answer("Replace")
+        app.waitUntil(WAIT_LIMIT) { imports.replacements.value == 1 }
+    }
+
+    @Test
+    fun `Back means no`() {
+        import(phone.log("Back squat"))
+        waitFor("Replace")
+
+        val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+        app.runOnUiThread { dialog.onBackPressedDispatcher.onBackPressed() }
+
+        app.waitUntilDoesNotExist(hasText("Replace"), WAIT_LIMIT)
+        assertNull(imports.step.value)
+        assertNull(imports.failure.value)
     }
 
     private fun import(backup: Backup) = imports.read(phone.file(backup))
