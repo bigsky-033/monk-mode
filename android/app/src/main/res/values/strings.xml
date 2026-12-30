@@ -184,6 +184,7 @@
     <string name="exercise_delete_warning">You cannot undo this.</string>
 
     <!-- What was done of one exercise so far -->
+    <string name="history_see">See history</string>
     <string name="history_empty">No history yet.</string>
     <string name="history_date">Date</string>
     <string name="history_date_pattern">MMM d, yyyy</string>

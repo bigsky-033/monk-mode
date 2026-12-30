@@ -42,6 +42,7 @@ import com.bigsky033.monkmode.gymlog.domain.isSuperset
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.ui.ChipShape
 import com.bigsky033.monkmode.gymlog.ui.Choice
+import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.TextInput
@@ -54,6 +55,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 @Composable
 fun ExerciseScreen(
     id: String,
+    onHistory: () -> Unit,
     onMerged: (into: String) -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseViewModel =
@@ -73,7 +75,13 @@ fun ExerciseScreen(
             if (shown != null) RenameButton(onClick = { typing = ExerciseText.Name })
         }
         if (shown != null) {
-            Page(shown, viewModel, onType = { typing = it }, onMerge = { isMerging = true })
+            Page(
+                state = shown,
+                viewModel = viewModel,
+                onHistory = onHistory,
+                onType = { typing = it },
+                onMerge = { isMerging = true }
+            )
         }
     }
     typing?.let { kind ->
@@ -104,6 +112,7 @@ private fun RenameButton(onClick: () -> Unit) {
 private fun Page(
     state: ExerciseState.Shown,
     viewModel: ExerciseViewModel,
+    onHistory: () -> Unit,
     onType: (ExerciseText) -> Unit,
     onMerge: () -> Unit
 ) {
@@ -117,6 +126,10 @@ private fun Page(
             .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        MainButton(
+            text = stringResource(R.string.history_see),
+            onClick = onHistory
+        )
         ExerciseTypes(state, viewModel)
         Section(stringResource(R.string.exercise_aliases)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

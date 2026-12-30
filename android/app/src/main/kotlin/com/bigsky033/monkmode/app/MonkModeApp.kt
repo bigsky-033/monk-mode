@@ -44,6 +44,7 @@ import com.bigsky033.monkmode.gymlog.ui.calendar.CalendarScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExerciseScreen
 import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesScreen
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
+import com.bigsky033.monkmode.gymlog.ui.history.HistoryScreen
 import com.bigsky033.monkmode.gymlog.ui.ignoreSecondTap
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicenseScreen
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
@@ -112,9 +113,15 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
             entry<ExerciseDetails> { details ->
                 ExerciseScreen(
                     details.id,
+                    onHistory = {
+                        backStack.open(ExerciseHistory(details.id), from = details)
+                    },
                     onMerged = { backStack.replace(details, with = ExerciseDetails(it)) },
                     onBack = { backStack.close(details) }
                 )
+            }
+            entry<ExerciseHistory> { history ->
+                HistoryScreen(history.exerciseId, onBack = { backStack.close(history) })
             }
             entry<Licenses> { licenses ->
                 LicensesScreen(

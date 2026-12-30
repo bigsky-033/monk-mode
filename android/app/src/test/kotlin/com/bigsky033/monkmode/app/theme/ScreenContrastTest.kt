@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -225,6 +226,10 @@ class ScreenContrastTest {
         tap(hasText(text(R.string.exercises_create, "Plank")))
         tap(hasText(text(R.string.create_exercise_create)))
         tap(hasText("Plank") and hasText(text(R.string.exercise_type_weight_and_reps)))
+        click(hasText(text(R.string.history_see)))
+        waitFor(hasText(text(R.string.history_empty)))
+        assertEasyToRead()
+        goBack()
         openSheet(R.string.exercise_add_alias)
         assertEasyToRead()
         addText(R.string.exercise_alias, "플랭크")
@@ -377,6 +382,25 @@ class ScreenContrastTest {
         click(hasText(text(R.string.finish)))
         waitFor(hasText(text(R.string.workout_edit)))
         assertEasyToRead()
+        assertHistory()
+    }
+
+    /** With the Workout from [assertNotes]. */
+    private fun assertHistory() {
+        open(Tab.Exercises)
+        tap(hasText("Back squat") and hasText(text(R.string.exercise_type_weight_and_reps)))
+        click(hasText(text(R.string.history_see)))
+        waitFor(hasText("W · 와이드 · 벨트 없이"))
+        assertEasyToRead()
+        // Then the row of the Warm-up Set has a date, which is quiet, too
+        click(hasContentDescription(text(R.string.logging_weight)) and hasClickAction())
+        waitFor(hasText("W · 와이드 · 벨트 없이 · 천천히 내려가기"))
+        assertEasyToRead()
+    }
+
+    private fun goBack() {
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
+        app.waitForIdle()
     }
 
     private fun write(@StringRes label: Int, text: String) {
