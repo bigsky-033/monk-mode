@@ -22,6 +22,7 @@ import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.labelsOf
 import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.performedSets
+import com.bigsky033.monkmode.gymlog.domain.removeSet
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
@@ -361,6 +362,17 @@ class CalendarViewModel @Inject constructor(
 
     fun untick(setId: String) {
         change { it.untick(setId) }
+    }
+
+    /** Deletes the Set. An entry goes together with its only one. */
+    fun deleteSet(setId: String) {
+        val before = shown.value?.workout?.value ?: return
+        val after = before.removeSet(setId)
+        val hasLostEntry = after.entries.size < before.entries.size
+        replaceWithUndo(
+            after,
+            if (hasLostEntry) R.string.logging_entry_removed else R.string.logging_set_deleted
+        )
     }
 
     /** For each Set with fields on screen, what shows the user a required number that is missing right now. */

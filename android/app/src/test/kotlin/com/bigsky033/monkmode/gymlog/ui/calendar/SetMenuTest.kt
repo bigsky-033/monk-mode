@@ -131,6 +131,23 @@ class SetMenuTest {
     }
 
     @Test
+    fun `a deleted Set comes back at its place with Undo`() {
+        calendar.show(entry(25, 22, 20))
+        val before = calendar.savedSets
+
+        openMenu(2)
+        app.onNode(hasText(text(R.string.logging_delete_set))).performClick()
+        waitFor(hasText(text(R.string.logging_set_deleted)))
+        app.onNode(hasText(text(R.string.logging_delete_set))).assertDoesNotExist()
+        assertEquals(before - before[1], calendar.savedSets)
+        menu(3).assertDoesNotExist()
+
+        app.onNode(hasText(text(R.string.undo))).performClick()
+        waitFor(hasContentDescription(text(R.string.logging_more_of_set, 3)))
+        assertEquals(before, calendar.savedSets)
+    }
+
+    @Test
     fun `a Superset with a line for each Part has one menu, large enough to tap`() {
         calendar.show(entry(20, id = "b", exercise = superset))
         menu(1).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)

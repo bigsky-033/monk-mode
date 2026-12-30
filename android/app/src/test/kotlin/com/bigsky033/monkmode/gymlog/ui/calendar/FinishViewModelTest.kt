@@ -16,11 +16,15 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
+import com.bigsky033.monkmode.gymlog.domain.changeLabel
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.removeSet
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
@@ -323,6 +327,42 @@ class FinishViewModelTest {
             viewModel.undo(offered())
             assertEquals(workout.finish(), saved())
         }
+
+    @Test
+    fun `a deleted Set comes back with Undo, with its label and note`() {
+        val labeled = workout.changeLabel(tickedSet, "와이드", emptyList())
+            .changeNoteOfSet(tickedSet, "벨트 없이")
+        onScreen(labeled) {
+            viewModel.deleteSet(tickedSet)
+            assertEquals(R.string.logging_set_deleted, offered().text)
+            assertEquals(labeled.removeSet(tickedSet), saved())
+
+            val undo = offered()
+            // The second of two quick taps
+            viewModel.deleteSet(tickedSet)
+            assertEquals(undo, offered())
+            viewModel.undo(undo)
+            assertEquals(labeled, saved())
+        }
+    }
+
+    @Test
+    fun `the only Set of an entry takes the entry with it, and Undo opens it again`() {
+        val noted = workout.changeNoteOfEntry(workout.entries.last().id, "천천히 내려가기")
+        val onlySet = noted.entries.last().sets.single().id
+        onScreen(noted) {
+            viewModel.open(noted.entries.last().id)
+
+            viewModel.deleteSet(onlySet)
+            assertEquals(R.string.logging_entry_removed, offered().text)
+            assertEquals(noted.entries.take(1), saved()?.entries)
+            assertEquals(Result.success(false), catalog.delete(legCurl.id))
+
+            viewModel.undo(offered())
+            assertEquals(listOf(false, true), logging().entries.map { it.isOpen })
+            assertEquals(noted, saved())
+        }
+    }
 
     @Test
     fun `deletes only the date that the user was asked about`() = onScreen(workout) {

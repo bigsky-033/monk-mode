@@ -9,6 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -69,6 +71,16 @@ fun SetMenu(state: EntryState, set: WorkoutSet, viewModel: CalendarViewModel, on
                 label = stringResource(R.string.logging_note),
                 onChange = { viewModel.changeNoteOfSet(set.id, it) }
             )
+            OutlinedButton(
+                onClick = {
+                    slideOut {
+                        onClose()
+                        viewModel.deleteSet(set.id)
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.logging_delete_set))
+            }
         }
     }
 }
