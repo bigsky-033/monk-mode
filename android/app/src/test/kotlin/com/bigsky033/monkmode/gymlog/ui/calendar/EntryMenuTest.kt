@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Moving an entry on screen. */
+/** Moving and removing an entry on screen. */
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
@@ -118,6 +118,25 @@ class EntryMenuTest {
         note.assertTextContains("천천히 내려가기")
         assertOrder(hipThrust, airSquat, wallSit)
         assertEquals(listOf("", "천천히 내려가기", ""), calendar.saved().entries.map { it.note })
+    }
+
+    @Test
+    fun `a removed entry comes back at its place with Undo`() {
+        calendar.show(*entries)
+        val before = calendar.saved()
+        app.onNode(hasText("Hip thrust")).performClick()
+        openMenu(hipThrust)
+
+        action(R.string.logging_remove_entry).performClick()
+        waitFor(hasText(text(R.string.logging_entry_removed)))
+        note.assertDoesNotExist()
+        assertOrder(airSquat, wallSit)
+        // The next one is open now
+        app.onNode(menuOf(wallSit)).assertExists()
+
+        app.onNode(hasText(text(R.string.undo))).performClick()
+        waitFor(menuOf(hipThrust))
+        assertEquals(before, calendar.saved())
     }
 
     /** Also what a screen reader says after each move. */

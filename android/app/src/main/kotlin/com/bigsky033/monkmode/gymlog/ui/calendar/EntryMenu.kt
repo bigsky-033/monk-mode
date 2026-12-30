@@ -54,6 +54,12 @@ fun EntryMenu(
                 }
                 Place(state.exercise.name, place, count)
             }
+            MenuAction(stringResource(R.string.logging_remove_entry)) {
+                slideOut {
+                    onClose()
+                    viewModel.removeEntry(id)
+                }
+            }
         }
     }
 }
