@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -51,11 +52,14 @@ class CalendarDateTest {
         assertShows("Monday, January 4")
 
     @Test
-    @Config(qualifiers = "en")
-    fun `the date is short next to the buttons of a Workout in progress`() {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "+en")
+    fun `the date is short where the long one does not fit, such as next to Finish`() {
         assertShows("Monday, January 4")
+        app.runOnIdle { viewModel.goTo(LocalDate.of(2026, 12, 29)) }
+        waitFor("Tuesday, December 29")
         viewModel.startEmpty()
-        waitFor("Mon, Jan 4")
+        waitFor("Tue, Dec 29")
     }
 
     @Test
@@ -153,7 +157,7 @@ class CalendarDateTest {
 
         app.runOnIdle { viewModel.goTo(LocalDate.of(2027, 1, 4)) }
 
-        waitFor("Mon, Jan 4")
+        waitFor("Monday, January 4")
         app.onNodeWithText("Delete workout").assertDoesNotExist()
     }
 

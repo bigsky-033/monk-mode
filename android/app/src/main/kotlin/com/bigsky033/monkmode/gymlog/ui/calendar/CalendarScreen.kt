@@ -108,10 +108,8 @@ private fun SelectedDate(
         Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
             // The same one for every date. Otherwise a screen reader would not notice that it has changed.
             ScreenTitle(
-                text = dateText(
-                    state.date,
-                    if (isLogging) R.string.date_pattern_short else R.string.date_pattern
-                ),
+                text = dateText(state.date),
+                shortText = dateText(state.date, R.string.date_pattern_short),
                 isLive = true
             ) {
                 if (isLogging) {

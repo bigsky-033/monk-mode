@@ -231,7 +231,7 @@ class CalendarCardTest {
     @Test
     @Config(qualifiers = "+en")
     fun `the same is true for Workouts in progress`() =
-        assertStartsAtTop(isFinished = false, "+ Add exercise", before = "Mon, Dec 28")
+        assertStartsAtTop(isFinished = false, "+ Add exercise", before = "Monday, December 28")
 
     private fun assertStartsAtTop(isFinished: Boolean, lastButton: String, before: String) {
         val lastWeek = monday.minusWeeks(1)
@@ -259,7 +259,11 @@ class CalendarCardTest {
         val days = generateSequence(sunday) { it.minusDays(1) }.iterator()
 
         // Only when it is the same title does the screen reader notice that it has changed
-        val ids = listOf("Mon, Jan 4", "Sunday, January 3", "Saturday, January 2").map { date ->
+        val ids = listOf(
+            "Monday, January 4",
+            "Sunday, January 3",
+            "Saturday, January 2"
+        ).map { date ->
             val title = isHeading() and hasText(date) and isSaidWhenItChanges
             waitFor(title)
             val id = app.onNode(title).fetchSemanticsNode().id
@@ -316,6 +320,7 @@ class CalendarCardTest {
             assertTrue(places.all { it.height >= 48 || row[0] == title }, "$places")
         }
         assertNotCut(hasText("2026", substring = true))
+        assertNotCut(title)
         date.week.forEach { assertNotCut(hasAnyAncestor(isDay(it))) }
     }
 

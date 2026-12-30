@@ -2,7 +2,7 @@
 <resources>
     <string name="language_tag">ko</string>
     <string name="date_pattern">M월 d일 EEEE</string>
-    <string name="date_pattern_short">M월 d일 EEEE</string>
+    <string name="date_pattern_short">M월 d일 (EEE)</string>
     <string name="date_pattern_with_year">yyyy년 M월 d일 EEEE</string>
     <string name="month_pattern">yyyy년 M월</string>
     <string name="month_pattern_short">yyyy년 M월</string>

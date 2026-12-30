@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.MOST_WEEKS_OF_MONTH
+import com.bigsky033.monkmode.gymlog.ui.fitsOnOneLine
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import java.time.LocalDate
@@ -125,10 +125,8 @@ private fun MonthName(calendar: CalendarDays, onClick: () -> Unit) {
         BoxWithConstraints(Modifier.weight(1f, fill = false)) {
             val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
             val name = dateText(calendar.month.atDay(1), R.string.month_pattern)
-            val width = rememberTextMeasurer().measure(name, style).size.width
             Text(
-                // On a narrow phone or with a large text, the whole name would break inside the word
-                text = if (width <= constraints.maxWidth) {
+                text = if (fitsOnOneLine(name, style)) {
                     name
                 } else {
                     dateText(calendar.month.atDay(1), R.string.month_pattern_short)
