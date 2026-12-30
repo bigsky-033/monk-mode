@@ -76,11 +76,14 @@ data class PartValues(
 fun Workout.entryToContinue(): WorkoutEntry? =
     entries.find { entry -> entry.sets.any { !it.performed } } ?: entries.lastOrNull()
 
-/** Adds [exercise] at the end, with one empty Set in the Default Unit. So a finished Workout is in progress again. */
-fun Workout.add(exercise: Exercise): Workout {
+/** Adds [exercise] at the end, as a [newEntry]. So a finished Workout is in progress again. */
+fun Workout.add(exercise: Exercise): Workout =
+    copy(entries = entries + newEntry(exercise), finished = false)
+
+/** An entry with one empty Set in the Default Unit. */
+internal fun newEntry(exercise: Exercise): WorkoutEntry {
     val empty = WorkoutSet(newId(), exercise.parts.map { PartValues(unit = it.defaultUnit) })
-    val entry = WorkoutEntry(newId(), exercise.id, listOf(empty))
-    return copy(entries = entries + entry, finished = false)
+    return WorkoutEntry(newId(), exercise.id, listOf(empty))
 }
 
 /** Adds a Set to the entry, with the values and the label of the one above. It is not performed yet, and no Warm-up Set. */
