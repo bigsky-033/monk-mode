@@ -114,7 +114,7 @@ UTF-8 JSON. Example with made-up data:
   ],
   "workouts": [
     {
-      "date": "2030-05-14", "finished": true, "note": "",
+      "date": "2030-05-14", "changedAt": "2030-05-14T10:31:40.250Z", "finished": true, "note": "",
       "entries": [
         {
           "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "",
@@ -129,9 +129,13 @@ UTF-8 JSON. Example with made-up data:
 }
 ```
 
-- Types: `weight_reps`, `reps`, `time`, `cardio`, `done`. Units: `kg`, `lb`. Value names: `weight`, `unit`, `reps`, `seconds`, `speed`, `incline`. Empty values are left out.
+- Types: `weight_reps`, `reps`, `time`, `cardio`, `done`. Units: `kg`, `lb`. Value names: `weight`, `unit`, `reps`, `seconds`, `speed`, `incline`. Speed is in km/h, and incline in percent. Cardio has `seconds`, too, although the screen shows minutes.
+- Numbers have a decimal point and as many decimals as the user typed: `62.5` and `9`, in every language of the phone.
+- Whatever has no value is left out: an empty value of a Set, the `defaultUnit` of a Part without a weight, and `routineId` and `targetSets` without a Routine. Texts, lists and marks are always there, also when they are empty. So `values` has one object for each Part, and `{}` for one that is just done. A Part has an empty `name` when it is the only one.
+- `changedAt` is the time of the last change to the Workout, in UTC. It decides when a Workout in progress is a Forgotten Workout, so an import keeps it.
 - IDs of entries and Sets are internal and not in the file. Import creates new ones.
-- List order is the order on screen.
+- List order is the order on screen. The Exercises and the Tags are in alphabetical order, and the Workouts by date, with the oldest first.
+- The text is indented, so that a person can read it, too.
 - Version 1 has all these fields from the start. Until Routines are built, `routines` is an empty list.
 - Decoding refuses: another `format`, a higher `version`, invalid JSON, unknown types or units, references to missing Exercises, duplicate names or dates, a wrong number of values, and negative numbers. A `routineId` with no matching Routine becomes null. Unknown fields are ignored.
 - Changing the format raises `version`. Decoding old versions stays supported and tested with a saved sample file for each version.
