@@ -62,7 +62,7 @@ Screens use these classes and never see Room types:
 
 | Store | Interface |
 |---|---|
-| `WorkoutStore` | Still missing: `observeDates()`, `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
+| `WorkoutStore` | Still missing: `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 | `GymLogData` | Still missing: `replaceAll(backup)`, for an import |
 
@@ -79,7 +79,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them, merge them into others or change their type, and Undo can always save what it brings back.
-- The calendar (#25) takes the place of `DayButtons`, which is only there until then. The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
+- The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
 - A text field with the focus keeps the user's text, whatever is stored. So a change to a number that comes from somewhere else first takes the focus away.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
