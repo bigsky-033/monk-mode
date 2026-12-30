@@ -149,5 +149,72 @@ class CreateExerciseViewModelTest {
         assertTrue(states.none { it.nameTakenBy != null })
     }
 
+    @Test
+    fun `a Superset starts with two Parts that share a weight, and each needs a name`() = runTest {
+        viewModel.changeName("Preacher curl + Hammer curl")
+        viewModel.changeType(null)
+        assertFalse(viewModel.state.value.canCreate)
+        val (first, second) = viewModel.state.value.superset.parts
+        nameParts("Preacher", " ")
+        assertFalse(viewModel.state.value.canCreate)
+        viewModel.create()
+
+        viewModel.changeSuperset { it.changePart(second.id) { it.copy(name = "Hammer ") } }
+        assertTrue(viewModel.state.value.canCreate)
+        viewModel.changeSuperset { it.changePart(first.id) { it.copy(unit = WeightUnit.Lb) } }
+        viewModel.create()
+        val created = viewModel.state.first { it.created != null }.created
+
+        val superset = catalog.observeAll().first().single()
+        assertEquals(created, superset)
+        assertTrue(superset.sharedWeight)
+        assertEquals(
+            listOf("Preacher", "Hammer").map {
+                Part(ExerciseType.WeightAndReps, WeightUnit.Lb, it)
+            },
+            superset.parts
+        )
+    }
+
+    @Test
+    fun `refuses two Parts with the same name, and says which one, until a Part changes`() =
+        runTest {
+            viewModel.changeName("Curls")
+            viewModel.changeType(null)
+            viewModel.changeSuperset { it.addPart() }
+            nameParts("Preacher", "Hammer", "preacher ")
+
+            viewModel.create()
+
+            val third = viewModel.state.value.superset.parts.last()
+            assertEquals(third, viewModel.state.value.partWithTakenName)
+            assertEquals(emptyList(), catalog.observeAll().first())
+
+            nameParts("Preacher", "Hammer", "Shrug")
+            assertNull(viewModel.state.value.partWithTakenName)
+            viewModel.create()
+            viewModel.state.first { it.created != null }
+            assertEquals(listOf("Preacher", "Hammer", "Shrug"), savedParts().map { it.name })
+        }
+
+    @Test
+    fun `the Parts do not matter for an Exercise with a type`() = runTest {
+        viewModel.changeName("Wall sit")
+        viewModel.changeType(null)
+        nameParts("Wall sit", "Wall sit")
+        viewModel.changeType(ExerciseType.Time)
+
+        viewModel.create()
+
+        viewModel.state.first { it.created != null }
+        assertEquals(listOf(Part(ExerciseType.Time, null)), savedParts())
+    }
+
+    private fun nameParts(vararg names: String) = viewModel.changeSuperset { superset ->
+        superset.copy(
+            parts = superset.parts.zip(names.toList()) { part, name -> part.copy(name = name) }
+        )
+    }
+
     private suspend fun savedParts() = catalog.observeAll().first().single().parts
 }

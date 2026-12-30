@@ -65,10 +65,10 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
             label = stringResource(R.string.create_exercise_type),
             options = ExerciseType.entries,
             selected = state.type,
-            text = { stringResource(it.label) },
+            text = { type -> type?.let { stringResource(it.label) }.orEmpty() },
             onSelect = viewModel::changeType
         )
-        if (state.type.hasWeight) {
+        if (state.type?.hasWeight == true) {
             Choice(
                 label = stringResource(R.string.create_exercise_unit),
                 options = WeightUnit.entries,

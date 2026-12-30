@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.SaveResult
@@ -23,14 +24,20 @@ import kotlinx.coroutines.launch
 
 data class CreateExerciseState(
     val name: String = "",
-    val type: ExerciseType = ExerciseType.WeightAndReps,
+    /** Null for a Superset, because each of its Parts has its own. */
+    val type: ExerciseType? = ExerciseType.WeightAndReps,
+    /** Only matters for a [type] with a weight. */
     val unit: WeightUnit = WeightUnit.Kg,
+    /** Only matters without a [type]. */
+    val superset: NewSuperset = NewSuperset(),
+    /** The Part whose name another Part has already, known after trying to create the Superset. */
+    val partWithTakenName: NewPart? = null,
     /** The Exercise that has the name already, known after trying to create a second one. */
     val nameTakenBy: Exercise? = null,
     /** Also a hidden Exercise that is shown again instead. */
     val created: Exercise? = null
 ) {
-    val canCreate get() = isName(name)
+    val canCreate get() = isName(name) && (type != null || superset.hasAllNames)
 }
 
 /** What the user enters is also in [saved], so that it is still there after Android has ended the app. */
@@ -40,12 +47,15 @@ class CreateExerciseViewModel @AssistedInject constructor(
     private val saved: SavedStateHandle,
     private val catalog: CatalogStore
 ) : ViewModel() {
+    private var savedSuperset by saved.saved { NewSuperset() }
+
     private val mutableState = MutableStateFlow(
         CreateExerciseState().let {
             it.copy(
                 name = saved["name"] ?: firstName,
-                type = saved["type"] ?: it.type,
-                unit = saved["unit"] ?: it.unit
+                type = if ("type" in saved) saved["type"] else it.type,
+                unit = saved["unit"] ?: it.unit,
+                superset = savedSuperset
             )
         }
     )
@@ -56,7 +66,8 @@ class CreateExerciseViewModel @AssistedInject constructor(
         mutableState.update { it.copy(name = name, nameTakenBy = null) }
     }
 
-    fun changeType(type: ExerciseType) {
+    /** Null makes it a Superset. */
+    fun changeType(type: ExerciseType?) {
         saved["type"] = type
         mutableState.update { it.copy(type = type) }
     }
@@ -66,13 +77,25 @@ class CreateExerciseViewModel @AssistedInject constructor(
         mutableState.update { it.copy(unit = unit) }
     }
 
+    fun changeSuperset(change: (NewSuperset) -> NewSuperset) {
+        savedSuperset = change(savedSuperset)
+        mutableState.update { it.copy(superset = savedSuperset, partWithTakenName = null) }
+    }
+
     private var saving: Job? = null
 
     /** Does nothing on a second quick tap, so that it cannot save a second time. */
     fun create() {
         if (!state.value.canCreate || state.value.created != null) return
         if (saving?.isActive == true) return
-        val exercise = with(state.value) { newExercise(name, type, unit) }
+        val exercise = with(state.value) {
+            val partWithTakenName = superset.partWithTakenName.takeIf { type == null }
+            if (partWithTakenName != null) {
+                mutableState.value = copy(partWithTakenName = partWithTakenName)
+                return
+            }
+            if (type == null) superset.toExercise(name) else newExercise(name, type, unit)
+        }
         saving = viewModelScope.launch {
             catalog.save(exercise).onSuccess { result ->
                 mutableState.update {
