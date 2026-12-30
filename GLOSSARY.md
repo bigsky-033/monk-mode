@@ -20,7 +20,7 @@ _Avoid_: Combo, circuit, linked exercises
 
 **Shared Weight**:
 One weight that two or more **Parts** of a **Superset** use together, such as the same dumbbells. It is entered once per **Set**, and every one of these **Parts** keeps it.
-_Avoid_: Common weight, same weight
+_Avoid_: Common weight, same weight. Only on screen, where they explain themselves, the app says "Same weight for all parts" and "공통 무게".
 
 **Exercise Type**:
 What a **Part** is measured by: weight and reps, reps only, time, cardio (speed, minutes, incline), or just done.
