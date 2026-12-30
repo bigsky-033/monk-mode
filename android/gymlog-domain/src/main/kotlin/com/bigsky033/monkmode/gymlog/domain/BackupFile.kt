@@ -1,7 +1,6 @@
 package com.bigsky033.monkmode.gymlog.domain
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
 internal const val BACKUP_FORMAT = "monk-mode/gym-log"
@@ -19,8 +18,7 @@ internal class BackupFile(
     val version: Int,
     val exportedAt: String,
     val exercises: List<ExerciseInFile>,
-    /** Empty until there are Routines. */
-    val routines: JsonArray,
+    val routines: List<RoutineInFile>,
     val workouts: List<WorkoutInFile>
 )
 
@@ -38,6 +36,10 @@ internal class ExerciseInFile(
 
 @Serializable
 internal class PartInFile(val name: String, val type: String, val defaultUnit: String?)
+
+/** The app has no Routines yet. So the list stays empty, and a file with one is refused. */
+@Serializable
+internal class RoutineInFile
 
 @Serializable
 internal class WorkoutInFile(

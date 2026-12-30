@@ -1,0 +1,185 @@
+package com.bigsky033.monkmode.gymlog.domain
+
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.nio.charset.CharacterCodingException
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromStream
+
+/** Why a file cannot be imported. It never says what is in the file. */
+enum class BackupProblem {
+    /** There is nothing in it. */
+    Empty,
+
+    /** It is something else, such as a picture. */
+    NotABackup,
+
+    /** It comes from a newer version of the app, and has something that this one would lose. */
+    NewerVersion,
+
+    /** It is cut off, or something in it cannot be right. */
+    Damaged
+}
+
+sealed interface DecodedBackup {
+    data class Complete(val backup: Backup, val madeAt: OffsetDateTime) : DecodedBackup
+
+    data class Refused(val problem: BackupProblem) : DecodedBackup
+}
+
+private class Refusal(val problem: BackupProblem) : Exception()
+
+private fun refuse(problem: BackupProblem): Nothing = throw Refusal(problem)
+
+/** Without the content of the file in its exceptions, so that nothing of it can get into a log of the phone. */
+@OptIn(ExperimentalSerializationApi::class)
+private val BackupJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    exceptionsWithDebugInfo = false
+}
+
+/**
+ * Reads what [encodeBackup] has written. The result has everything that is in the file, or says why the file is refused.
+ * Nothing is left out or corrected.
+ *
+ * It asks for the file several times with [open], and never has the whole text in memory. When the file cannot be read,
+ * it throws what [open] or its stream throws.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+fun decodeBackup(open: () -> InputStream): DecodedBackup = try {
+    checkFormat(open)
+    open().use(::checkLetters)
+    val file = open().use { BackupJson.decodeFromStream<BackupFile>(it) }
+    DecodedBackup.Complete(file.toBackup(), time { OffsetDateTime.parse(file.exportedAt) })
+} catch (refusal: Refusal) {
+    DecodedBackup.Refused(refusal.problem)
+} catch (_: ArithmeticException) {
+    DecodedBackup.Refused(BackupProblem.Damaged)
+} catch (_: IllegalArgumentException) {
+    // The text is not complete, a field is missing, or an Exercise cannot exist like this
+    DecodedBackup.Refused(BackupProblem.Damaged)
+}
+
+/** What stays the same in every version. So this can be read when nothing else can. */
+@Serializable
+private class FormatInFile(val format: String?, val version: Int?)
+
+@OptIn(ExperimentalSerializationApi::class)
+private fun checkFormat(open: () -> InputStream) {
+    val file = try {
+        open().use { BackupJson.decodeFromStream<FormatInFile>(it) }
+    } catch (_: SerializationException) {
+        val beginning = open().buffered().use { it.beginning() }
+        refuse(
+            when {
+                beginning.isBlank() -> BackupProblem.Empty
+                BACKUP_FORMAT in beginning -> BackupProblem.Damaged
+                else -> BackupProblem.NotABackup
+            }
+        )
+    }
+    if (file.format != BACKUP_FORMAT) refuse(BackupProblem.NotABackup)
+    val version = file.version ?: refuse(BackupProblem.Damaged)
+    if (version > BACKUP_VERSION) refuse(BackupProblem.NewerVersion)
+    if (version < BACKUP_VERSION) refuse(BackupProblem.Damaged)
+}
+
+private fun InputStream.beginning() =
+    generateSequence { read().takeIf { it >= 0 } }.take(1_000).joinToString("") { "${it.toChar()}" }
+
+/** The JSON reader puts a question mark in the place of a damaged letter, and does not say so. */
+private fun checkLetters(file: InputStream) {
+    val reader = InputStreamReader(file, Charsets.UTF_8.newDecoder())
+    val letters = CharArray(DEFAULT_BUFFER_SIZE)
+    try {
+        do {
+            val count = reader.read(letters)
+        } while (count >= 0)
+    } catch (_: CharacterCodingException) {
+        refuse(BackupProblem.Damaged)
+    }
+}
+
+private fun BackupFile.toBackup(): Backup {
+    if (routines.isNotEmpty()) refuse(BackupProblem.NewerVersion)
+    val exercises = exercises.map { it.toExercise() }
+    val byId = exercises.associateBy { it.id }
+    val workouts = workouts.map { it.toWorkout(byId) }
+    return Backup(exercises, workouts)
+}
+
+private fun ExerciseInFile.toExercise() = Exercise(
+    id = id,
+    name = name,
+    parts = parts.map { it.toPart() },
+    sharedWeight = sharedWeight,
+    aliases = aliases,
+    tags = tags.toSet(),
+    fixedNote = fixedNote,
+    hidden = hidden
+)
+
+private fun PartInFile.toPart(): Part {
+    val type = ExerciseType.entries.find { it.nameInFile == type }
+        ?: refuse(BackupProblem.Damaged)
+    return Part(type, defaultUnit?.let(::unitNamed), name)
+}
+
+private fun unitNamed(name: String) =
+    WeightUnit.entries.find { it.nameInFile == name } ?: refuse(BackupProblem.Damaged)
+
+private fun WorkoutInFile.toWorkout(exercises: Map<String, Exercise>): SavedWorkout {
+    val entries = entries.map {
+        it.toEntry(exercises[it.exerciseId] ?: refuse(BackupProblem.Damaged))
+    }
+    val date = time { LocalDate.parse(date) }
+    // The database sorts dates as texts
+    if (date.year !in 0..9999) refuse(BackupProblem.Damaged)
+    val changedAt = time {
+        // As exact as the database is
+        Instant.parse(changedAt).truncatedTo(ChronoUnit.MILLIS).also { it.toEpochMilli() }
+    }
+    return SavedWorkout(Workout(date, entries, finished, note), changedAt)
+}
+
+private fun <T> time(parse: () -> T): T = try {
+    parse()
+} catch (_: DateTimeException) {
+    refuse(BackupProblem.Damaged)
+} catch (_: ArithmeticException) {
+    // Too far away to be stored
+    refuse(BackupProblem.Damaged)
+}
+
+private fun EntryInFile.toEntry(exercise: Exercise): WorkoutEntry {
+    val isFromRoutine = routineId != null || targetSets != null ||
+        targetReps.isNotEmpty() || routineNote.isNotEmpty()
+    if (isFromRoutine) refuse(BackupProblem.NewerVersion)
+    return WorkoutEntry(newId(), exercise.id, sets.map { it.toSet(exercise) }, note)
+}
+
+private fun SetInFile.toSet(exercise: Exercise): WorkoutSet {
+    val values = values.zip(exercise.parts) { values, part -> values.toValues(part) }
+    return WorkoutSet(newId(), values, performed, warmUp, label, note)
+}
+
+private fun ValuesInFile.toValues(part: Part) = PartValues(
+    weight = weight?.hundredths(),
+    unit = unit?.let(::unitNamed) ?: part.defaultUnit,
+    reps = reps,
+    seconds = seconds,
+    speed = speed?.hundredths(),
+    incline = incline?.hundredths()
+)
+
+private fun JsonPrimitive.hundredths() = content.toBigDecimal().movePointRight(2).intValueExact()

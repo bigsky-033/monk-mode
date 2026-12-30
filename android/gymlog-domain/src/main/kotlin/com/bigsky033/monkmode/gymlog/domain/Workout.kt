@@ -133,4 +133,4 @@ internal fun Workout.changeSet(id: String, change: (WorkoutSet) -> WorkoutSet) =
     }
 )
 
-private fun newId() = UUID.randomUUID().toString()
+internal fun newId() = UUID.randomUUID().toString()

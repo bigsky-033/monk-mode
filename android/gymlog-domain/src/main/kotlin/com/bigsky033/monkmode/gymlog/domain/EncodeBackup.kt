@@ -4,7 +4,6 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
 
@@ -23,7 +22,7 @@ fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime): String = BackupJso
         exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME
             .format(exportedAt.truncatedTo(ChronoUnit.SECONDS)),
         exercises = backup.exercises.map { it.toFile() },
-        routines = JsonArray(emptyList()),
+        routines = emptyList(),
         workouts = backup.workouts.map { it.toFile() }
     )
 )
