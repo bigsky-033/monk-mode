@@ -246,7 +246,8 @@ class ForgottenViewModelTest {
 
             // It can open a moment after it is there
             val open = EntryState(nothingTicked.entries.single(), legCurl, isOpen = true)
-            viewModel.state.first { it == CalendarState.Logging(monday, listOf(open), false) }
+            val expected = CalendarState.Logging(monday, listOf(open), "", false)
+            viewModel.state.first { it == expected }
         }
     }
 

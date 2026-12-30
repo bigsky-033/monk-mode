@@ -69,6 +69,7 @@
     <string name="logging_more_of_entry">More for %1$s</string>
     <string name="logging_label">Label</string>
     <string name="logging_note">Note</string>
+    <string name="logging_note_of_day">Note for the whole day</string>
     <string name="logging_delete_set">Delete set</string>
     <string name="logging_set_deleted">Set deleted</string>
     <string name="logging_entry_removed">Exercise removed from the workout</string>

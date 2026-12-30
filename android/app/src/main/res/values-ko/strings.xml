@@ -57,6 +57,7 @@
     <string name="logging_more_of_entry">%1$s 더 보기</string>
     <string name="logging_label">라벨</string>
     <string name="logging_note">메모</string>
+    <string name="logging_note_of_day">하루 전체 메모</string>
     <string name="logging_delete_set">세트 삭제</string>
     <string name="logging_set_deleted">세트를 삭제했습니다</string>
     <string name="logging_entry_removed">운동을 기록에서 뺐습니다</string>

@@ -114,6 +114,15 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
             ) {
                 Text(stringResource(R.string.logging_add_exercise_button))
             }
+            // A text with the focus stays as it is, and must not become the note of another date
+            key(state.date) {
+                NoteInput(
+                    note = state.note,
+                    label = stringResource(R.string.logging_note_of_day),
+                    onChange = { viewModel.changeNote(state.date, it) },
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
         }
     }
     if (state.isAdding) {

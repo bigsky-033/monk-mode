@@ -341,6 +341,28 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `a note that is still typed for one date never gets into the Workout of another`() =
+        logging {
+            viewModel.add(legPress)
+            val entry = entries().single().entry
+            viewModel.changeNote(monday, "출장지 헬스장")
+            clock.time = tuesday.atTime(8, 0)
+            leaveAndComeBack()
+            viewModel.startEmpty()
+            viewModel.state.first { it is CalendarState.Logging && it.date == tuesday }
+
+            // For a moment, the fields of Monday can still be on screen
+            viewModel.changeNote(monday, "출장지 헬스장 1")
+            viewModel.changeNoteOfEntry(entry.id, "벨트 없이")
+            viewModel.changeNoteOfSet(entry.sets.single().id, "벨트 없이")
+
+            writes.run { }
+            assertEquals(Workout(tuesday), workouts.observe(tuesday).first())
+            val saved = workouts.observe(monday).first()
+            assertEquals(Workout(monday, listOf(entry), note = "출장지 헬스장"), saved)
+        }
+
+    @Test
     fun `an Exercise is used as long as the entry on screen waits to be saved`() = logging {
         refuseToSave()
         viewModel.add(legPress)

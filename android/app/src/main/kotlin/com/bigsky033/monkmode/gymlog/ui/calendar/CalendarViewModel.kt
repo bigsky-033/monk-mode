@@ -14,6 +14,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeLabel
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
@@ -63,6 +64,8 @@ sealed interface CalendarState {
     data class Logging(
         override val date: LocalDate,
         val entries: List<EntryState>,
+        /** About the whole day. */
+        val note: String,
         /** Whether the user is choosing an Exercise to add. */
         val isAdding: Boolean
     ) : OfDate
@@ -109,7 +112,7 @@ class CalendarViewModel @Inject constructor(
                 when {
                     workout == null -> CalendarState.NoWorkout(shown.date)
                     workout.finished -> CalendarState.Reading(shown.date, entries)
-                    else -> CalendarState.Logging(shown.date, entries, isAdding)
+                    else -> CalendarState.Logging(shown.date, entries, workout.note, isAdding)
                 }
             }
         }
@@ -367,6 +370,14 @@ class CalendarViewModel @Inject constructor(
 
     fun changeNoteOfEntry(entryId: String, note: String) {
         change { it.changeNoteOfEntry(entryId, note) }
+    }
+
+    /**
+     * Changes the note about the whole [date]. Right after another date was chosen, a key can still come from the field
+     * of the last one. The IDs of entries and Sets prevent this for their notes.
+     */
+    fun changeNote(date: LocalDate, note: String) {
+        if (shown.value?.date == date) change { it.changeNote(note) }
     }
 
     /** Deletes the Set. An entry goes together with its only one. */
