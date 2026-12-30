@@ -1,0 +1,135 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.FileOutputStream
+import java.io.OutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Why an export has failed. It never says what was in the file. */
+enum class ExportFailure {
+    /** The app could not make the text, so nothing was written. */
+    NotMade,
+
+    /** The same, and the empty file that Android's file dialog has created is still there. */
+    EmptyFileLeft,
+
+    /** The chosen place did not take the file. */
+    NotSaved,
+
+    /** Something is there, but it is not the whole export. */
+    BrokenFileLeft
+}
+
+/**
+ * Puts the files that the app makes where the user wants them, one after the other. Leaving the screen does not stop
+ * this. Otherwise, half a file could stay behind, and nobody would know.
+ */
+@Singleton
+class ExportFiles @Inject constructor(@ApplicationContext private val context: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val turn = Mutex()
+    private val resolver get() = context.contentResolver
+
+    private val mutableFailure = MutableStateFlow<ExportFailure?>(null)
+
+    /** Why the last export has failed, until the user knows of it. The app shows it, whichever screen is open. */
+    val failure: StateFlow<ExportFailure?> = mutableFailure.asStateFlow()
+
+    /** Tells the user that an export has failed before there was anything to write. */
+    fun report(failure: ExportFailure) {
+        mutableFailure.value = failure
+    }
+
+    /** The user knows of [failure]. A newer one stays. */
+    fun clear(failure: ExportFailure) {
+        mutableFailure.compareAndSet(failure, null)
+    }
+
+    /**
+     * Writes what [makeText] returns to the file [to], which the user has chosen. Returns whether all of it is there. If
+     * not, the user learns of it through [failure].
+     */
+    suspend fun save(to: Uri, makeText: suspend () -> String): Boolean = export {
+        val problem = write(to, makeText)
+        if (problem != null) report(problem)
+        problem == null
+    }
+
+    private suspend fun write(to: Uri, makeText: suspend () -> String): ExportFailure? {
+        val bytes = runCatching { makeText().encodeToByteArray() }.getOrElse {
+            // An older file that the user wants to replace is not empty, and stays
+            val isLeft = isEmpty(to) && !delete(to)
+            return if (isLeft) ExportFailure.EmptyFileLeft else ExportFailure.NotMade
+        }
+        var isChanged = false
+        val isWritten = runCatching {
+            // Without the "t", the end of a longer file would stay
+            checkNotNull(resolver.openOutputStream(to, "wt")).use {
+                isChanged = true
+                it.write(bytes)
+                waitUntilStored(it)
+            }
+        }.isSuccess
+        return when {
+            isWritten && has(to, bytes) -> null
+
+            // Perhaps it is only not there yet, for example on a server. So it may be good, and has to stay.
+            isWritten -> ExportFailure.BrokenFileLeft
+
+            !isChanged && !isEmpty(to) -> ExportFailure.NotSaved
+
+            !delete(to) -> ExportFailure.BrokenFileLeft
+
+            else -> ExportFailure.NotSaved
+        }
+    }
+
+    /** Undispatched, so that the exports keep the order in which they were asked for. */
+    private suspend fun <T> export(work: suspend () -> T): T =
+        scope.async(start = CoroutineStart.UNDISPATCHED) { inTurn(work) }.await()
+
+    /** Never on the main thread, also when the caller is there. */
+    private suspend fun <T> inTurn(work: suspend () -> T): T =
+        turn.withLock { withContext(Dispatchers.IO) { work() } }
+
+    /** Until here, the phone may have the file only in its memory, and not know yet that there is no free space for it. */
+    private fun waitUntilStored(stream: OutputStream) {
+        val file = (stream as? FileOutputStream)?.fd ?: return
+        try {
+            Os.fsync(file)
+        } catch (failure: ErrnoException) {
+            // This one is not a file on the phone, but for example a connection to a server
+            if (failure.errno != OsConstants.EINVAL) throw failure
+        }
+    }
+
+    private fun has(file: Uri, bytes: ByteArray) = runCatching {
+        checkNotNull(resolver.openInputStream(file)).use { it.readBytes() }.contentEquals(bytes)
+    }.getOrDefault(false)
+
+    /** Android's file dialog creates a new file before the app has written anything. */
+    private fun isEmpty(file: Uri) =
+        runCatching { checkNotNull(resolver.openInputStream(file)).use { it.read() } }
+            .getOrNull() == -1
+
+    private fun delete(file: Uri) =
+        runCatching { DocumentsContract.deleteDocument(resolver, file) }.getOrDefault(false)
+}
