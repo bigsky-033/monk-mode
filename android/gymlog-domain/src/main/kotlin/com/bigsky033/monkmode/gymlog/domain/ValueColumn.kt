@@ -21,6 +21,10 @@ val Exercise.columns: List<ValueColumn>
         return listOfNotNull(shared) + own.filter { shared == null || it.type != ValueType.Weight }
     }
 
+/** The name of the only [Part] that the [column] is for. Null for a Shared Weight, and without a Superset. */
+fun Exercise.partNameOf(column: ValueColumn): String? =
+    if (isSuperset && column.parts.size == 1) parts[column.parts.single()].name else null
+
 /** Null while the value is empty. */
 operator fun WorkoutSet.get(column: ValueColumn): Int? = values[column.parts.first()][column.type]
 

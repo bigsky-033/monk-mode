@@ -39,6 +39,8 @@
     <string name="logging_minutes_of_set">Time of set %1$d, minutes</string>
     <string name="logging_speed_of_set">Speed of set %1$d, kilometers per hour</string>
     <string name="logging_incline_of_set">Incline of set %1$d, percent</string>
+    <!-- The name of a Part in a Superset, and one of the texts above -->
+    <string name="logging_of_part" translatable="false">%1$s, %2$s</string>
     <string name="logging_seconds_spoken">Time, seconds</string>
     <string name="logging_minutes_spoken">Time, minutes</string>
     <string name="logging_speed_spoken">Speed, kilometers per hour</string>

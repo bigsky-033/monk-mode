@@ -44,6 +44,7 @@ kover {
                     "MessageBar",
                     "ExerciseList",
                     "LoggingView",
+                    "PartName",
                     "ReadingView",
                     "SpokenTime",
                     "WorkoutMenu",

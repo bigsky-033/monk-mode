@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,11 +61,11 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
-import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.get
 import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
+import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
@@ -193,7 +194,7 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
             }
             val columns = state.exercise.columns
             if (columns.isNotEmpty()) {
-                ColumnNames(columns, state.entry) {
+                ColumnNames(columns, state) {
                     // First, because a number with the focus stays as it is
                     focus.clearFocus()
                     viewModel.switchUnit(state.entry.id, it)
@@ -221,17 +222,19 @@ private fun OpenEntry(state: EntryState, viewModel: CalendarViewModel) {
 @Composable
 private fun ColumnNames(
     columns: List<ValueColumn>,
-    entry: WorkoutEntry,
+    state: EntryState,
     onSwitchUnit: (ValueColumn) -> Unit
 ) {
     SetColumns {
-        ColumnName(R.string.logging_set, Modifier.width(SetNumberWidth))
+        ColumnName(stringResource(R.string.logging_set), Modifier.width(SetNumberWidth))
         columns.forEach {
             val modifier = Modifier.weight(1f)
-            if (it.type == ValueType.Weight) {
-                UnitButton(entry, it, onSwitchUnit, modifier)
-            } else {
-                ColumnName(it.type.columnName, modifier, it.type.spokenColumnName)
+            val partName = state.exercise.partNameOf(it)
+            val spokenName = ofPart(partName, stringResource(it.type.spokenColumnName))
+            when {
+                it.type == ValueType.Weight -> UnitButton(state, it, onSwitchUnit, modifier)
+                partName != null -> PartName(partName, modifier, spokenName)
+                else -> ColumnName(stringResource(it.type.columnName), modifier, spokenName)
             }
         }
         Spacer(Modifier.width(TickSize))
@@ -263,22 +266,23 @@ private val ValueType.spokenColumnName: Int
 /** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
 @Composable
 private fun UnitButton(
-    entry: WorkoutEntry,
+    state: EntryState,
     column: ValueColumn,
     onClick: (ValueColumn) -> Unit,
     modifier: Modifier
 ) {
     // For a moment, the Sets have none yet when the weight is new
-    val unit = entry.unitOf(column) ?: return Spacer(modifier)
-    val enabled = entry.sets.any { !it.performed }
+    val unit = state.entry.unitOf(column) ?: return Spacer(modifier)
+    val enabled = state.entry.sets.any { !it.performed }
     val color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant }
-    val label = stringResource(R.string.logging_weight_unit)
+    val partName = state.exercise.partNameOf(column)
+    val label = ofPart(partName, stringResource(R.string.logging_weight_unit))
     val unitName = stringResource(unit.spokenName)
     val switch = when (unit) {
         WeightUnit.Kg -> R.string.logging_switch_to_lb
         WeightUnit.Lb -> R.string.logging_switch_to_kg
     }
-    Row(
+    Column(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
@@ -287,42 +291,41 @@ private fun UnitButton(
             }
             // A screen reader says it again when it changes
             .semantics { stateDescription = unitName },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = unit.symbol,
-            // Here, because on the button a screen reader would say it together with the text
-            modifier = Modifier.semantics { contentDescription = label },
-            color = color,
-            fontWeight = if (enabled) FontWeight.Bold else null,
-            style = MaterialTheme.typography.bodySmall
-        )
-        if (enabled) {
-            Icon(
-                painter = painterResource(R.drawable.switch_unit),
-                contentDescription = null,
-                modifier = Modifier.padding(start = 4.dp).size(16.dp),
-                tint = color
+        // Without it, this could be the weight of all Parts
+        if (partName != null) PartName(partName, Modifier.clearAndSetSemantics { })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = unit.symbol,
+                // Here, because on the button a screen reader would say it together with the text
+                modifier = Modifier.semantics { contentDescription = label },
+                color = color,
+                fontWeight = if (enabled) FontWeight.Bold else null,
+                style = MaterialTheme.typography.bodySmall
             )
+            if (enabled) {
+                Icon(
+                    painter = painterResource(R.drawable.switch_unit),
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                    tint = color
+                )
+            }
         }
     }
 }
 
 /** A screen reader says the [spokenName] instead, so that a short [name] is clear. */
 @Composable
-private fun ColumnName(
-    @StringRes name: Int,
-    modifier: Modifier,
-    @StringRes spokenName: Int = name
-) {
-    val description = stringResource(spokenName)
+private fun ColumnName(name: String, modifier: Modifier, spokenName: String = name) {
     Text(
-        text = stringResource(name),
+        text = name,
         modifier = modifier
             // A large text may be a bit wider than its column, but stays in one line
             .wrapContentWidth(unbounded = true)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = spokenName },
         maxLines = 1,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall
@@ -404,6 +407,7 @@ private fun SetRow(
                 ValueInput(
                     column = it,
                     text = inputs.getValue(it),
+                    partName = state.exercise.partNameOf(it),
                     number = number,
                     set = set,
                     columnUnit = state.entry.unitOf(it),
@@ -426,6 +430,7 @@ private fun SetRow(
 private fun ValueInput(
     column: ValueColumn,
     text: TextInputState,
+    partName: String?,
     number: Int,
     set: WorkoutSet,
     columnUnit: WeightUnit?,
@@ -448,7 +453,7 @@ private fun ValueInput(
     val time = type.parse(text.text.text.toString())?.let(type::minutesAndSeconds)
     NumberInput(
         text = text,
-        label = stringResource(label, number),
+        label = ofPart(partName, stringResource(label, number)),
         modifier = modifier,
         isDone = set.performed,
         hasDecimals = type.hasDecimals,
