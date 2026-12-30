@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -183,5 +184,28 @@ class SaveFileTest {
         }
 
         assertNotEquals(caller, worker)
+    }
+
+    @Test
+    fun `it is running until its result is known`() = runTest {
+        val mayWrite = CompletableDeferred<Unit>()
+        val isSaved = async(start = CoroutineStart.UNDISPATCHED) {
+            files.save(documents.create("a.json")) {
+                mayWrite.await()
+                text
+            }
+        }
+        assertTrue(files.isRunning)
+        assertFalse(files.isSaved.value)
+
+        mayWrite.complete(Unit)
+
+        assertTrue(isSaved.await())
+        assertFalse(files.isRunning)
+        assertTrue(files.isSaved.value)
+
+        assertFalse(files.save(documents.create("a.json")) { error("Damaged") })
+        assertFalse(files.isRunning)
+        assertFalse(files.isSaved.value)
     }
 }

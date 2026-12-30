@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -54,12 +55,26 @@ enum class ExportFailure {
 class ExportFiles @Inject constructor(@ApplicationContext private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val turn = Mutex()
+    private val running = AtomicInteger()
     private val resolver get() = context.contentResolver
+
+    /** Whether an export is going on, whichever screen has started it. */
+    val isRunning get() = running.get() > 0
+
+    private val mutableIsSaved = MutableStateFlow(false)
+
+    /** Whether the last save has worked, until the user knows of it. */
+    val isSaved: StateFlow<Boolean> = mutableIsSaved.asStateFlow()
 
     private val mutableFailure = MutableStateFlow<ExportFailure?>(null)
 
     /** Why the last export has failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<ExportFailure?> = mutableFailure.asStateFlow()
+
+    /** The user knows that the file was saved. */
+    fun clearSaved() {
+        mutableIsSaved.value = false
+    }
 
     /** Tells the user that an export has failed before there was anything to write. */
     fun report(failure: ExportFailure) {
@@ -72,13 +87,20 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     }
 
     /**
-     * Writes what [makeText] returns to the file [to], which the user has chosen. Returns whether all of it is there. If
-     * not, the user learns of it through [failure].
+     * Writes what [makeText] returns to the file [to], which the user has chosen. Returns whether all of it is there. The
+     * user learns of it through [isSaved] or [failure].
      */
-    suspend fun save(to: Uri, makeText: suspend () -> String): Boolean = export {
-        val problem = write(to, makeText)
-        if (problem != null) report(problem)
-        problem == null
+    suspend fun save(to: Uri, makeText: suspend () -> String): Boolean {
+        val problem = export(tell = ::tellIfSaved) {
+            // From an earlier save. It must not look like the result of this one.
+            clearSaved()
+            write(to, makeText)
+        }
+        return problem == null
+    }
+
+    private fun tellIfSaved(problem: ExportFailure?) {
+        if (problem == null) mutableIsSaved.value = true else report(problem)
     }
 
     private suspend fun write(to: Uri, makeText: suspend () -> String): ExportFailure? {
@@ -135,9 +157,21 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
         }.getOrNull()
     }
 
-    /** Undispatched, so that the exports keep the order in which they were asked for. */
-    private suspend fun <T> export(work: suspend () -> T): T =
-        scope.async(start = CoroutineStart.UNDISPATCHED) { inTurn(work) }.await()
+    /**
+     * Undispatched, so that [isRunning] is true before the caller goes on. It is false again before [tell] says how it went,
+     * so that the user can start the next export at once.
+     */
+    private suspend fun <T> export(tell: (T) -> Unit = {}, work: suspend () -> T): T =
+        scope.async(start = CoroutineStart.UNDISPATCHED) {
+            running.incrementAndGet()
+            inTurn {
+                try {
+                    work()
+                } finally {
+                    running.decrementAndGet()
+                }.also(tell)
+            }
+        }.await()
 
     /** Never on the main thread, also when the caller is there. */
     private suspend fun <T> inTurn(work: suspend () -> T): T =
