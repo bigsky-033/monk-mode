@@ -2,6 +2,8 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -18,10 +20,12 @@ import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterNotNull
@@ -30,6 +34,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
@@ -49,6 +54,8 @@ class ShownCalendarTest {
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val sunday = monday.minusDays(1)
+    private val january = YearMonth.of(2027, 1)
+    private val december = YearMonth.of(2026, 12)
     private val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
 
     private fun ticked(date: LocalDate) = Workout(date).add(plank).let {
@@ -110,6 +117,151 @@ class ShownCalendarTest {
         val calendar = waitFor { it.selected == monday.plusDays(1) }
         assertEquals(listOf(monday.plusDays(1)), calendar.datesThat { it.isToday })
     }
+
+    @Test
+    fun `the view that the user has chosen stays from date to date, until Today`() =
+        onScreen(ticked(monday), ticked(sunday).finish()) {
+            waitFor { !it.isMonth }
+            viewModel.switchCalendar()
+            waitFor { it.isMonth }
+            goTo(sunday)
+            viewModel.switchCalendar()
+            waitFor { !it.isMonth && it.selected == sunday }
+            goTo(sunday.minusDays(1))
+            waitFor { !it.isMonth && it.selected == sunday.minusDays(1) }
+            goTo(monday)
+            viewModel.switchCalendar()
+            waitFor { it.isMonth && it.selected == monday }
+
+            viewModel.goToToday().join()
+            waitFor { !it.isMonth && it.selected == monday }
+        }
+
+    @Test
+    fun `the view follows the Workout again when that starts, is finished or is edited`() =
+        onScreen(ticked(sunday).finish()) {
+            waitFor { it.isMonth }
+            // Twice, so that the month is the choice of the user
+            repeat(2) { viewModel.switchCalendar() }
+            viewModel.startEmpty()
+            waitFor { !it.isMonth }
+
+            goTo(sunday)
+            repeat(2) { viewModel.switchCalendar() }
+            viewModel.edit()
+            waitFor { !it.isMonth && it.selected == sunday }
+
+            repeat(2) { viewModel.switchCalendar() }
+            viewModel.finish()
+            waitFor { it.isMonth }
+        }
+
+    @Test
+    fun `looking at other months selects no date`() = onScreen {
+        viewModel.turnCalendar(-1)
+        waitFor { it.month == december && it.selected == null && it.offersToday }
+        // Two quick taps
+        repeat(2) { viewModel.turnCalendar(1) }
+        waitFor { it.month == december.plusMonths(2) }
+
+        assertEquals(CalendarState.NoWorkout(monday), viewModel.state.first(::isOfDate))
+        assertNull(workouts.observe(monday).first())
+    }
+
+    @Test
+    fun `comes back from another month when a date is selected, or the view switched`() = onScreen {
+        viewModel.turnCalendar(-3)
+        goTo(LocalDate.of(2026, 10, 8))
+        waitFor { it.month == december.minusMonths(2) }
+
+        // The selected date itself, which another month can show at its edge
+        viewModel.turnCalendar(1)
+        goTo(LocalDate.of(2026, 10, 8))
+        waitFor { it.month == december.minusMonths(2) && it.isMonth }
+
+        viewModel.turnCalendar(1)
+        viewModel.switchCalendar()
+        waitFor { it.month == december.minusMonths(2) && !it.isMonth }
+        viewModel.switchCalendar()
+        waitFor { it.month == december.minusMonths(2) && it.isMonth }
+
+        viewModel.turnCalendar(1)
+        viewModel.goToToday().join()
+        waitFor { it.month == january && it.selected == monday && !it.offersToday }
+    }
+
+    @Test
+    fun `in the week view, a page leads to the same weekday, and the week stays`() =
+        onScreen(ticked(monday), ticked(monday.minusWeeks(1)).finish()) {
+            viewModel.turnCalendar(-1)
+            waitFor { !it.isMonth && it.selected == monday.minusWeeks(1) && it.month == december }
+
+            // Two quick taps
+            repeat(2) { viewModel.turnCalendar(-1) }
+            waitFor { !it.isMonth && it.selected == monday.minusWeeks(3) }
+            viewModel.turnCalendar(3)
+            waitFor { !it.isMonth && it.selected == monday }
+        }
+
+    @Test
+    fun `nothing in the calendar moves while the Workout on screen cannot be saved`() =
+        onScreen(ticked(monday)) {
+            execute(
+                "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+            viewModel.changeNote(monday, "출장지 헬스장")
+            viewModel.switchCalendar()
+            viewModel.turnCalendar(-1)
+            val before = waitFor { it.month == december }
+
+            goTo(sunday)
+            viewModel.goToToday().join()
+            // Today is on screen already, but its Workout is still not saved
+            assertEquals(before, viewModel.calendar.value)
+            viewModel.switchCalendar()
+            viewModel.turnCalendar(-1)
+            runCurrent()
+            writes.run { }
+            assertEquals(monday, waitFor { !it.isMonth }.selected)
+
+            execute("DROP TRIGGER refuse")
+            goTo(sunday)
+            waitFor { it.selected == sunday }
+        }
+
+    @Test
+    fun `the view and the month are there again after a restart, but only for a short time`() =
+        onScreen(ticked(monday)) {
+            viewModel.switchCalendar()
+            viewModel.turnCalendar(-1)
+            waitFor { it.isMonth && it.month == december }
+
+            restart(minutesLater = 4) {
+                val calendar = it.calendar.filterNotNull().first()
+                assertEquals(december to true, calendar.month to calendar.isMonth)
+            }
+            restart(minutesLater = 5) {
+                val calendar = it.calendar.filterNotNull().first()
+                assertEquals(january to false, calendar.month to calendar.isMonth)
+            }
+        }
+
+    private suspend fun restart(minutesLater: Long, test: suspend (CalendarViewModel) -> Unit) {
+        viewModel.leave()
+        clock.time = clock.time.plusMinutes(minutesLater)
+        val restarted = CalendarViewModel(saved, workouts, catalog, clock)
+        restarted.comeToFront().join()
+        test(restarted)
+        restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
+    }
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
+    }
+
+    private fun isOfDate(state: CalendarState) = state is CalendarState.OfDate
 
     private suspend fun goTo(date: LocalDate) = viewModel.goTo(date).join()
 

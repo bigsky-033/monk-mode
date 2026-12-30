@@ -39,6 +39,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -109,9 +110,22 @@ class CalendarViewModel @Inject constructor(
     /** When the user went to another screen or app, in milliseconds since 1970. */
     private val leftAt = saved.getMutableStateFlow("leftAt", 0L)
 
+    /** Whether the user wants to see the whole month or one week. Null when it follows from the Workout. */
+    private val wantsMonth = saved.getMutableStateFlow<Boolean?>("wantsMonth", null)
+
+    /** The month that the user looks at, without a selected date there. Null for the one of the selected date. */
+    private val otherMonth = saved.getMutableStateFlow<YearMonth?>("otherMonth", null)
+
     private val shown = MutableStateFlow<ShownWorkout?>(null)
     private var following: Job? = null
     private var moving: Job? = null
+
+    /** The date that [moving] leads to, if it is known already. */
+    private var destination: LocalDate? = null
+
+    /** The date that comes next, or else the one on screen. So the second of two quick taps goes on from the first. */
+    private val latestDate: LocalDate?
+        get() = destination.takeIf { moving?.isActive == true } ?: shown.value?.date
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CalendarState> = shown.filterNotNull()
@@ -149,9 +163,17 @@ class CalendarViewModel @Inject constructor(
             combine(
                 shown.workout.map { it.isInProgress }.distinctUntilChanged(),
                 workoutDates.filterNotNull(),
-                mutableToday
-            ) { isInProgress, workoutDates, today ->
-                calendarDays(shown.date, today, workoutDates, isMonth = !isInProgress)
+                mutableToday,
+                wantsMonth,
+                otherMonth
+            ) { isInProgress, workoutDates, today, wantsMonth, otherMonth ->
+                calendarDays(
+                    selected = shown.date,
+                    today = today,
+                    workoutDates = workoutDates,
+                    isMonth = wantsMonth ?: !isInProgress,
+                    month = otherMonth ?: YearMonth.from(shown.date)
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -196,8 +218,12 @@ class CalendarViewModel @Inject constructor(
         move {
             // First, because a Workout that is saved only now goes on
             if (shown.value?.save() == false) return@move
-            val chosen = chosenDate.value?.takeIf { isBackSoon() }
-            if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
+            val isBackSoon = isBackSoon()
+            val chosen = chosenDate.value?.takeIf { isBackSoon }
+            if (show(chosen ?: workouts.currentDate())) {
+                chosenDate.value = chosen
+                if (!isBackSoon) resetCalendar()
+            }
         }
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
@@ -238,16 +264,50 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Shows another [date], because the user wants to see it. */
-    fun goTo(date: LocalDate): Job {
+    fun goTo(date: LocalDate): Job = goTo(date, onShown = {})
+
+    private fun goTo(date: LocalDate, onShown: () -> Unit): Job {
         // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
         if (mutableMessage.value != forgottenMessage) say(null)
-        return move { choose(date) }
+        return move(to = date) { if (choose(date)) onShown() }
     }
 
-    fun goToToday(): Job = goTo(LocalDate.now(clock))
+    fun goToToday(): Job = goTo(LocalDate.now(clock), onShown = ::resetCalendar)
 
-    private suspend fun choose(date: LocalDate) {
-        if (show(date)) chosenDate.value = date.takeIf { it != today.value }
+    /** False when the date on screen has to stay. Then the calendar stays as it is, too. */
+    private suspend fun choose(date: LocalDate): Boolean {
+        if (!show(date)) return false
+        chosenDate.value = date.takeIf { it != today.value }
+        otherMonth.value = null
+        return true
+    }
+
+    private val isMonthShown: Boolean
+        get() = wantsMonth.value ?: !shown.value?.workout?.value.isInProgress
+
+    /** Switches between the month and the week of the selected date. */
+    fun switchCalendar() {
+        wantsMonth.value = !isMonthShown
+        otherMonth.value = null
+    }
+
+    /** Lets the Workout decide again what the calendar shows. */
+    private fun resetCalendar() {
+        wantsMonth.value = null
+        otherMonth.value = null
+    }
+
+    /**
+     * Goes this many [pages] on, or back when they are negative. In the month view, the user only looks at another
+     * month. In the week view, a page leads to the same weekday, and the week view stays.
+     */
+    fun turnCalendar(pages: Long) {
+        val date = latestDate ?: return
+        if (isMonthShown) {
+            otherMonth.value = (otherMonth.value ?: YearMonth.from(date)).plusMonths(pages)
+        } else {
+            goTo(date.plusWeeks(pages), onShown = { wantsMonth.value = false })
+        }
     }
 
     /**
@@ -275,8 +335,9 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Does what can lead to another date. Only the last one counts, also when an earlier one takes longer. */
-    private fun move(block: suspend () -> Unit): Job {
+    private fun move(to: LocalDate? = null, block: suspend () -> Unit): Job {
         moving?.cancel()
+        destination = to
         return viewModelScope.launch { block() }.also { moving = it }
     }
 
@@ -326,7 +387,7 @@ class CalendarViewModel @Inject constructor(
             val date = chosenDate.value ?: today
             if (date > today) return@move
             workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
-                choose(date)
+                if (choose(date)) resetCalendar()
                 // The screen may not have known of a finished one. It is only shown then.
                 if (before?.finished != true) startAdding()
             }
@@ -475,8 +536,13 @@ class CalendarViewModel @Inject constructor(
         val isNumberMissing = ticked.any { showMissing[it.id]?.invoke() == true }
         when {
             ticked.isEmpty() -> say(Message(R.string.finish_nothing_ticked))
+
             isNumberMissing -> say(Message(R.string.finish_number_missing))
-            else -> replaceWithUndo(workout.finish(), R.string.finish_done)
+
+            else -> {
+                replaceWithUndo(workout.finish(), R.string.finish_done)
+                resetCalendar()
+            }
         }
         return !isNumberMissing
     }
@@ -484,6 +550,7 @@ class CalendarViewModel @Inject constructor(
     /** Shows a finished Workout in the logging view again. */
     fun edit() {
         openAnEntry(changeAlsoFinished { it.reopen() })
+        resetCalendar()
     }
 
     /** Deletes the Workout of the [date] that the user was asked about. */
