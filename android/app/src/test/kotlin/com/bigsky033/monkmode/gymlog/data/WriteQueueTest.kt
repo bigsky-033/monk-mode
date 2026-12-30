@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -110,4 +111,40 @@ class WriteQueueTest {
                 result.exceptionOrNull()?.message
             )
         }
+
+    @Test
+    fun `a read waits for the writes before it, and the next write waits for the read`() = runTest {
+        val mayEnd = CompletableDeferred<Unit>()
+        val done = mutableListOf<String>()
+
+        val all = listOf<suspend () -> Unit>(
+            {
+                writes.run {
+                    mayEnd.await()
+                    done += "write"
+                }
+            },
+            { writes.read { done += "read" } },
+            { writes.run { done += "next write" } }
+        ).map { launch(start = CoroutineStart.UNDISPATCHED) { it() } }
+        mayEnd.complete(Unit)
+        all.forEach { it.join() }
+
+        assertEquals(listOf("write", "read", "next write"), done)
+    }
+
+    @Test
+    fun `a read inside a write fails instead of waiting forever`() = runTest(timeout = 5.seconds) {
+        val result = writes.run { writes.read { "never read" } }
+
+        assertEquals("A write cannot start another write", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `a read that fails is no failed write`() = runTest {
+        assertFailsWith<IllegalStateException> { writes.read { error("Damaged") } }
+
+        assertNull(writes.failure.value)
+        assertEquals(Result.success("saved"), writes.run { "saved" })
+    }
 }

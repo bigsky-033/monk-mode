@@ -45,10 +45,7 @@ class WriteQueue @Inject constructor() {
      * Called inside another [write], it throws, and so that one fails.
      */
     suspend fun <T> run(write: suspend () -> T): Result<T> {
-        // It would wait for the outer write, which waits for it
-        check(currentCoroutineContext()[InsideWrite] == null) {
-            "A write cannot start another write"
-        }
+        checkNotInsideWrite()
         return scope
             // Undispatched, so that it takes its place in the queue before the caller goes on
             .async(InsideWrite, CoroutineStart.UNDISPATCHED) {
@@ -56,6 +53,21 @@ class WriteQueue @Inject constructor() {
             }
             .await()
     }
+
+    /**
+     * Waits for the writes that were asked for before it, and returns what [read] returns. No write runs meanwhile. If it
+     * fails, it throws, and [failure] stays as it is, because no change is lost.
+     */
+    suspend fun <T> read(read: suspend () -> T): T {
+        checkNotInsideWrite()
+        return turn.withLock { read() }
+    }
+
+    /** It would wait for the outer write, which waits for it. */
+    private suspend fun checkNotInsideWrite() =
+        check(currentCoroutineContext()[InsideWrite] == null) {
+            "A write cannot start another write"
+        }
 }
 
 /**
