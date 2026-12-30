@@ -84,11 +84,17 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ### History of one Exercise
 
-- A table with one row per Performed Set: date, one column per value, and label and note.
+- It opens from the page of the Exercise. In a Workout in progress, it also opens from the name and the menu of the open entry, and in a finished Workout from the name of any entry.
+- Back leads to where it was opened: the same date, the same place on the screen, and nothing there has changed. After more than five minutes, the calendar shows today as always.
+- A table with one row per Performed Set: date, one column per value, and label and note. The Sets of a Workout in progress are there as soon as they are ticked.
 - Newest date first, and in the order performed within a date. When sorted by date, each date is shown once.
-- Tapping a column header sorts by it, largest first. Tapping again reverses the order. Empty values are always last.
-- If the columns do not fit, the table scrolls sideways and the date stays in place.
-- Weights show the unit they were recorded in, and are sorted by their real weight. Warm-up Sets are grey.
+- Tapping a column header sorts by it, largest first. Tapping again reverses the order. Empty values are always last. Equal values have the newest date first, in both directions. An arrow shows the column and the direction. Label and note cannot be sorted.
+- The order stays while the history is open, also when the phone is turned. It opens with the newest date first each time.
+- If the columns do not fit, the table scrolls sideways and the date stays in place. A shadow at the right edge shows that there is more, also when a column ends exactly there.
+- Weights show the unit they were recorded in, and are sorted by their real weight. Warm-up Sets are grey, and have a W before the label and note. When the table scrolls sideways, the W is next to the date instead, so that it stays in sight.
+- The note of the entry is there too, after the one of its first Set. When sorted by a value, every Set of the entry has it, because they are apart then.
+- A Set without any value, as of an Exercise that is just done, says "Done".
+- Without any Performed Set, a short text says so.
 
 ## Settings tab
 
