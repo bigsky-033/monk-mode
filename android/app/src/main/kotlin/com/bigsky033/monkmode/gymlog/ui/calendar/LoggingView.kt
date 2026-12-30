@@ -79,6 +79,7 @@ import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
+import com.bigsky033.monkmode.gymlog.ui.shortName
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 import kotlinx.coroutines.launch
@@ -342,7 +343,7 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
         val partName = state.exercise.partNameAbove(column)
         val spokenName = ofPart(
             state.exercise.partNameOf(column),
-            stringResource(column.type.spokenColumnName)
+            stringResource(column.type.spokenName)
         )
         when {
             column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
@@ -355,11 +356,11 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
             partName != null ->
                 Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                     PartName(partName, spokenName = spokenName)
-                    val unit = stringResource(column.type.columnName)
+                    val unit = stringResource(column.type.shortName)
                     ColumnName(unit, Modifier.semantics { hideFromAccessibility() })
                 }
 
-            else -> ColumnName(stringResource(column.type.columnName), modifier, spokenName)
+            else -> ColumnName(stringResource(column.type.shortName), modifier, spokenName)
         }
     }
 }
@@ -367,28 +368,6 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
 /** In a line, the name of the Part is there already. */
 private fun Exercise.partNameAbove(column: ValueColumn): String? =
     partNameOf(column).takeIf { fitsOneRow }
-
-@get:StringRes
-private val ValueType.columnName: Int
-    get() = when (this) {
-        ValueType.Weight -> R.string.logging_weight_unit
-        ValueType.Reps -> R.string.logging_reps
-        ValueType.Seconds -> R.string.logging_seconds
-        ValueType.Minutes -> R.string.logging_minutes
-        ValueType.Speed -> R.string.logging_speed
-        ValueType.Incline -> R.string.logging_incline
-    }
-
-/** For a screen reader, so that a short [columnName] is clear. */
-@get:StringRes
-private val ValueType.spokenColumnName: Int
-    get() = when (this) {
-        ValueType.Weight, ValueType.Reps -> columnName
-        ValueType.Seconds -> R.string.logging_seconds_spoken
-        ValueType.Minutes -> R.string.logging_minutes_spoken
-        ValueType.Speed -> R.string.logging_speed_spoken
-        ValueType.Incline -> R.string.logging_incline_spoken
-    }
 
 /** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
 @Composable
@@ -539,7 +518,7 @@ private fun SetRow(
         }
     ) { column, modifier ->
         val text = inputs.getValue(column)
-        val label = ofSet(number, set.warmUp, column.type.labelInSet, column.type.labelInWarmUp)
+        val label = ofSet(number, set.warmUp, column.type.labelInSet, column.type.spokenName)
         NumberInput(
             text = text,
             label = ofPart(state.exercise.partNameOf(column), withUnit(label, state, set, column)),
@@ -582,10 +561,6 @@ private val ValueType.labelInSet: Int
         ValueType.Speed -> R.string.logging_speed_of_set
         ValueType.Incline -> R.string.logging_incline_of_set
     }
-
-@get:StringRes
-private val ValueType.labelInWarmUp: Int
-    get() = if (this == ValueType.Weight) R.string.logging_weight else spokenColumnName
 
 /** Null for a value without a unit, and for a weight that the user has left out. */
 private fun WorkoutSet.shownUnitOf(column: ValueColumn): WeightUnit? = unitOf(column).takeIf {
