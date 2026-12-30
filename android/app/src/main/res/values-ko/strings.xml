@@ -223,6 +223,8 @@
     <string name="import_older_stays">이전에 보관한 데이터 (계속 보관)</string>
     <string name="import_replace">바꾸기</string>
     <string name="import_replacing">데이터를 바꾸는 중…</string>
+    <string name="import_done">백업을 가져왔습니다</string>
+    <string name="import_restored">데이터를 되돌렸습니다</string>
     <string name="import_failed">가져오지 못했습니다</string>
     <string name="import_restore_failed">되돌리지 못했습니다</string>
     <string name="import_nothing_changed">현재 데이터는 그대로입니다.</string>

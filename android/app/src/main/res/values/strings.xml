@@ -256,6 +256,8 @@
     <string name="import_older_stays">Kept from before (stays)</string>
     <string name="import_replace">Replace</string>
     <string name="import_replacing">Replacing the data…</string>
+    <string name="import_done">Backup imported</string>
+    <string name="import_restored">Data restored</string>
     <string name="import_failed">Import failed</string>
     <string name="import_restore_failed">Restore failed</string>
     <string name="import_nothing_changed">Your data has not changed.</string>

@@ -3,11 +3,13 @@ package com.bigsky033.monkmode.gymlog.ui.settings
 import android.os.Looper
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.data.BackupImports
 import com.bigsky033.monkmode.gymlog.data.BackupMaker
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
 import com.bigsky033.monkmode.gymlog.data.GymLogData
+import com.bigsky033.monkmode.gymlog.data.PreviousDataFiles
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -45,6 +47,9 @@ class BackupViewModelTest {
     private val writes = WriteQueue()
     private val clock = TestClock(LocalDateTime.of(2030, 5, 14, 19, 32))
     private val files = ExportFiles(RuntimeEnvironment.getApplication())
+    private val data = GymLogData(database, writes, clock)
+    private val imports = RuntimeEnvironment.getApplication()
+        .let { BackupImports(it, data, PreviousDataFiles(it, clock)) }
     private val viewModel = newViewModel()
 
     @BeforeTest
@@ -57,8 +62,7 @@ class BackupViewModelTest {
     fun close() = database.close()
 
     /** Each time the user comes to Settings, there is a new one. */
-    private fun newViewModel() =
-        BackupViewModel(BackupMaker(GymLogData(database, writes, clock), clock), files)
+    private fun newViewModel() = BackupViewModel(BackupMaker(data, clock), files, imports)
 
     @Test
     fun `saves a Backup with the time in its name, and says so`() {
