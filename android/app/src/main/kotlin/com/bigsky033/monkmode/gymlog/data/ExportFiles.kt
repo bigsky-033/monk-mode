@@ -31,8 +31,11 @@ enum class ExportFailure {
     /** The same, and the empty file that Android's file dialog has created is still there. */
     EmptyFileLeft,
 
-    /** The chosen place did not take the file. */
+    /** The chosen place did not take the file. An older one that it should replace is still there. */
     NotSaved,
+
+    /** The chosen place did not take the file, and the older one that it should replace is gone. */
+    ReplacedFileLost,
 
     /** Something is there, but it is not the whole export. */
     BrokenFileLeft
@@ -79,6 +82,7 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
             val isLeft = isEmpty(to) && !delete(to)
             return if (isLeft) ExportFailure.EmptyFileLeft else ExportFailure.NotMade
         }
+        val isReplacing = !isEmpty(to)
         var isChanged = false
         val isWritten = runCatching {
             // Without the "t", the end of a longer file would stay
@@ -97,6 +101,8 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
             !isChanged && !isEmpty(to) -> ExportFailure.NotSaved
 
             !delete(to) -> ExportFailure.BrokenFileLeft
+
+            isReplacing -> ExportFailure.ReplacedFileLost
 
             else -> ExportFailure.NotSaved
         }

@@ -88,6 +88,17 @@ class SaveFileTest {
     }
 
     @Test
+    fun `the user learns that the file to replace is lost`() = runTest {
+        documents.file("a.json").writeText("an older Backup")
+        documents.failsAfter = 1_000
+
+        assertFalse(files.save(documents.create("a.json")) { text })
+
+        assertEquals(ExportFailure.ReplacedFileLost, files.failure.value)
+        assertFalse(documents.file("a.json").exists())
+    }
+
+    @Test
     fun `the file to replace stays as long as nothing is written`() = runTest {
         documents.file("a.json").writeText("an older Backup")
         assertFalse(files.save(documents.create("a.json")) { error("Damaged") })
