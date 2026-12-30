@@ -2,11 +2,14 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -64,7 +68,7 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
             CalendarAboveWorkout(
                 height = maxHeight,
                 calendar = { if (!isLow) CalendarCard(calendar, viewModel) },
-                workout = { SelectedDate(workout, today, viewModel) }
+                workout = { SelectedDate(workout, calendar, today, viewModel) }
             )
         }
         MessageBar(
@@ -79,39 +83,46 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 @Composable
 private fun SelectedDate(
     state: CalendarState.OfDate,
+    calendar: CalendarDays,
     today: LocalDate,
     viewModel: CalendarViewModel
 ) {
-    // Such as after Finish: the second tap of a double tap would land on something else
-    val isNew = hasJustChanged(state::class)
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
     if (askedDate != state.date) askedDate = null
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     var swapOf by rememberSaveable { mutableStateOf<String?>(null) }
     val isLogging = state is CalendarState.Logging
-    Column(Modifier.ignoreTaps(isNew)) {
-        // The same one for every date. Otherwise a screen reader would not notice that it has changed.
-        ScreenTitle(
-            text = dateText(
-                state.date,
-                if (isLogging) R.string.date_pattern_short else R.string.date_pattern
-            ),
-            isLive = true
-        ) {
-            if (isLogging) {
-                FinishButton(viewModel::finish)
-                // It is about one date, so it closes when another one is shown
-                key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
+    Column {
+        // Such as after Finish: the second tap of a double tap would land on something else
+        Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
+            // The same one for every date. Otherwise a screen reader would not notice that it has changed.
+            ScreenTitle(
+                text = dateText(
+                    state.date,
+                    if (isLogging) R.string.date_pattern_short else R.string.date_pattern
+                ),
+                isLive = true
+            ) {
+                if (isLogging) {
+                    FinishButton(viewModel::finish)
+                    // It is about one date, so it closes when another one is shown
+                    key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
+                } else {
+                    WorkoutButtons(calendar, viewModel)
+                }
             }
         }
-        Workout(
-            state = state,
-            today = today,
-            viewModel = viewModel,
-            onMenu = { menuOf = it },
-            onDelete = { askedDate = state.date }
-        )
+        // Apart from the title, where the arrows can be tapped several times quickly
+        Column(Modifier.ignoreTaps(hasJustChanged(state::class))) {
+            Workout(
+                state = state,
+                today = today,
+                viewModel = viewModel,
+                onMenu = { menuOf = it },
+                onDelete = { askedDate = state.date }
+            )
+        }
     }
     val entries = (state as? CalendarState.Logging)?.entries.orEmpty()
     LoggingMenu(
@@ -162,6 +173,17 @@ private fun Workout(
         is CalendarState.Reading -> key(state.date) {
             ReadingView(state.entries, state.note, onEdit = viewModel::edit, onDelete = onDelete)
         }
+    }
+}
+
+/** Without a Workout on that side, a button stays in its place, but does nothing. */
+@Composable
+private fun WorkoutButtons(calendar: CalendarDays, viewModel: CalendarViewModel) {
+    IconButton(viewModel::goToPreviousWorkout, enabled = calendar.previousWorkout != null) {
+        Icon(painterResource(R.drawable.back), stringResource(R.string.calendar_previous_workout))
+    }
+    IconButton(viewModel::goToNextWorkout, enabled = calendar.nextWorkout != null) {
+        Icon(painterResource(R.drawable.forward), stringResource(R.string.calendar_next_workout))
     }
 }
 

@@ -32,6 +32,8 @@
     <string name="calendar_next_month">다음 달</string>
     <string name="calendar_previous_week">이전 주</string>
     <string name="calendar_next_week">다음 주</string>
+    <string name="calendar_previous_workout">이전 운동 기록</string>
+    <string name="calendar_next_workout">다음 운동 기록</string>
     <string name="calendar_is_today">오늘</string>
     <string name="calendar_has_workout">운동 기록 있음</string>
     <string name="calendar_start_empty">빈 기록으로 시작</string>

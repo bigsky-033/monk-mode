@@ -39,6 +39,8 @@
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_previous_week">Previous week</string>
     <string name="calendar_next_week">Next week</string>
+    <string name="calendar_previous_workout">Previous workout</string>
+    <string name="calendar_next_workout">Next workout</string>
     <!-- About a date, after its name -->
     <string name="calendar_is_today">today</string>
     <string name="calendar_has_workout">workout</string>
