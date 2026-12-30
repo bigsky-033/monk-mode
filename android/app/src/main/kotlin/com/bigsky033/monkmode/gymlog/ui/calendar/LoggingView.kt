@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -311,7 +310,7 @@ private fun UnitButton(
     ) {
         // Without it, this could be the weight of all Parts
         state.exercise.partNameAbove(column)?.let {
-            PartName(it, Modifier.clearAndSetSemantics { })
+            PartName(it, Modifier.semantics { hideFromAccessibility() })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

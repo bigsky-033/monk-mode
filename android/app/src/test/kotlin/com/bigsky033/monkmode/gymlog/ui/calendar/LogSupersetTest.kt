@@ -22,8 +22,11 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
@@ -141,7 +144,8 @@ class LogSupersetTest {
         show(newSuperset("Air squat + Pullover", parts))
         val labels = listOf(reps("Air squat"), weight("Pullover"), reps("Pullover"))
         assertEquals(labels, shownFields().map { it.label })
-        assertNames("Air squat", "lb", "Pullover")
+        // The weight says its Part too, so that it does not look like a Shared Weight
+        assertNames("Air squat", "Pullover lb", "Pullover")
         app.onNode(unitOf("Pullover")).assertHeightIsAtLeast(48.dp)
 
         field(reps("Air squat")).performTextInput("25")
@@ -222,6 +226,48 @@ class LogSupersetTest {
         assertEquals(listOf("9", "11", "12", "20", "11", "12"), shownFields().map { it.number })
     }
 
+    @Test
+    fun `without its tick, a Set keeps the numbers that are on screen`() {
+        show(curls)
+        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
+        field(reps("Preacher")).performTextInput("11")
+        field(reps("Hammer")).performTextInput("12")
+        tick().performClick()
+
+        field(reps("Preacher")).performTextReplacement("")
+        // The first number comes back when the cursor leaves it, and only the second one stays empty
+        field(reps("Hammer")).performTextReplacement("")
+        assertEquals(listOf("9", "11", ""), shownFields().map { it.number })
+        tick().performClick()
+
+        tick().assertIsOff()
+        assertEquals(listOf("9", "11", ""), shownFields().map { it.number })
+        val values = listOf(PartValues(900, Kg, reps = 11), PartValues(900, Kg))
+        assertEquals(values, savedSets().single().values)
+    }
+
+    @Test
+    fun `without its tick, a Set loses every number that is not on screen`() {
+        show(curls)
+        field(text(R.string.logging_weight_of_set, 1)).performTextInput("9")
+        field(reps("Preacher")).performTextInput("11")
+        field(reps("Hammer")).performTextInput("12")
+        tick().performClick()
+
+        // As by voice, without the cursor that brings a number back when it leaves the field
+        listOf("Preacher", "Hammer").forEach { part ->
+            field(reps(part)).performSemanticsAction(SemanticsActions.SetText) {
+                it(AnnotatedString(""))
+            }
+        }
+        assertEquals(listOf("9", "", ""), shownFields().map { it.number })
+        tick().performClick()
+
+        tick().assertIsOff()
+        val withoutReps = PartValues(900, Kg)
+        assertEquals(listOf(withoutReps, withoutReps), savedSets().single().values)
+    }
+
     private val squats = newSuperset(
         "Leg extension + Back squat",
         listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
@@ -236,6 +282,9 @@ class LogSupersetTest {
         assertNameInFrontOf(weight("Leg extension"), "Leg extension")
         assertNameInFrontOf(weight("Back squat"), "Back squat")
         assertUnits("lb", "kg")
+        // Each weight has the unit above it, so none is repeated below
+        app.onAllNodes(hasText("lb"), useUnmergedTree = true).assertCountEquals(1)
+        app.onAllNodes(hasText("kg"), useUnmergedTree = true).assertCountEquals(1)
 
         labels.zip(listOf("65", "20", "62.5", "5")).forEach { (label, number) ->
             field(label).performTextInput(number)
