@@ -228,39 +228,37 @@ private fun ColumnNames(
         ColumnName(R.string.logging_set, Modifier.width(SetNumberWidth))
         columns.forEach {
             val modifier = Modifier.weight(1f)
-            when (it.type) {
-                ValueType.Weight -> UnitButton(entry, it, onSwitchUnit, modifier)
-
-                ValueType.Reps -> ColumnName(R.string.logging_reps, modifier)
-
-                ValueType.Seconds -> ColumnName(
-                    R.string.logging_seconds,
-                    modifier,
-                    spokenName = R.string.logging_seconds_spoken
-                )
-
-                ValueType.Minutes -> ColumnName(
-                    R.string.logging_minutes,
-                    modifier,
-                    spokenName = R.string.logging_minutes_spoken
-                )
-
-                ValueType.Speed -> ColumnName(
-                    R.string.logging_speed,
-                    modifier,
-                    spokenName = R.string.logging_speed_spoken
-                )
-
-                ValueType.Incline -> ColumnName(
-                    R.string.logging_incline,
-                    modifier,
-                    spokenName = R.string.logging_incline_spoken
-                )
+            if (it.type == ValueType.Weight) {
+                UnitButton(entry, it, onSwitchUnit, modifier)
+            } else {
+                ColumnName(it.type.columnName, modifier, it.type.spokenColumnName)
             }
         }
         Spacer(Modifier.width(TickSize))
     }
 }
+
+@get:StringRes
+private val ValueType.columnName: Int
+    get() = when (this) {
+        ValueType.Weight -> R.string.logging_weight_unit
+        ValueType.Reps -> R.string.logging_reps
+        ValueType.Seconds -> R.string.logging_seconds
+        ValueType.Minutes -> R.string.logging_minutes
+        ValueType.Speed -> R.string.logging_speed
+        ValueType.Incline -> R.string.logging_incline
+    }
+
+/** For a screen reader, so that a short [columnName] is clear. */
+@get:StringRes
+private val ValueType.spokenColumnName: Int
+    get() = when (this) {
+        ValueType.Weight, ValueType.Reps -> columnName
+        ValueType.Seconds -> R.string.logging_seconds_spoken
+        ValueType.Minutes -> R.string.logging_minutes_spoken
+        ValueType.Speed -> R.string.logging_speed_spoken
+        ValueType.Incline -> R.string.logging_incline_spoken
+    }
 
 /** The name of a weight column. A tap switches the unit. When there is nothing to switch, it looks like any other. */
 @Composable
