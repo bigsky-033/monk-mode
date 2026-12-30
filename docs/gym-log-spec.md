@@ -47,9 +47,14 @@ On today or a past date without a Workout, the Routines are there as buttons, ab
 - An open entry also shows its Target, the Exercise's Fixed Note, and the Routine Entry's note.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
 - Set Label, note and delete of a Set are behind a `⋯` menu, and appear in the row only when they exist. A Superset has one menu for the whole Set, also when each Part has its own line. The menu offers Set Labels already used for that Exercise.
+  - The menu is named after the Exercise and the number of the Set, because several Sets can have the same values. As in the mockup, it can also mark a Warm-up Set.
+  - It has no button to save. Every change counts at once, so closing it in any way loses nothing.
+  - The labels on offer are those of all other Sets with this Exercise: first the ones in this Workout, then the latest ones. A tap on the chosen one removes it.
+  - Two Set Labels are the same when they would be the same name. A Set gets the spelling that is there already.
 - Values come filled in but count only when ticked.
 - Tapping the Set number marks or unmarks a Warm-up Set. Warm-up Sets show `W`, and the others are numbered from 1.
-- "Add set" also copies the Set Label of the row above. The new row is not a Warm-up Set.
+- "Add set" also copies the Set Label of the row above, but not its note. The new row is not a Warm-up Set.
+- Deleting the only Set of an entry removes the entry, too. Undo brings back both.
 
 ### Changing entries
 
@@ -57,7 +62,7 @@ On today or a past date without a Workout, the Routines are there as buttons, ab
 - Swapping replaces the entry in place, with the new Exercise filled in. If the old entry has ticked Sets, they stay, and the new Exercise is added right below.
 - The new entry keeps the Target and the link to the Routine, but not the Routine Entry's note.
 - Tapping the name of the open entry shows that Exercise's history.
-- Notes can be written for a Set, a Workout Entry, and the whole Workout.
+- Notes can be written for a Set, a Workout Entry, and the whole Workout. A note can have several lines. Spaces and empty lines around it are dropped.
 
 ### Filling in last time's values
 
@@ -77,7 +82,9 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - **Finish** also stops the rest timer, unless another Workout is still in progress. The same is true when a forgotten Workout is finished automatically.
 - A finished Workout also has "Save as new Routine", between Edit and Delete.
 - Adding an entry to a finished Workout opens it again.
-- The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup.
+- The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup. An Exercise that is just done shows them, too.
+- The note of an entry without ticked Sets goes away together with the entry. Undo brings both back.
+- A note alone is not training done. With nothing ticked, Finish says so, and the Workout stays in progress with its notes.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
 ## Rest timer
