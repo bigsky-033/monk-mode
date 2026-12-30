@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -109,6 +110,19 @@ class SetMenuTest {
         close()
         app.onNode(hasText(note)).assertDoesNotExist()
         assertEquals(listOf("", ""), calendar.savedSets.map { it.note })
+    }
+
+    @Test
+    fun `the menu marks a Warm-up Set, and is named after it`() {
+        calendar.show(entry(25, 22))
+        openMenu(1)
+
+        val warmUp = text(R.string.logging_warm_up_set)
+        app.onNode(hasText(warmUp)).performClick()
+
+        waitFor(hasText(warmUp) and isSelected())
+        app.onNode(hasText("Air squat · $warmUp")).assertExists()
+        assertEquals(listOf(true, false), calendar.savedSets.map { it.warmUp })
     }
 
     @Test

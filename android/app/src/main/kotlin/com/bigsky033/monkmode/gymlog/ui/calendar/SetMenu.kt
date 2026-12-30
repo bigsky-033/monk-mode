@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.setNumbers
+import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.Sheet
 
 /** Opens the menu of a Set. A screen reader says the [label]. */
@@ -50,6 +51,11 @@ fun SetMenu(state: EntryState, set: WorkoutSet, viewModel: CalendarViewModel, on
                 .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            OptionChip(
+                text = stringResource(R.string.logging_warm_up_set),
+                isSelected = set.warmUp,
+                onClick = { viewModel.markWarmUp(set.id, !set.warmUp) }
+            )
             NoteInput(
                 note = set.note,
                 label = stringResource(R.string.logging_note),
