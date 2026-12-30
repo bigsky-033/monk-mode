@@ -65,6 +65,15 @@ class UnsavedWorkoutInBackupTest {
     }
 
     @Test
+    fun `its time is only as exact as that of a saved one`() = runTest {
+        saveAll()
+        clock.time = clock.time.withNano(250_999_999)
+        workouts.setUnsaved(saved.copy(note = "벨트 없이"))
+
+        assertEquals(250_000_000, data.readAll().workouts.single().changedAt.nano)
+    }
+
+    @Test
     fun `it is in the Backup when nothing of it was ever saved`() = runTest {
         catalog.save(squat).getOrThrow()
 

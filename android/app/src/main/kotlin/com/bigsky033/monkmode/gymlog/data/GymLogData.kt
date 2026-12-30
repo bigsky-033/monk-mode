@@ -42,7 +42,9 @@ class GymLogData @Inject constructor(
         val newer = unsaved.asSaved(saved?.workout, exercises)
         // The screen learns a moment later that it is saved
         if (newer == saved?.workout) return this
-        return (this - listOfNotNull(saved) + SavedWorkout(newer, clock.instant()))
+        // As exact as if it were saved
+        val changedAt = Instant.ofEpochMilli(clock.millis())
+        return (this - listOfNotNull(saved) + SavedWorkout(newer, changedAt))
             .sortedBy { it.workout.date }
     }
 
