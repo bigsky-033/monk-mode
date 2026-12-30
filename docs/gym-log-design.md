@@ -18,11 +18,9 @@ Libraries to add: kotlinx.serialization in `:gymlog-domain`, for the Backup. So 
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise`, `Part`, `Workout`, `WorkoutEntry` and `WorkoutSet` exist, and only lack the fields shown here.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `Exercise` and `Part` are complete. `Workout`, `WorkoutEntry` and `WorkoutSet` only lack the fields shown here.
 
 ```
-Exercise       sharedWeight
-Part           name (empty when the Exercise has one Part)
 Routine        id, name, entries
 RoutineEntry   exerciseId, targetSets?, targetReps, note
 Workout        note
@@ -30,10 +28,8 @@ WorkoutEntry   routineId?, targetSets?, targetReps, routineNote, note
 WorkoutSet     warmUp, label, note
 ```
 
-- Every Exercise has Parts, so a Superset needs no special case in storage, history or export.
-- With `sharedWeight`, each Part stores the same weight and unit, and the screen shows one field. Switching the unit switches all Parts together (#14).
-- `columnUnit` and `switchUnit` know only one weight in a Set so far. In a Superset (#14), each weight column needs its own.
-- A tick already asks every Part for its required values. But `changeValue` still enters a value into all Parts. And `LoggingView.kt` expects exactly one Part (`single()`), so it would crash on a Superset (#14).
+- Every Exercise has Parts, so a Superset needs no special case in a history or an export. `Exercise.columns` has one column for each value of a Set. The logging and the reading view use it, and a history (#26) can, too. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
+- With `sharedWeight`, each Part with a weight stores the same weight and unit. A Backup has every copy (#17), and reading one refuses a file whose copies differ (#18).
 - An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out (#17), and neither a history (#26) nor a Table Export shows it.
 
 ### Rules as functions
@@ -51,7 +47,7 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 
 The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
 
-The four tables of an Exercise exist. They already have the columns for Supersets, which nothing uses yet. The four tables of a Workout exist, and only lack the columns shown here.
+The four tables of an Exercise are complete. The four tables of a Workout exist, and only lack the columns shown here.
 
 | Table | Columns | Notes |
 |---|---|---|

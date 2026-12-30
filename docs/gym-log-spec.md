@@ -53,24 +53,10 @@ What the selected date shows:
 
 - An open entry also shows its Target, the Exercise's Fixed Note, and the Routine Entry's note.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
-- Set Label, note and delete of a Set are behind a `⋯` menu, and appear in the row only when they exist. The menu offers Set Labels already used for that Exercise.
+- Set Label, note and delete of a Set are behind a `⋯` menu, and appear in the row only when they exist. A Superset has one menu for the whole Set, also when each Part has its own line. The menu offers Set Labels already used for that Exercise.
 - Values come filled in but count only when ticked.
 - Tapping the Set number marks or unmarks a Warm-up Set. Warm-up Sets show `W`, and the others are numbered from 1.
 - "Add set" also copies the Set Label of the row above. The new row is not a Warm-up Set.
-
-### Units
-
-- Each weight has its own unit, so a Superset can combine an lb machine with kg dumbbells. Tapping the unit above a weight column switches only that column.
-
-### Supersets on screen
-
-- With up to three values per Set, a Superset is one row, as in the mockup. The column names are the Part names. Below the one of a time Part is its unit, because a number without a unit is reps.
-- With more than three values, or with a cardio Part, each Part gets its own line inside the Set: the Part name, then its values. The Set number, `⋯` and tick are shared.
-- A Shared Weight comes before all Parts. In a row, its column shows only the unit. Among the lines, it has one of its own. A weight that is not shared shows the name of its Part above the unit.
-- A Part that is just done has no value. So it has a line, but no column in a row.
-- The keyboard goes through all values of a Set in the order on screen. A tick without a required value moves the cursor to the first one that is missing.
-- A screen reader says the Part with every value, except for a Shared Weight.
-- The reading view shows the unit next to the name only when the weights of all Parts have the same one. Otherwise, each weight shows its own.
 
 ### Changing entries
 
@@ -98,7 +84,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - **Finish** also stops the rest timer, unless another Workout is still in progress.
 - A finished Workout also has "Save as new Routine", between Edit and Delete.
 - Adding an entry to a finished Workout opens it again.
-- The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup. A Superset with a shared weight shows it once, such as `9 × 12 / 12`.
+- The reading view also shows Warm-up Sets, Set Labels and notes, as in the mockup.
 - **Forgotten Workouts:** when the app is opened, an unfinished Workout from an earlier date that has not changed for 4 hours is finished in the same way. One with nothing ticked is deleted. A message says so and offers Undo.
 - Training past midnight therefore continues normally.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
@@ -120,11 +106,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 - When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
 - "Create exercise" is also offered while editing a Routine, if the search has no exact match.
-- A Superset needs a name and a type for each Part. Each Part with a weight has its own Default Unit, which can also be changed on the page of the Exercise. If two or more Parts use weight, they can share one weight and unit.
-- "Superset" is offered next to the Exercise Types when creating an Exercise. It starts with two Parts for weight and reps, which share one weight. More Parts can be added, and removed again down to two.
-- Every Part of a Superset needs a name, and each one a different name. Otherwise nobody could tell on screen which number is for which Part.
-- The Parts can be chosen only when creating the Superset, and its page shows them. While no Workout uses it, it can be deleted and created again.
-- The Parts of a Superset and the shared weight are fixed once the Exercise is used in any Workout, like the Exercise Type.
 - An Exercise used in a Routine can be hidden but not deleted, like one used in a Workout. A hidden one stays in the Routines that use it.
 - **Merge** moves all entries and Routine Entries of one Exercise into another, and then removes the first.
   - Both must have the same number of Parts, the same types, and the same choice about sharing one weight.
@@ -181,7 +162,6 @@ Charts, body weight tracking, reminders, countdown timers, home screen widgets, 
 
 The mockup does not have:
 
-- an Exercise Type and unit for each Part when creating a Superset, or the layout with one line per Part
 - filling in from a different unit
 - copying, deleting and reordering Routines
 - merging, backup, import and export, which only show a message
