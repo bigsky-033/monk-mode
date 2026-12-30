@@ -1,0 +1,156 @@
+package com.bigsky033.monkmode.gymlog.ui.history
+
+import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.SavedStateHandle
+import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Lb
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Shows only the history, with a database that already has Workouts. The width of a text is real here. */
+@OptIn(ExperimentalTestApi::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en-w360dp-h640dp")
+@RunWith(RobolectricTestRunner::class)
+class HistoryScreenTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    private val database = inMemoryDatabase()
+    private val writes = WriteQueue()
+    private val catalog = CatalogStore(database, writes)
+    private val workouts = WorkoutStore(database, writes, TestClock())
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val squat = newExercise("Back squat", WeightAndReps, Kg)
+
+    private fun showSquats() = show(
+        squat,
+        monday.minusDays(7) to listOf(set(PartValues(10_000, Lb, reps = 5))),
+        monday to listOf(
+            set(PartValues(4_250, Kg, reps = 5)).copy(warmUp = true),
+            set(PartValues(6_250, Kg, reps = 5)).copy(label = "와이드", note = "벨트 없이"),
+            set(PartValues(null, Kg, reps = 4))
+        ),
+        noteOfEntry = "출장지 헬스장"
+    )
+
+    @Test
+    fun `shows the newest date first and each date once, in English`() {
+        showSquats()
+
+        assertRows(
+            listOf("Jan 4, 2027", "42.5 kg", "5", "W · 출장지 헬스장"),
+            listOf("", "62.5 kg", "5", "와이드 · 벨트 없이"),
+            listOf("", "", "4", ""),
+            listOf("Dec 28, 2026", "100 lb", "5", "출장지 헬스장")
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `shows the newest date first and each date once, in Korean`() {
+        showSquats()
+
+        assertRows(
+            listOf("27.01.04", "42.5 kg", "5", "W · 출장지 헬스장"),
+            listOf("", "62.5 kg", "5", "와이드 · 벨트 없이"),
+            listOf("", "", "4", ""),
+            listOf("26.12.28", "100 lb", "5", "출장지 헬스장")
+        )
+    }
+
+    @Test
+    fun `a screen reader hears each Set as one thing, with its units`() {
+        showSquats()
+
+        assertSpoken(
+            "Monday, January 4, 2027, Warm-up set, 42.5 kilograms, 5 reps, 출장지 헬스장",
+            "와이드, 62.5 kilograms, 5 reps, 벨트 없이",
+            "4 reps",
+            "Monday, December 28, 2026, 100 pounds, 5 reps, 출장지 헬스장"
+        )
+    }
+
+    private fun show(
+        exercise: Exercise,
+        vararg sets: Pair<LocalDate, List<WorkoutSet>>,
+        noteOfEntry: String
+    ) {
+        runBlocking {
+            catalog.save(exercise).getOrThrow()
+            sets.forEach { (date, sets) ->
+                val entry = WorkoutEntry("Entry of $date", exercise.id, sets, noteOfEntry)
+                workouts.edit(date) { Workout(date, listOf(entry)) }.getOrThrow()
+            }
+        }
+        val viewModel = HistoryViewModel(exercise.id, SavedStateHandle(), workouts, catalog)
+        app.runOnUiThread {
+            app.activity.setContent {
+                HistoryScreen(exercise.id, onBack = {}, viewModel)
+            }
+        }
+    }
+
+    private var numberOfSets = 0
+
+    private fun set(vararg values: PartValues) =
+        WorkoutSet("Set ${numberOfSets++}", values.toList(), performed = true)
+
+    private fun rows(): List<SemanticsNode> {
+        val isRow = hasAnyAncestor(hasScrollToIndexAction()) and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+        return app.onAllNodes(isRow, useUnmergedTree = true).fetchSemanticsNodes()
+            .sortedBy { it.positionInRoot.y }
+    }
+
+    /** What is in the cells of each row, from left to right. */
+    private fun cells(): List<List<String>> = rows().map { row ->
+        row.andItsChildren().sortedBy { it.positionInRoot.x }
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.single()?.text }.toList()
+    }
+
+    private fun SemanticsNode.andItsChildren(): Sequence<SemanticsNode> =
+        sequenceOf(this) + children.asSequence().flatMap { it.andItsChildren() }
+
+    private fun assertRows(vararg expected: List<String>) {
+        app.waitUntil(WAIT_LIMIT) { cells().size == expected.size }
+        assertEquals(expected.toList(), cells())
+    }
+
+    private fun assertSpoken(vararg expected: String) {
+        app.waitUntil(WAIT_LIMIT) { rows().size == expected.size }
+        assertEquals(
+            expected.toList(),
+            rows().map { it.config[SemanticsProperties.ContentDescription].single() }
+        )
+    }
+}

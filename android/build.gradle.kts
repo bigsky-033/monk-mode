@@ -61,6 +61,7 @@ kover {
                     "SupersetInput",
                     "TableRow",
                     "HistoryColumns",
+                    "HistoryTable",
                     "UnitChoice",
                     "Menu",
                     "MonkModeApp",
