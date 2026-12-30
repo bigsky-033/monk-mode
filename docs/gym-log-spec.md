@@ -17,6 +17,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 - Every change is saved as it is made. If the app is closed during a Workout, nothing is lost.
 - What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
 - "Undo" is offered after starting a Workout from a Routine, finishing it, deleting it, or removing a Set or a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
+  - It also disappears when the user leaves the tab or the app, but not when the phone is turned. The few seconds are 6, or more if the phone is set to give more time.
 - "Today" is the phone's local date.
 
 ## Calendar tab
@@ -92,9 +93,12 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 ### Finishing
 
 - **Finish** removes Sets that are not ticked, then entries with no Sets left. It also stops the rest timer, unless another Workout is still in progress.
-- If nothing is ticked, Finish does nothing except say so.
-- A finished Workout has Edit, Save as new Routine, and Delete. Delete asks first. Edit opens the logging view again.
+- If nothing is ticked, Finish does nothing except say so. The same goes for a ticked Set whose required number the user has just deleted. The Workout still has the old number, but the user does not see it.
+- A number that is being typed counts. A Set without a tick is removed, even if the user has just typed into it.
+- A finished Workout has Edit, Save as new Routine, and Delete. Delete asks first, and names the date. Edit opens the logging view again.
 - Adding an entry to a finished Workout opens it again.
+- Undo brings back everything as it was before Finish: also the Sets without a tick, the Original Weights and the open entry.
+- **Reading view:** the name of each Exercise with its unit, and its Sets below, such as `47.5 × 5`. A Set in another unit shows its own. A weight, speed or incline that is empty is left out, so a Set without a weight is only `8 reps`. A time has its minutes and seconds behind it, when it also has them in the logging view: `130 sec (2:10)`. An Exercise that is just done has only its name.
 - **Forgotten Workouts:** when the app is opened, an unfinished Workout from an earlier date that has not changed for 4 hours is finished in the same way. One with nothing ticked is deleted. A message says so and offers Undo.
 - Training past midnight therefore continues normally.
 - An unfinished Workout can be deleted from the menu next to its date.
