@@ -37,6 +37,14 @@ interface WorkoutDao {
     @Query("SELECT exercise_id FROM workout_entry ORDER BY workout_date DESC, position DESC")
     fun observeUsedExercises(): Flow<List<String>>
 
+    /** Once for each Set of the Exercise that has a label, the latest one first. Without the Sets of [exceptDate]. */
+    @Query(
+        "SELECT label FROM workout_set JOIN workout_entry ON workout_entry.id = entry_id " +
+            "WHERE exercise_id = :exerciseId AND workout_date != :exceptDate AND label != '' " +
+            "ORDER BY workout_date DESC, workout_entry.position DESC, workout_set.position DESC"
+    )
+    fun observeLabels(exerciseId: String, exceptDate: String): Flow<List<String>>
+
     @Query("DELETE FROM workout WHERE date = :date")
     suspend fun delete(date: String)
 

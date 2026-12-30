@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
+import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -108,6 +109,37 @@ class WorkoutStoreTest {
         workouts.edit(monday) { workout }
 
         assertEquals(workout, workouts.observe(monday).first())
+    }
+
+    @Test
+    fun `finds the labels of one Exercise on all dates but one, the latest one first`() = runTest {
+        fun entry(id: String, exercise: Exercise, vararg labels: String): WorkoutEntry {
+            val sets = labels.mapIndexed { index, it ->
+                WorkoutSet("$id$index", listOf(PartValues()), label = it)
+            }
+            return WorkoutEntry(id, exercise.id, sets)
+        }
+        val wednesday = tuesday.plusDays(1)
+        val workout = Workout(
+            tuesday,
+            listOf(entry("a", legCurl, "와이드", "내로우", ""), entry("b", plank, "본운동"))
+        )
+        workouts.edit(tuesday) { workout }
+        workouts.edit(monday) { Workout(monday, listOf(entry("c", legCurl, "정리", "와 이드"))) }
+        workouts.edit(wednesday) { Workout(wednesday, listOf(entry("d", legCurl, "준비"))) }
+
+        val labels = listOf(monday, tuesday, wednesday, wednesday.plusDays(1)).map {
+            workouts.observeLabels(legCurl.id, exceptDate = it).first()
+        }
+
+        val expected = listOf(
+            listOf("준비", "내로우", "와이드"),
+            listOf("준비", "와 이드", "정리"),
+            listOf("내로우", "와이드", "정리"),
+            listOf("준비", "내로우", "와이드", "정리")
+        )
+        assertEquals(expected, labels)
+        assertEquals(listOf("본운동"), workouts.observeLabels(plank.id, monday).first())
     }
 
     @Test

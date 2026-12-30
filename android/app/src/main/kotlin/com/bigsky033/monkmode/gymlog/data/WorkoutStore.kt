@@ -5,6 +5,7 @@ import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
 import java.time.Clock
 import java.time.Duration
@@ -51,6 +52,13 @@ class WorkoutStore @Inject constructor(
     /** The IDs of all Exercises that are in a Workout, the most recently used one first. */
     fun observeRecentExerciseIds(): Flow<List<String>> =
         dao.observeUsedExercises().map { it.distinct() }
+
+    /**
+     * The Set Labels of an Exercise in all Workouts, the latest one first. Without the Workout of [exceptDate], because
+     * the one on screen can be newer than what is saved.
+     */
+    fun observeLabels(exerciseId: String, exceptDate: LocalDate): Flow<List<String>> =
+        dao.observeLabels(exerciseId, exceptDate.toString()).map { it.distinctLabels() }
 
     /**
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
