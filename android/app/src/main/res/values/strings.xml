@@ -73,6 +73,7 @@
     <string name="logging_delete_set">Delete set</string>
     <string name="logging_set_deleted">Set deleted</string>
     <string name="logging_entry_removed">Exercise removed from the workout</string>
+    <string name="logging_entry_swapped">Exercise swapped</string>
     <string name="logging_progress">Sets done: %1$d of %2$d</string>
     <string name="logging_weight_unit">Weight unit</string>
     <string name="logging_shared_weight">Shared weight</string>

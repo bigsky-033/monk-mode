@@ -29,6 +29,7 @@ import com.bigsky033.monkmode.gymlog.domain.performedSets
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.domain.removeSet
 import com.bigsky033.monkmode.gymlog.domain.reopen
+import com.bigsky033.monkmode.gymlog.domain.swap
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.domain.untick
@@ -400,6 +401,15 @@ class CalendarViewModel @Inject constructor(
 
     fun removeEntry(entryId: String) = takeAway { it.removeEntry(entryId) }
 
+    /** Swaps the entry for a new one with the [exercise], and opens that one. */
+    fun swap(entryId: String, exercise: Exercise) {
+        val before = shown.value?.workout?.value ?: return
+        val after = before.swap(entryId, exercise)
+        replaceWithUndo(after, R.string.logging_entry_swapped)
+        val new = after.entries.find { entry -> before.entries.none { it.id == entry.id } }
+        if (new != null) openEntryId.value = new.id
+    }
+
     /** Deletes the Set. An entry goes together with its only one. */
     fun deleteSet(setId: String) = takeAway { it.removeSet(setId) }
 
@@ -492,7 +502,7 @@ class CalendarViewModel @Inject constructor(
     private fun replaceWithUndo(after: Workout?, @StringRes text: Int) {
         val shown = shown.value ?: return
         val before = shown.workout.value
-        if (after == before) return
+        if (after == before) return saveAgain()
         addingTo.value = null
         workouts.setForUndo(listOfNotNull(before))
         shown.replace(after)

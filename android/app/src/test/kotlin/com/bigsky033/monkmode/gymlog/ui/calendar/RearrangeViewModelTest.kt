@@ -17,8 +17,10 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
+import com.bigsky033.monkmode.gymlog.domain.untick
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import com.bigsky033.monkmode.gymlog.ui.Message
 import java.time.LocalDate
@@ -26,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -37,7 +40,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
-/** Moving and removing the entries of the Workout on screen. */
+/** Moving, removing and swapping the entries of the Workout on screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RearrangeViewModelTest {
     @get:Rule
@@ -57,6 +60,7 @@ class RearrangeViewModelTest {
     private val hipThrust = newExercise("Hip thrust", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val legExtension =
         newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
+    private val benchPress = newExercise("Bench press", ExerciseType.WeightAndReps, WeightUnit.Kg)
 
     /** With everything that a Set can have. */
     private val warmUp = WorkoutSet(
@@ -173,6 +177,127 @@ class RearrangeViewModelTest {
         }
 
     @Test
+    fun `without ticked Sets, a swap replaces the entry and opens the new one`() {
+        val nothingTicked = workout.untick("1")
+        onScreen(nothingTicked) {
+            viewModel.open("thrust")
+
+            viewModel.swap("thrust", benchPress)
+            val names = logging().entries.map { it.exercise.name }
+            assertEquals(listOf("Back squat", "Bench press", "Leg extension"), names)
+            assertEquals(logging().entries[1].entry.id, openEntry())
+            assertSaid(R.string.logging_entry_swapped)
+            assertEquals(logging().entries.map { it.entry }, saved()?.entries)
+
+            viewModel.undo(offered())
+            assertEquals("thrust", openEntry())
+            assertEquals(nothingTicked, saved())
+        }
+    }
+
+    @Test
+    fun `with ticked Sets, a swap keeps them with the note, and opens the new entry below`() =
+        onScreen(workout) {
+            viewModel.open("thrust")
+
+            viewModel.swap("thrust", benchPress)
+            val entries = logging().entries.map { it.entry }
+            assertEquals(4, entries.size)
+            assertEquals(workout.entries[1].copy(sets = listOf(warmUp)), entries[1])
+            assertEquals(benchPress.id, entries[2].exerciseId)
+            assertEquals(entries[2].id, openEntry())
+            assertEquals(entries, saved()?.entries)
+
+            viewModel.undo(offered())
+            assertEquals("thrust", openEntry())
+            assertEquals(workout, saved())
+        }
+
+    @Test
+    fun `a swap for the same Exercise changes nothing, and offers no Undo`() = onScreen(workout) {
+        viewModel.open("thrust")
+
+        viewModel.swap("thrust", hipThrust)
+
+        assertNull(viewModel.message.value)
+        assertEquals("thrust", openEntry())
+        assertEquals(workout, saved())
+    }
+
+    @Test
+    fun `an Exercise that only Undo knows of cannot be deleted`() = onScreen(workout) {
+        val changes = listOf<() -> Unit>(
+            { viewModel.removeEntry("squat") },
+            { viewModel.swap("squat", benchPress) }
+        )
+        changes.forEach { change ->
+            change()
+            saved()
+
+            assertEquals(Result.success(false), catalog.delete(backSquat.id))
+            viewModel.undo(offered())
+            assertEquals(workout, saved())
+        }
+    }
+
+    @Test
+    fun `a note counts until its entry is gone, and does not end Undo after that`() =
+        onScreen(workout) {
+            viewModel.changeNoteOfEntry("squat", "벤치 낮은 쪽")
+            viewModel.swap("squat", benchPress)
+            val undo = offered()
+
+            // The keyboard can still send the last word when the menu is closing
+            viewModel.changeNoteOfEntry("squat", "벤치 낮은 쪽")
+
+            assertEquals(listOf("", "천천히 내려가기", ""), saved()?.entries?.map { it.note })
+            viewModel.undo(undo)
+            assertEquals(workout.changeNoteOfEntry("squat", "벤치 낮은 쪽"), saved())
+        }
+
+    @Test
+    fun `what could not be saved can be undone, and an Undo that failed is saved later`() =
+        onScreen(workout) {
+            val changes = listOf<() -> Unit>(
+                { viewModel.removeEntry("thrust") },
+                { viewModel.swap("thrust", benchPress) }
+            )
+            changes.forEach { change ->
+                refuse()
+                change()
+                assertEquals(workout, saved())
+                viewModel.undo(offered())
+                assertEquals(workout.entries, logging().entries.map { it.entry })
+                acceptAgain()
+                assertEquals(workout, saved())
+
+                change()
+                val changed = saved()
+                refuse()
+                viewModel.undo(offered())
+                assertEquals(changed, saved())
+                assertEquals(workout.entries, logging().entries.map { it.entry })
+                // Only the Workout on screen has it now
+                assertEquals(Result.success(false), catalog.delete(hipThrust.id))
+                acceptAgain()
+                viewModel.open("squat")
+                assertEquals(workout, saved())
+            }
+        }
+
+    @Test
+    fun `a move that could not be saved is also saved by a swap that changes nothing`() =
+        onScreen(workout) {
+            refuse()
+            viewModel.moveDown("squat")
+            assertEquals(workout, saved())
+
+            acceptAgain()
+            viewModel.swap("squat", backSquat)
+            assertEquals(listOf("thrust", "squat", "extension"), saved()?.entries?.map { it.id })
+        }
+
+    @Test
     fun `a move that could not be saved is saved with the next one`() = onScreen(workout) {
         refuse()
         viewModel.moveDown("squat")
@@ -216,7 +341,7 @@ class RearrangeViewModelTest {
 
     /** Runs [test] with [workout] on screen, and ends everything that still uses the database. */
     private fun onScreen(workout: Workout, test: suspend TestScope.() -> Unit) = runTest {
-        listOf(backSquat, hipThrust, legExtension).forEach {
+        listOf(backSquat, hipThrust, legExtension, benchPress).forEach {
             catalog.save(it).getOrThrow()
         }
         workouts.edit(monday) { workout }.getOrThrow()

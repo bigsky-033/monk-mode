@@ -61,6 +61,7 @@
     <string name="logging_delete_set">세트 삭제</string>
     <string name="logging_set_deleted">세트를 삭제했습니다</string>
     <string name="logging_entry_removed">운동을 기록에서 뺐습니다</string>
+    <string name="logging_entry_swapped">다른 운동으로 교체했습니다</string>
     <string name="logging_progress">%2$d세트 중 %1$d세트 완료</string>
     <string name="logging_weight_unit">무게 단위</string>
     <string name="logging_shared_weight">공통 무게</string>
