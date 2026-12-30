@@ -26,6 +26,7 @@ import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.moveDown
 import com.bigsky033.monkmode.gymlog.domain.moveUp
 import com.bigsky033.monkmode.gymlog.domain.performedSets
+import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.domain.removeSet
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
@@ -396,6 +397,8 @@ class CalendarViewModel @Inject constructor(
     fun moveDown(entryId: String) {
         change { it.moveDown(entryId) }
     }
+
+    fun removeEntry(entryId: String) = takeAway { it.removeEntry(entryId) }
 
     /** Deletes the Set. An entry goes together with its only one. */
     fun deleteSet(setId: String) = takeAway { it.removeSet(setId) }

@@ -1,9 +1,11 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -16,6 +18,7 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import com.bigsky033.monkmode.gymlog.ui.Message
 import java.time.LocalDate
@@ -34,7 +37,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
-/** Moving the entries of the Workout on screen, and what is open when one goes. */
+/** Moving and removing the entries of the Workout on screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RearrangeViewModelTest {
     @get:Rule
@@ -95,6 +98,62 @@ class RearrangeViewModelTest {
         }
 
     @Test
+    fun `a removed entry comes back with everything it had, and is open again`() =
+        onScreen(workout) {
+            viewModel.open("thrust")
+
+            viewModel.removeEntry("thrust")
+            assertEquals(listOf("squat", "extension"), order())
+            assertEquals("extension", openEntry())
+            assertSaid(R.string.logging_entry_removed)
+            assertEquals(workout.removeEntry("thrust"), saved())
+
+            // The second of two quick taps
+            val undo = offered()
+            viewModel.removeEntry("thrust")
+            assertEquals("extension", openEntry())
+            viewModel.undo(undo)
+            assertEquals("thrust", openEntry())
+            assertEquals(workout, saved())
+        }
+
+    @Test
+    fun `after the last entry is removed, the new last one is open`() = onScreen(workout) {
+        viewModel.open("extension")
+
+        viewModel.removeEntry("extension")
+
+        assertEquals("thrust", openEntry())
+    }
+
+    @Test
+    fun `an entry that is not open can move or go, and the open one stays open`() =
+        onScreen(workout) {
+            viewModel.open("squat")
+
+            viewModel.moveUp("extension")
+            assertEquals(listOf("squat", "extension", "thrust"), order())
+            viewModel.removeEntry("thrust")
+
+            assertEquals(listOf("squat", "extension"), order())
+            assertEquals("squat", openEntry())
+        }
+
+    @Test
+    fun `without any entry left, the Workout stays in progress`() {
+        val only = workout.copy(entries = workout.entries.take(1))
+        onScreen(only) {
+            viewModel.removeEntry("squat")
+
+            assertEquals(emptyList(), order())
+            assertEquals(only.copy(entries = emptyList()), saved())
+            viewModel.undo(offered())
+            assertEquals("squat", openEntry())
+            assertEquals(only, saved())
+        }
+    }
+
+    @Test
     fun `when an entry goes with its only Set, the next one opens, or else the new last one`() =
         onScreen(workout) {
             viewModel.open("squat")
@@ -124,6 +183,8 @@ class RearrangeViewModelTest {
         viewModel.moveDown("squat")
         assertEquals(listOf("thrust", "extension", "squat"), saved()?.entries?.map { it.id })
     }
+
+    private fun assertSaid(@StringRes text: Int) = assertEquals(text, offered().text)
 
     private fun offered(): Message = assertNotNull(viewModel.message.value)
 
