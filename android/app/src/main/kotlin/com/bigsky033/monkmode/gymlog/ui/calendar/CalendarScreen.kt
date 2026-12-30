@@ -90,14 +90,11 @@ private fun Day(state: CalendarState, viewModel: CalendarViewModel) {
 
 /** Above the Workout, so that it stays when that one scrolls. */
 @Composable
-private fun FinishButton(onFinish: () -> Unit) {
+private fun FinishButton(onFinish: () -> Boolean) {
     val focus = LocalFocusManager.current
     Button(
-        onClick = {
-            // The number is saved already. This closes the keyboard, also when there is nothing to finish.
-            focus.clearFocus()
-            onFinish()
-        },
+        // The number is saved already. This closes the keyboard, also when there is nothing to finish.
+        onClick = { if (onFinish()) focus.clearFocus() },
         modifier = Modifier.padding(end = 8.dp)
     ) {
         Text(stringResource(R.string.finish))

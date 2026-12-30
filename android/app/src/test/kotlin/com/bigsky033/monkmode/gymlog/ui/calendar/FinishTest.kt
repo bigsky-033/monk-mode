@@ -1,12 +1,15 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -24,7 +27,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.AnnotatedString
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -36,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database. */
 @OptIn(ExperimentalTestApi::class)
@@ -82,6 +88,75 @@ class FinishTest {
     }
 
     @Test
+    fun `Finish waits for the number that the user has deleted in a ticked Set`() {
+        startWith("Leg Press")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+
+        val finish = node(hasText(text(R.string.finish))).fetchSemanticsNode()
+        val reps = node(reps(1)).fetchSemanticsNode()
+        node(reps(1)).performClick()
+        // In the same moment, before the screen shows the empty field
+        app.runOnUiThread {
+            reps.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(""))
+            finish.config[SemanticsActions.OnClick].action?.invoke()
+        }
+
+        waitFor(hasText(text(R.string.finish_number_missing)))
+        node(reps(1)).assertIsFocused().assert(hasText("8").not())
+
+        node(reps(1)).performTextInput("10")
+        tap(R.string.finish)
+        waitFor(hasText(repsText(10)))
+    }
+
+    @Test
+    fun `Finish scrolls to the number that is missing, and the message does not hide it`() {
+        startWithLongWorkout()
+        node(tick(13)).performScrollTo().performClick()
+
+        // Above what is on screen, and below it
+        assertScrollsToMissing(1) { swipeUp() }
+        node(reps(1)).performTextInput("8")
+        assertScrollsToMissing(13) { swipeDown() }
+    }
+
+    @Test
+    fun `Finish scrolls to a missing number that only the message would hide`() =
+        assertScrollsAboveMessage(7)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ko-w360dp", fontScale = 2f)
+    fun `Finish scrolls far enough also for a message with two lines of a large text`() =
+        assertScrollsAboveMessage(5)
+
+    private fun assertScrollsAboveMessage(set: Int) {
+        startWithLongWorkout()
+        node(tick(set)).performScrollTo().performClick()
+        node(reps(set)).performTextReplacement("")
+        repeat(3) { scrollable().performTouchInput { swipeDown() } }
+        val before = node(reps(set)).fetchSemanticsNode().positionInRoot.y
+
+        tap(R.string.finish)
+
+        assertTrue(before > assertAboveMessage(reps(set)))
+    }
+
+    private fun assertScrollsToMissing(set: Int, away: TouchInjectionScope.() -> Unit) {
+        node(reps(set)).performScrollTo().performTextReplacement("")
+        repeat(3) { scrollable().performTouchInput(away) }
+        node(reps(set)).assertIsNotDisplayed()
+
+        tap(R.string.finish)
+
+        waitFor(hasText(text(R.string.finish_number_missing)))
+        node(reps(set)).assertIsFocused().assertIsDisplayed()
+        assertAboveMessage(reps(set))
+        app.mainClock.advanceTimeBy(3_000)
+    }
+
+    @Test
     fun `a message does not hide the last button of the logging view`() {
         startWithLongWorkout(isTicked = false)
         tap(R.string.finish)
@@ -111,6 +186,22 @@ class FinishTest {
             app.onNode(hasText(text(R.string.logging_add_set))).performScrollTo().performClick()
         }
     }
+
+    @Test
+    fun `a weight that the user has deleted in a ticked Set is gone after Finish`() {
+        startWith("Leg Press")
+        node(weight(1)).performTextInput("100")
+        node(reps(1)).performTextInput("8")
+        node(tick(1)).performClick()
+
+        node(weight(1)).performTextReplacement("")
+        tap(R.string.finish)
+
+        waitFor(hasText(repsText(8)))
+    }
+
+    private fun repsText(reps: Int) =
+        activity.get().resources.getQuantityString(R.plurals.reading_reps, reps, reps)
 
     @Test
     fun `the date and Finish stay on screen while a long Workout scrolls`() {

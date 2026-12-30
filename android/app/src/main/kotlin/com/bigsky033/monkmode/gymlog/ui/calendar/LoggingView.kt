@@ -34,9 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,11 +70,12 @@ import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
+import kotlinx.coroutines.launch
 
 /** The Workout in progress. One entry is open, and the others are one line. */
 @Composable
 fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
-    val spaceBelow = with(LocalDensity.current) { SpaceBelowField.toPx() }
+    val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
     ) {
@@ -353,6 +356,16 @@ private fun SetRow(
         type.isRequired && type.parse(input.text.text.toString()) == null
     }.keys
 
+    val row = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(set.id, type) {
+        viewModel.showFields(set.id) {
+            // The user can have scrolled away from the empty field
+            missingOnScreen().isNotEmpty().also { if (it) scope.launch { row.bringIntoView() } }
+        }
+        onDispose { viewModel.hideFields(set.id) }
+    }
+
     // Closes the keyboard after it, so that the next number is not typed into a Set that is done
     fun tick() {
         val isTicked = viewModel.tick(set.id, state.exercise)
@@ -369,7 +382,7 @@ private fun SetRow(
         missingOnScreen().forEach { viewModel.changeValue(set.id, it, "") }
     }
 
-    SetColumns(Modifier.padding(vertical = 3.dp)) {
+    SetColumns(Modifier.bringIntoViewRequester(row).padding(vertical = 3.dp)) {
         Text(
             text = "$number",
             modifier = Modifier.width(SetNumberWidth),

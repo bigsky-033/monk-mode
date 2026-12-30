@@ -27,8 +27,10 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -91,6 +93,27 @@ class FinishViewModelTest {
             assertEquals(nothingTicked, saved())
         }
     }
+
+    @Test
+    fun `Finish asks only for a missing number in a ticked Set that is on screen`() =
+        onScreen(workout) {
+            var isMissing = true
+            val sets = workout.entries.first().sets
+            sets.forEach { viewModel.showFields(it.id) { isMissing } }
+
+            assertFalse(viewModel.finish())
+            assertEquals(R.string.finish_number_missing, offered().text)
+            assertEquals(workout, saved())
+
+            isMissing = false
+            assertTrue(viewModel.finish())
+            viewModel.undo(offered())
+
+            isMissing = true
+            viewModel.hideFields(tickedSet)
+            assertTrue(viewModel.finish())
+            assertEquals(workout.finish(), saved())
+        }
 
     @Test
     fun `Undo brings back the Workout as it was, with the same entry open`() = onScreen(workout) {

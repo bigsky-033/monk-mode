@@ -216,14 +216,38 @@ class CalendarViewModel @Inject constructor(
         change { it.untick(setId) }
     }
 
-    /** Leaves only what is ticked, for reading. When nothing is ticked, it only says so. */
-    fun finish() {
-        val workout = shown.value?.workout?.value ?: return
-        if (workout.performedSets.isEmpty()) {
-            mutableMessage.value = Message(R.string.finish_nothing_ticked)
-        } else {
-            replaceWithUndo(workout.finish(), R.string.finish_done)
+    /** For each Set with fields on screen, what shows the user a required number that is missing right now. */
+    private val showMissing = mutableMapOf<String, () -> Boolean>()
+
+    /**
+     * Tells how to ask the fields of a Set for a required number that is missing. Only they know it: when the user
+     * empties one in a ticked Set, the Workout keeps the old number. If there is one, [showMissing] scrolls to it, and
+     * returns true.
+     */
+    fun showFields(setId: String, showMissing: () -> Boolean) {
+        this.showMissing[setId] = showMissing
+    }
+
+    fun hideFields(setId: String) {
+        showMissing.remove(setId)
+    }
+
+    /**
+     * Leaves only what is ticked, for reading. When nothing is ticked, it only says so.
+     *
+     * False when a ticked Set misses a number on screen. Nothing changes then, because the user would not see what is
+     * stored. The field should keep the focus.
+     */
+    fun finish(): Boolean {
+        val workout = shown.value?.workout?.value ?: return true
+        val ticked = workout.performedSets
+        val isNumberMissing = ticked.any { showMissing[it.id]?.invoke() == true }
+        when {
+            ticked.isEmpty() -> mutableMessage.value = Message(R.string.finish_nothing_ticked)
+            isNumberMissing -> mutableMessage.value = Message(R.string.finish_number_missing)
+            else -> replaceWithUndo(workout.finish(), R.string.finish_done)
         }
+        return !isNumberMissing
     }
 
     fun undo(message: Message) {
