@@ -64,6 +64,9 @@ sealed interface ImportProblem {
 
     /** The database did not take the new data. */
     data object NotReplaced : ImportProblem
+
+    /** The app was ended before it was done. */
+    data object Interrupted : ImportProblem
 }
 
 /**
@@ -105,7 +108,9 @@ class BackupImports @Inject constructor(
     val replacements: StateFlow<Int?> = mutableReplacements.asStateFlow()
 
     private val start = scope.launch {
-        runCatching { deleteUnfinished() }
+        runCatching {
+            deleteUnfinished()
+        }.getOrNull()?.let { report(it, ImportProblem.Interrupted) }
         // If the database does not open, the screens are there anyway, and say so as they always do
         settle(runCatching { data.replacements() }.getOrDefault(0))
     }
