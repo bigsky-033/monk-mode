@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -44,7 +45,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
  * The Exercises with a search, which also offers to create one that is not there yet. Without [onCreated], creating one
  * ends the search and the filter, so that it is visible in the list.
  *
- * The [emptyText] is there instead of Exercises.
+ * The [emptyText] is there instead of Exercises. An Exercise for which [whyNot] has a text shows it, and cannot be tapped.
  */
 @Composable
 fun ExerciseList(
@@ -54,7 +55,8 @@ fun ExerciseList(
     onFilter: (tag: String?) -> Unit = {},
     onCreated: ((Exercise) -> Unit)? = null,
     emptyText: String? = stringResource(R.string.exercises_empty)
-        .takeIf { state.isCatalogEmpty && state.search.newName == null }
+        .takeIf { state.isCatalogEmpty && state.search.newName == null },
+    whyNot: @Composable (Exercise) -> String? = { null }
 ) {
     val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -65,7 +67,8 @@ fun ExerciseList(
         onTap,
         onFilter,
         onCreate = { newName = it },
-        emptyText
+        emptyText,
+        whyNot
     )
     newName?.let { name ->
         CreateExerciseSheet(
@@ -91,7 +94,8 @@ private fun Exercises(
     onTap: (Exercise) -> Unit,
     onFilter: (tag: String?) -> Unit,
     onCreate: (name: String) -> Unit,
-    emptyText: String?
+    emptyText: String?,
+    whyNot: @Composable (Exercise) -> String?
 ) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
         item(key = "search") {
@@ -116,7 +120,11 @@ private fun Exercises(
         }
         items(state.search.found, key = Exercise::id) { exercise ->
             // Not while the screen fades in. It would take the second of two quick taps on Back.
-            ExerciseRow(exercise, onClick = dropUnlessResumed { onTap(exercise) })
+            ExerciseRow(
+                exercise,
+                onClick = dropUnlessResumed { onTap(exercise) },
+                whyNot = whyNot(exercise)
+            )
         }
         if (state.hasMoreWithoutTag) {
             item(key = "more") {
@@ -156,21 +164,29 @@ private fun TagFilter(tags: List<String>, selected: String?, onFilter: (tag: Str
 }
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit) {
+private fun ExerciseRow(exercise: Exercise, onClick: () -> Unit, whyNot: String?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = whyNot == null, role = Role.Button, onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(exercise.name, fontWeight = FontWeight.SemiBold)
+        val colors = MaterialTheme.colorScheme
         Text(
-            text = (listOf(exercise.typeText()) + exercise.tags.sortedTags()).joinToString(" · "),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
+            text = exercise.name,
+            color = if (whyNot == null) Color.Unspecified else colors.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold
         )
+        val type = (listOf(exercise.typeText()) + exercise.tags.sortedTags()).joinToString(" · ")
+        listOfNotNull(type, whyNot).forEach {
+            Text(
+                text = it,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
     HorizontalDivider()
 }

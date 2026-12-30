@@ -8,6 +8,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
@@ -33,11 +35,15 @@ import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseSearch
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -208,6 +214,32 @@ class ExercisesScreenTest {
         showOnly(Exercise("1", "Plank", parts, tags = setOf("Core", "bodyweight")))
 
         app.onNodeWithText("Time · bodyweight · Core").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `an Exercise that cannot be chosen says why, and does not react to a tap`() {
+        val names = listOf("Back squat", "Wall sit")
+        val exercises = names.map { newExercise(it, ExerciseType.Time, WeightUnit.Kg) }
+        val state = ExercisesState(search = ExerciseSearch(exercises, newName = null))
+        val tapped = mutableListOf<String>()
+        app.runOnUiThread {
+            app.activity.setContent {
+                ExerciseList(
+                    state,
+                    onSearch = {},
+                    onTap = { tapped += it.name },
+                    whyNot = { exercise -> "Not now".takeIf { exercise.name == "Wall sit" } }
+                )
+            }
+        }
+        waitFor("Not now")
+
+        names.forEach { app.onNodeWithText(it).performClick() }
+
+        app.onNodeWithText("Wall sit").assert(hasText("Not now")).assertIsNotEnabled()
+        app.onNodeWithText("Back squat").assertIsEnabled()
+        assertEquals(listOf("Back squat"), tapped)
     }
 
     @Test
