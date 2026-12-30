@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
@@ -33,6 +34,7 @@ import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -123,7 +125,7 @@ class CreateSupersetTest {
         startCreating("Curls")
         app.onNodeWithContentDescription("Remove part 1").assertDoesNotExist()
         app.onNode(partName(2)).performScrollTo().performClick().assertIsFocused()
-        choose("+ Add part")
+        addPart()
         app.onNode(partName(2)).assertIsNotFocused()
         nameParts("Preacher", "Hammer", "hammer")
         app.onAllNodes(hasText("Default unit")).assertCountEquals(1)
@@ -150,6 +152,41 @@ class CreateSupersetTest {
         app.onNodeWithContentDescription("hammer, Weight unit").assert(hasText("lb"))
     }
 
+    @Test
+    @Config(qualifiers = "+en")
+    fun `every tap on Create shows which name is taken`() {
+        startCreating("Curls")
+        nameParts("Preacher", "Hammer")
+        create()
+        openPicker()
+        search("curl")
+        tap("+ Create exercise “curl”")
+        choose("Superset")
+        addPart()
+        nameParts("Preacher", "Preacher", "Hammer")
+        val nameOfExercise = hasSetTextAction() and hasText("Name")
+        app.onNode(nameOfExercise).performScrollTo().performTextReplacement("curls")
+
+        repeat(2) { assertRefused(text(R.string.create_exercise_part_name_taken)) }
+
+        app.onNode(partName(2)).performScrollTo().performTextReplacement("Shrug")
+        val nameTaken = text(R.string.create_exercise_name_taken, "Curls")
+        repeat(2) { assertRefused(nameTaken) }
+
+        app.onNode(partName(2)).performScrollTo().performTextReplacement("Hammer")
+        assertRefused(text(R.string.create_exercise_part_name_taken))
+        app.onNodeWithText(nameTaken).assertDoesNotExist()
+    }
+
+    /** Taps Create, which is so far down that the [error] is only on screen when the sheet scrolls to it. */
+    private fun assertRefused(error: String) {
+        val button = app.onNodeWithText(text(R.string.create_exercise_create))
+        button.performScrollTo()
+        assertFalse(app.onNodeWithText(error).isDisplayed())
+        button.performClick()
+        app.waitUntil(WAIT_LIMIT) { app.onNodeWithText(error).isDisplayed() }
+    }
+
     private fun startCreating(name: String) {
         activity.setup()
         tap(text(R.string.calendar_start_empty))
@@ -162,6 +199,10 @@ class CreateSupersetTest {
     private fun nameParts(vararg names: String) = names.forEachIndexed { index, name ->
         app.onNodeWithText(text(R.string.create_exercise_create)).assertIsNotEnabled()
         app.onNode(partName(index + 1)).performScrollTo().performTextReplacement(name)
+    }
+
+    private fun addPart() {
+        app.onNodeWithText("+ Add part").performScrollTo().performClick()
     }
 
     private fun partName(number: Int) =
@@ -182,7 +223,7 @@ class CreateSupersetTest {
     }
 
     private fun choose(option: String) {
-        app.onNodeWithText(option).performScrollTo().performClick()
+        app.onNode(isSelectable() and hasText(option)).performScrollTo().performClick()
     }
 
     /** Types each number into the field with its label. */

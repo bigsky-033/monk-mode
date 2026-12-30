@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -51,9 +50,9 @@ fun CreateExerciseSheet(name: String, onCreated: (Exercise) -> Unit, onClose: ()
 
 @Composable
 private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel) {
-    val nameField = remember { BringIntoViewRequester() }
+    val refused = remember { BringIntoViewRequester() }
     // Below the Parts of a Superset, the user would not see why nothing happens
-    LaunchedEffect(state.nameTakenBy) { if (state.nameTakenBy != null) nameField.bringIntoView() }
+    LaunchedEffect(state.refusals) { if (state.refusals > 0) refused.bringIntoView() }
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -65,7 +64,7 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
             label = stringResource(R.string.create_exercise_name),
             takenBy = state.nameTakenBy,
             onShowAgain = viewModel::showAgain,
-            modifier = Modifier.bringIntoViewRequester(nameField)
+            modifier = Modifier.refusedName(refused, state.nameTakenBy != null)
         )
         Choice(
             label = stringResource(R.string.create_exercise_type),
@@ -75,7 +74,12 @@ private fun Form(state: CreateExerciseState, viewModel: CreateExerciseViewModel)
             onSelect = viewModel::changeType
         )
         if (state.type == null) {
-            SupersetInput(state.superset, state.partWithTakenName, viewModel::changeSuperset)
+            SupersetInput(
+                superset = state.superset,
+                partWithTakenName = state.partWithTakenName,
+                refused = refused,
+                onChange = viewModel::changeSuperset
+            )
         } else if (state.type.hasWeight) {
             UnitChoice(state.unit, viewModel::changeUnit)
         }

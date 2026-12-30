@@ -32,6 +32,8 @@ data class CreateExerciseState(
     val superset: NewSuperset = NewSuperset(),
     /** The Part whose name another Part has already, known after trying to create the Superset. */
     val partWithTakenName: NewPart? = null,
+    /** How often a name was refused. So the screen also notices when it was the same one again. */
+    val refusals: Int = 0,
     /** The Exercise that has the name already, known after trying to create a second one. */
     val nameTakenBy: Exercise? = null,
     /** Also a hidden Exercise that is shown again instead. */
@@ -91,7 +93,11 @@ class CreateExerciseViewModel @AssistedInject constructor(
         val exercise = with(state.value) {
             val partWithTakenName = superset.partWithTakenName.takeIf { type == null }
             if (partWithTakenName != null) {
-                mutableState.value = copy(partWithTakenName = partWithTakenName)
+                mutableState.value = copy(
+                    partWithTakenName = partWithTakenName,
+                    nameTakenBy = null,
+                    refusals = refusals + 1
+                )
                 return
             }
             if (type == null) superset.toExercise(name) else newExercise(name, type, unit)
@@ -101,7 +107,9 @@ class CreateExerciseViewModel @AssistedInject constructor(
                 mutableState.update {
                     when (result) {
                         SaveResult.Saved -> it.copy(created = exercise)
-                        is SaveResult.NameTaken -> it.copy(nameTakenBy = result.by)
+
+                        is SaveResult.NameTaken ->
+                            it.copy(nameTakenBy = result.by, refusals = it.refusals + 1)
                     }
                 }
             }

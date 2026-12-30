@@ -12,9 +12,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -29,11 +27,16 @@ import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
+/** Lets the sheet scroll to this name, but only while it is the one that [isTaken]. */
+internal fun Modifier.refusedName(refused: BringIntoViewRequester, isTaken: Boolean): Modifier =
+    if (isTaken) bringIntoViewRequester(refused) else this
+
 /** The Parts of a new [superset]. The name of the [partWithTakenName] has to change first. */
 @Composable
 fun SupersetInput(
     superset: NewSuperset,
     partWithTakenName: NewPart?,
+    refused: BringIntoViewRequester,
     onChange: ((NewSuperset) -> NewSuperset) -> Unit
 ) {
     val focus = LocalFocusManager.current
@@ -51,6 +54,7 @@ fun SupersetInput(
                 part = part,
                 superset = superset,
                 isNameTaken = part.id == partWithTakenName?.id,
+                refused = refused,
                 onChange = { change -> onChange { it.changePart(part.id, change) } },
                 onRemove = { changeParts { it.removePart(part.id) } }
             )
@@ -79,11 +83,10 @@ private fun PartInput(
     part: NewPart,
     superset: NewSuperset,
     isNameTaken: Boolean,
+    refused: BringIntoViewRequester,
     onChange: ((NewPart) -> NewPart) -> Unit,
     onRemove: () -> Unit
 ) {
-    val nameField = remember { BringIntoViewRequester() }
-    LaunchedEffect(isNameTaken) { if (isNameTaken) nameField.bringIntoView() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextInput(
@@ -91,7 +94,7 @@ private fun PartInput(
                     onChange { it.copy(name = name) }
                 }),
                 label = stringResource(R.string.create_exercise_part_name, number),
-                modifier = Modifier.weight(1f).bringIntoViewRequester(nameField),
+                modifier = Modifier.weight(1f).refusedName(refused, isNameTaken),
                 error = stringResource(R.string.create_exercise_part_name_taken)
                     .takeIf { isNameTaken },
                 imeAction = if (part == superset.parts.last()) ImeAction.Done else ImeAction.Next
