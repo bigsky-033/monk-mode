@@ -16,7 +16,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 - Every change is saved as it is made. If the app is closed during a Workout, nothing is lost.
 - What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
-- "Undo" is also offered after starting a Workout from a Routine, and after removing a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
+- "Undo" is also offered after starting a Workout from a Routine, and after removing or swapping a Workout Entry. It disappears after a few seconds, or at the next change, so it can never remove newer work.
 - "Today" is the phone's local date.
 
 ## Calendar tab
@@ -51,7 +51,12 @@ On today or a past date without a Workout, the Routines are there as buttons, ab
 ### Changing entries
 
 - Entries can be added, removed, moved up or down, or swapped for another Exercise. None of this changes a Routine.
+- All of this is in the menu of the open entry. A tap opens any other entry first.
+- The menu stays open while an entry moves, and says its place, such as "2 of 4". So does a screen reader after each move.
 - Swapping replaces the entry in place, with the new Exercise filled in. If the old entry has ticked Sets, they stay, and the new Exercise is added right below.
+- A note stays with the ticked Sets of the old entry. The Sets without a tick go away, and so does the note if nothing is ticked. Undo brings everything back.
+- The new entry is open after a swap. Choosing the Exercise that the entry has already changes nothing.
+- After an entry is removed, the one that comes to its place is open, or else the new last one. The same is true when it goes together with its only Set. Without any entry left, the Workout stays in progress, with the note for the whole day.
 - The new entry keeps the Target and the link to the Routine, but not the Routine Entry's note.
 - Tapping the name of the open entry shows that Exercise's history.
 
