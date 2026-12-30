@@ -210,6 +210,20 @@ class ExercisesScreenTest {
         app.onNodeWithText("Time · bodyweight · Core").assertIsDisplayed()
     }
 
+    @Test
+    @Config(qualifiers = "en")
+    fun `an empty list can have words of its own`() {
+        app.runOnUiThread {
+            app.activity.setContent {
+                val state = ExercisesState(isCatalogEmpty = true)
+                ExerciseList(state, onSearch = {}, onTap = {}, emptyText = "Nothing here")
+            }
+        }
+
+        waitFor("Nothing here")
+        app.onNodeWithText(text(R.string.exercises_empty)).assertDoesNotExist()
+    }
+
     private fun showOnly(exercise: Exercise) {
         val catalog = CatalogStore(inMemoryDatabase(), WriteQueue())
         runBlocking { catalog.save(exercise).getOrThrow() }

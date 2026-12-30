@@ -43,6 +43,8 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 /**
  * The Exercises with a search, which also offers to create one that is not there yet. Without [onCreated], creating one
  * ends the search and the filter, so that it is visible in the list.
+ *
+ * The [emptyText] is there instead of Exercises.
  */
 @Composable
 fun ExerciseList(
@@ -50,12 +52,21 @@ fun ExerciseList(
     onSearch: (String) -> Unit,
     onTap: (Exercise) -> Unit,
     onFilter: (tag: String?) -> Unit = {},
-    onCreated: ((Exercise) -> Unit)? = null
+    onCreated: ((Exercise) -> Unit)? = null,
+    emptyText: String? = stringResource(R.string.exercises_empty)
+        .takeIf { state.isCatalogEmpty && state.search.newName == null }
 ) {
     val searchText = rememberTextInput(state.searchText, onChange = onSearch)
     var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Exercises(state, searchText, onTap, onFilter, onCreate = { newName = it })
+    Exercises(
+        state,
+        searchText,
+        onTap,
+        onFilter,
+        onCreate = { newName = it },
+        emptyText
+    )
     newName?.let { name ->
         CreateExerciseSheet(
             name = name,
@@ -79,7 +90,8 @@ private fun Exercises(
     searchText: TextInputState,
     onTap: (Exercise) -> Unit,
     onFilter: (tag: String?) -> Unit,
-    onCreate: (name: String) -> Unit
+    onCreate: (name: String) -> Unit,
+    emptyText: String?
 ) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
         item(key = "search") {
@@ -93,11 +105,10 @@ private fun Exercises(
         if (state.tags.isNotEmpty()) {
             item(key = "tags") { TagFilter(state.tags, state.tag, onFilter) }
         }
-        val newName = state.search.newName
-        if (state.isCatalogEmpty && newName == null) {
+        if (emptyText != null) {
             item(key = "empty") {
                 Text(
-                    text = stringResource(R.string.exercises_empty),
+                    text = emptyText,
                     modifier = Modifier.padding(vertical = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -115,6 +126,7 @@ private fun Exercises(
                 )
             }
         }
+        val newName = state.search.newName
         if (newName != null) {
             item(key = "create") {
                 ActionRow(
