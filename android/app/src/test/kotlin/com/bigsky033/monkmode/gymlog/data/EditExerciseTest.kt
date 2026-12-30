@@ -10,6 +10,8 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newSuperset
+import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -184,6 +186,56 @@ class EditExerciseTest {
             assertTrue(twoParts.isFailure)
             assertTrue(exercise in exercises())
         }
+    }
+
+    @Test
+    fun `the Parts and the Shared Weight are fixed once a Workout uses the Superset`() = runTest {
+        val pullover = Part(ExerciseType.WeightAndReps, WeightUnit.Lb, "풀오버")
+        val shrug = Part(ExerciseType.WeightAndReps, WeightUnit.Lb, "슈러그")
+        val burpee = Part(ExerciseType.Reps, null, "버피")
+        val superset = newSuperset("풀오버 + 슈러그 + 버피", listOf(pullover, shrug, burpee))
+        catalog.save(superset)
+        val changes = listOf<Exercise.() -> Exercise>(
+            { copy(sharedWeight = true) },
+            { copy(parts = listOf(pullover, shrug)) },
+            { copy(parts = listOf(pullover)) },
+            { copy(parts = parts + burpee.copy(name = "에어 스쿼트")) },
+            { copy(parts = listOf(shrug, pullover, burpee)) },
+            { copy(parts = listOf(pullover, shrug, burpee.copy(name = "에어 스쿼트"))) },
+            {
+                val timed = partOf(ExerciseType.Time, WeightUnit.Lb, "버피")
+                copy(parts = listOf(pullover, shrug, timed))
+            },
+            // Allowed when it is the only Part
+            {
+                val withWeight = partOf(ExerciseType.WeightAndReps, WeightUnit.Lb, "버피")
+                copy(parts = listOf(pullover, shrug, withWeight))
+            }
+        )
+        // Possible until then
+        changes.forEach { change ->
+            assertEquals(saved, catalog.edit(superset.id) { superset.change() })
+        }
+        catalog.edit(superset.id) { superset }
+
+        listOf(
+            suspend { workouts.setUnsaved(Workout(monday).add(superset)) },
+            suspend {
+                workouts.setUnsaved(null)
+                workouts.edit(monday) { Workout(monday).add(superset) }.getOrThrow()
+            }
+        ).forEach { use ->
+            use()
+            changes.forEachIndexed { index, change ->
+                assertTrue(catalog.edit(superset.id) { it.change() }.isFailure, "Change $index")
+            }
+            assertEquals(listOf(superset), exercises())
+        }
+
+        val inKg = listOf(pullover, shrug.copy(defaultUnit = WeightUnit.Kg), burpee)
+        val changed = superset.copy(name = "슈퍼세트", parts = inKg)
+        assertEquals(saved, catalog.edit(superset.id) { changed })
+        assertEquals(listOf(changed), exercises())
     }
 
     @Test

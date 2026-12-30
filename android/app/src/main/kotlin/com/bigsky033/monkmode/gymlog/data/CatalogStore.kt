@@ -4,6 +4,7 @@ import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Part
+import com.bigsky033.monkmode.gymlog.domain.isSuperset
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -44,14 +45,15 @@ class CatalogStore @Inject constructor(
      * Saves what [change] makes of the Exercise with this [id], unless one of its names is taken. [change] gets the
      * Exercise as it is saved. So of several quick edits, none takes back another.
      *
-     * Once a Workout uses the Exercise, its Parts are fixed, except for what [ExerciseType.canBecome] allows.
+     * Once a Workout uses the Exercise, its Parts and its Shared Weight are fixed. Only the Default Units can change, and
+     * the type of an only Part as [ExerciseType.canBecome] allows.
      */
     suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> = writes.run {
         database.withWriteTransaction {
             val before = checkNotNull(dao.find(id)) { "There is no such Exercise" }.toExercise()
             val after = change(before).also { require(it.id == id) }
             if (after == before) return@withWriteTransaction SaveResult.Saved
-            if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its types are fixed" }
+            if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
             unlessNameTaken(after) {
                 // Not deleted and inserted again, because the Workouts refer to it
                 dao.update(after.toRow())
@@ -73,8 +75,11 @@ class CatalogStore @Inject constructor(
         }
     }
 
-    private fun Exercise.canBecomeWhileUsed(after: Exercise) = parts.size == after.parts.size &&
-        parts.zip(after.parts).all { (old, new) -> old.type.canBecome(new.type) }
+    private fun Exercise.canBecomeWhileUsed(after: Exercise): Boolean {
+        fun Exercise.fixed() = parts.map { it.name to it.type } to sharedWeight
+        if (isSuperset || after.isSuperset) return fixed() == after.fixed()
+        return parts.single().type.canBecome(after.parts.single().type)
+    }
 
     private suspend fun unlessNameTaken(exercise: Exercise, write: suspend () -> Unit): SaveResult {
         val keys = exercise.names.map(::nameKey)
