@@ -173,6 +173,8 @@
     <string name="theme_light">밝게</string>
     <string name="theme_dark">어둡게</string>
 
+    <string name="backup_saved">백업을 저장했습니다</string>
+
     <string name="licenses">오픈소스 라이선스</string>
     <string name="license">라이선스</string>
 </resources>

@@ -11,6 +11,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
+import java.util.concurrent.Semaphore
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
@@ -32,6 +33,9 @@ class TestDocuments : DocumentsProvider() {
 
     /** Whether it only says at the end that something went wrong. */
     var failsOnClose = false
+
+    /** While it is closed, everybody who wants to write has to wait. */
+    val gate = Semaphore(1)
 
     /** Whether the content is not there when somebody reads it again. */
     var isForgetful = false
@@ -72,6 +76,10 @@ class TestDocuments : DocumentsProvider() {
         signal: CancellationSignal?
     ): ParcelFileDescriptor {
         val isWrite = 'w' in mode
+        if (isWrite) {
+            gate.acquire()
+            gate.release()
+        }
         if (isWrite && isReadOnly) throw FileNotFoundException("Refused by the test")
         val file = when {
             isWrite && isFull -> File("/dev/full")

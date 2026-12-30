@@ -35,6 +35,9 @@ enum class ExportFailure {
     /** The same, and the empty file that Android's file dialog has created is still there. */
     EmptyFileLeft,
 
+    /** The phone has no file dialog. */
+    NoFileDialog,
+
     /** The chosen place did not take the file. An older one that it should replace is still there. */
     NotSaved,
 
