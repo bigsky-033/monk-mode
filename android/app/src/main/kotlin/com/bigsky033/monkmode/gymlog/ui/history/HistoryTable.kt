@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ fun HistoryTable(state: HistoryState.Shown) {
     val sideways = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widths = columnWidths(state, constraints.maxWidth)
+        val isWide = widths.sum() > constraints.maxWidth
         Column(
             Modifier
                 // Below the last row, a finger can move the table, too
@@ -72,6 +74,7 @@ fun HistoryTable(state: HistoryState.Shown) {
                         hasNoteOfEntry = row.entryId != above?.entryId,
                         // Above the other Sets of its date, it belongs to them, too
                         isDateQuiet = row.set.warmUp && column != null,
+                        isWide = isWide,
                         widths = widths,
                         sideways = sideways
                     )
@@ -131,27 +134,30 @@ private fun PerformedSet(
     hasDate: Boolean,
     hasNoteOfEntry: Boolean,
     isDateQuiet: Boolean,
+    isWide: Boolean,
     widths: List<Int>,
     sideways: ScrollState
 ) {
     val colors = MaterialTheme.colorScheme
     val spokenText = spokenText(row, exercise, hasDate, hasNoteOfEntry)
+    val labelAndNote = row.labelAndNote(hasNoteOfEntry, withWarmUp = !isWide)
     TableRow(
         widths = widths,
         sideways = sideways,
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spokenText },
         first = {
-            Text(
-                text = if (hasDate) dateText(row.date, R.string.history_date_pattern) else "",
-                modifier = Modifier.padding(
-                    start = ScreenEdge,
-                    top = 7.dp,
-                    end = Gap,
-                    bottom = 7.dp
-                ),
-                color = if (isDateQuiet) colors.onSurfaceVariant else colors.onBackground,
-                style = cellStyle
-            )
+            Row(Modifier.padding(start = ScreenEdge, top = 7.dp, end = Gap, bottom = 7.dp)) {
+                Text(
+                    text = if (hasDate) dateText(row.date, R.string.history_date_pattern) else "",
+                    modifier = Modifier.weight(1f),
+                    color = if (isDateQuiet) colors.onSurfaceVariant else colors.onBackground,
+                    style = cellStyle
+                )
+                // The label and note are out of sight then, but the date never is
+                if (isWide && row.set.warmUp) {
+                    Text(WARM_UP, color = colors.onSurfaceVariant, style = cellStyle)
+                }
+            }
         }
     ) {
         exercise.columns.forEach {
@@ -164,7 +170,7 @@ private fun PerformedSet(
             )
         }
         Text(
-            text = listOfNotNull(doneText(row.set, exercise), row.labelAndNote(hasNoteOfEntry))
+            text = listOfNotNull(doneText(row.set, exercise), labelAndNote)
                 .filter { it.isNotEmpty() }.joinToString(" · "),
             modifier = Modifier.padding(top = 7.dp, end = ScreenEdge, bottom = 7.dp),
             color = colors.onSurfaceVariant,

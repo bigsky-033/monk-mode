@@ -64,6 +64,8 @@ internal fun Exercise.nameAbove(column: ValueColumn): String {
 /**
  * How many pixels wide each column is, with its [Gap]: first the date, then the values, and last the label and note. The
  * last one gets what is left of the [available] width.
+ *
+ * When they do not fit, the date has room for the mark of a Warm-up Set, too.
  */
 @Composable
 internal fun columnWidths(state: HistoryState.Shown, available: Int): List<Int> {
@@ -104,8 +106,12 @@ internal fun columnWidths(state: HistoryState.Shown, available: Int): List<Int> 
                 val note = noteWidth.coerceAtMost(cellStyle.fontSize.roundToPx() * widest)
                 return ScreenEdge.roundToPx() + maxOf(lastNameWidth, note)
             }
-            val fits = left >= last(NARROWEST_NOTE)
-            listOf(first) + values + if (fits) left else last(WIDEST_NOTE)
+            val mark = widthOf(listOf(WARM_UP), cellStyle) + Gap.roundToPx()
+            if (left >= last(NARROWEST_NOTE)) {
+                listOf(first) + values + left
+            } else {
+                listOf(if (texts.hasWarmUp) first + mark else first) + values + last(WIDEST_NOTE)
+            }
         }
     }
 }

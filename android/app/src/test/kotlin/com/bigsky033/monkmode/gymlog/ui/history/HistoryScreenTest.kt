@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -145,6 +146,25 @@ class HistoryScreenTest {
         assertEquals(1, moved.distinct().size, "$moved")
         assertEquals(dateBefore, left("Jan 4, 2027"))
         assertEquals(dateBefore, left("Date"))
+    }
+
+    @Test
+    fun `in a wide table, the mark of a Warm-up Set stays in sight together with the date`() {
+        val values = arrayOf(PartValues(6_500, Lb, reps = 20), PartValues(6_250, Kg, reps = 5))
+        show(superset, monday to List(2) { set(*values).copy(warmUp = true) }, noteOfEntry = "")
+        assertRows(
+            listOf("Jan 4, 2027", "W", "65 lb", "20", "62.5 kg", "5", ""),
+            listOf("", "W", "65 lb", "20", "62.5 kg", "5", "")
+        )
+        fun marks() = app.onAllNodesWithText("W", useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.boundsInRoot }
+        val before = marks()
+
+        app.onRoot().performTouchInput { swipeLeft() }
+        app.waitForIdle()
+
+        assertEquals(2, before.size)
+        assertEquals(before, marks())
     }
 
     private fun show(
