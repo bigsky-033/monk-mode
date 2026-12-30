@@ -1,12 +1,18 @@
 import app.cash.licensee.LicenseeTask
 import app.cash.licensee.UnusedAction
+import com.android.apksig.ApkSigner
+import com.android.apksig.ApkVerifier
+import com.android.apksig.KeyConfig
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import java.io.InputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.cert.X509Certificate
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -115,6 +121,16 @@ tasks.named("preBuild") { mustRunAfter(checkReleaseKey) }
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { release ->
+        tasks.register<MakeRelease>("makeRelease") {
+            description = "Checks everything, and makes a signed APK for the phone"
+            // Nothing gets on the phone with a failing test
+            dependsOn(checkReleaseKey, "check", ":check", ":gymlog-domain:check")
+            unsigned = release.artifacts.get(SingleArtifact.APK)
+            loader = release.artifacts.getBuiltArtifactsLoader()
+            keyFolder = releaseKey
+            releases = layout.buildDirectory.dir("release")
+        }
+
         val checkPermissions = tasks.register<CheckPermissions>("checkPermissions") {
             manifest = release.artifacts.get(SingleArtifact.MERGED_MANIFEST)
         }
@@ -309,6 +325,67 @@ class ReleaseKey(private val folder: File) {
         val protection = KeyStore.PasswordProtection(password)
         return store.getEntry(store.aliases().toList().single(), protection)
             as KeyStore.PrivateKeyEntry
+    }
+}
+
+/**
+ * Signs the release build. The Android plugin could do that, too, but it would keep the password in files. Without a key it
+ * would make an unsigned APK, and say nothing.
+ */
+@DisableCachingByDefault(because = "The key is not an input")
+abstract class MakeRelease : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val unsigned: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @get:Internal
+    abstract val keyFolder: DirectoryProperty
+
+    /** Holds only the newest release. */
+    @get:OutputDirectory
+    abstract val releases: DirectoryProperty
+
+    init {
+        // It could be another key than the last time
+        outputs.upToDateWhen { false }
+    }
+
+    @TaskAction
+    fun make() {
+        val app = checkNotNull(loader.get().load(unsigned.get())).elements.single()
+        val folder = releases.get().asFile
+        check(folder.deleteRecursively() && folder.mkdirs()) { "Cannot empty $folder" }
+        val apk = folder.resolve("monk-mode-${app.versionName}.apk")
+
+        val key = ReleaseKey(keyFolder.get().asFile).open()
+        val certificates = key.certificateChain.map { it as X509Certificate }
+        val signer = ApkSigner.SignerConfig
+            .Builder("monk-mode", KeyConfig.Jca(key.privateKey), certificates)
+            .build()
+        ApkSigner.Builder(listOf(signer))
+            .setInputApk(File(app.outputFile))
+            .setOutputApk(apk)
+            // Only older versions than Android 7 read the first one. The fourth is a file of its own, for games.
+            .setV1SigningEnabled(false)
+            .setV4SigningEnabled(false)
+            .build()
+            .sign()
+
+        val result = ApkVerifier.Builder(apk).build().verify()
+        check(result.isVerified) { "The signature is not valid: ${result.allErrors}" }
+        val certificate = result.signerCertificates.single()
+        val fingerprint = MessageDigest.getInstance("SHA-256").digest(certificate.encoded)
+            .joinToString(":") { "%02X".format(it) }
+        logger.lifecycle(
+            "\nVersion ${app.versionName} is ready for the phone:\n" +
+                "  $apk\n" +
+                "It is signed with your key. Everybody can read these two:\n" +
+                "  Name: ${certificate.subjectX500Principal}\n" +
+                "  SHA-256 fingerprint: $fingerprint\n"
+        )
     }
 }
 
