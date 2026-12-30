@@ -19,6 +19,22 @@ data class SavedWorkout(
     val changedAt: Instant
 )
 
+/**
+ * What of it a file has. The IDs of entries and Sets are empty, and there is no Original Weight. So this is equal for two
+ * Backups when they lead to the same file.
+ */
+fun Backup.asInFile(): Backup = copy(
+    workouts = workouts.map { saved ->
+        val entries = saved.workout.entries.map { entry ->
+            entry.copy(id = "", sets = entry.sets.map { it.asInFile() })
+        }
+        saved.copy(workout = saved.workout.copy(entries = entries))
+    }
+)
+
+private fun WorkoutSet.asInFile() =
+    copy(id = "", values = values.map { it.copy(originalWeight = null) })
+
 private val FileTime = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
 
 /** The name for the file of a Backup from this [time], such as `gym-log-20300514-193200.json`. */
