@@ -70,7 +70,7 @@ class WorkoutStore @Inject constructor(
         writes.run {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
-                val after = change(before)?.withExercisesOf(before)
+                val after = change(before)?.withExercisesOf(before, database.exercises())
                 if (after != before) replace(date, after)
                 before
             }
@@ -105,24 +105,6 @@ class WorkoutStore @Inject constructor(
                 if (now == it.finishForgotten()) replace(it.date, it)
             }
         }
-    }
-
-    /**
-     * Only a merge changes the Exercise of an entry, and the screen learns of it a moment later. A change that comes in
-     * between still has the Exercise that is gone, and could not be saved.
-     */
-    private suspend fun Workout.withExercisesOf(saved: Workout?): Workout {
-        val exerciseIds = saved?.entries.orEmpty().associate { it.id to it.exerciseId }
-        return copy(
-            entries = entries.map {
-                val exerciseId = exerciseIds[it.id] ?: it.exerciseId
-                if (exerciseId != it.exerciseId) {
-                    val isGone = database.exercises().find(it.exerciseId) == null
-                    require(isGone) { "Its values belong to another Exercise" }
-                }
-                it.copy(exerciseId = exerciseId)
-            }
-        )
     }
 
     private suspend fun replace(date: LocalDate, after: Workout?) {
@@ -165,6 +147,24 @@ class WorkoutStore @Inject constructor(
         // The Workout can be older than the weight of an Exercise, for example when an edit is taken back
         dao.addMissingUnits(date = date)
     }
+}
+
+/**
+ * Only a merge changes the Exercise of an entry, and the screen learns of it a moment later. A change that comes in between
+ * still has the Exercise that is gone, and could not be saved.
+ */
+internal suspend fun Workout.withExercisesOf(saved: Workout?, exercises: ExerciseDao): Workout {
+    val exerciseIds = saved?.entries.orEmpty().associate { it.id to it.exerciseId }
+    return copy(
+        entries = entries.map {
+            val exerciseId = exerciseIds[it.id] ?: it.exerciseId
+            if (exerciseId != it.exerciseId) {
+                val isGone = exercises.find(it.exerciseId) == null
+                require(isGone) { "Its values belong to another Exercise" }
+            }
+            it.copy(exerciseId = exerciseId)
+        }
+    )
 }
 
 internal fun WorkoutRows.toWorkout() = Workout(
