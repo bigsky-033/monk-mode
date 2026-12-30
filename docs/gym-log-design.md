@@ -24,9 +24,9 @@ RoutineEntry   exerciseId, targetSets?, targetReps, note
 WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 ```
 
-- Every Exercise has Parts, so a Superset needs no special case in a history or an export. `Exercise.columns` has one column for each value of a Set. The logging and the reading view use it, and a history (#26) can, too. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
+- Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
 - With `sharedWeight`, each Part with a weight stores the same weight and unit.
-- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither a history (#26) nor a Table Export shows it.
+- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither the history nor a Table Export shows it.
 
 ### Rules as functions
 
@@ -35,7 +35,6 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 | Function | Does |
 |---|---|
 | `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` as well as for `swap` |
-| `sortHistory(rows, column, order)` | Sorting rules of the history table. `convert` makes weights in different units comparable |
 | `encodeTable` | CSV text |
 
 ## Storage
@@ -61,7 +60,7 @@ Screens use these classes and never see Room types:
 
 | Store | Interface |
 |---|---|
-| `WorkoutStore` | Still missing: `observeHistory(exerciseId)`, `fillInCandidates(exerciseId, before)` |
+| `WorkoutStore` | Still missing: `fillInCandidates(exerciseId, before)` |
 | `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 
 - An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing. `RoutineStore` has to do the same.
