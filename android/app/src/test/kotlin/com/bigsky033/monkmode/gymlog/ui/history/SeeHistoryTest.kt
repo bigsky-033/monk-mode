@@ -205,6 +205,18 @@ class SeeHistoryTest {
     }
 
     @Test
+    fun `opens from the menu of an entry, and Back leads to the Workout without the menu`() {
+        activity.setup()
+        tap(hasContentDescription(text(R.string.menu_of, "Back squat")))
+        tap(hasText(text(R.string.history_see)))
+        assertWeights("100 lb", "45 kg", "46 kg")
+
+        pressBack()
+        waitFor(nameOf("Back squat"))
+        app.onNode(hasText(text(R.string.history_see))).assertDoesNotExist()
+    }
+
+    @Test
     fun `leads back to the Workout also after Android has ended the app`() {
         activity.setup()
         tap(hasText("Air squat") and hasText("0/1"))

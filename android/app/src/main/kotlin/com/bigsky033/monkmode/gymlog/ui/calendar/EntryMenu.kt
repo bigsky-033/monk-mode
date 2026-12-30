@@ -30,6 +30,7 @@ fun EntryMenu(
     place: Int,
     count: Int,
     viewModel: CalendarViewModel,
+    onHistory: () -> Unit,
     onSwap: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -41,6 +42,12 @@ fun EntryMenu(
             onChange = { viewModel.changeNoteOfEntry(id, it) }
         )
         Column {
+            MenuAction(stringResource(R.string.history_see)) {
+                slideOut {
+                    onClose()
+                    onHistory()
+                }
+            }
             MenuAction(stringResource(R.string.logging_swap)) {
                 slideOut {
                     onClose()

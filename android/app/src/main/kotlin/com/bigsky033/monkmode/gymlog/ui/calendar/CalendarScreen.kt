@@ -148,6 +148,7 @@ private fun SelectedDate(
         entries = entries,
         id = menuOf,
         viewModel = viewModel,
+        onHistory = onHistory,
         onSwap = { swapOf = it },
         onClose = { menuOf = null }
     )

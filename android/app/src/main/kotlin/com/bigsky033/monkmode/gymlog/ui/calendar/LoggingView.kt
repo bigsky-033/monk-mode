@@ -165,6 +165,7 @@ fun LoggingMenu(
     entries: List<EntryState>,
     id: String?,
     viewModel: CalendarViewModel,
+    onHistory: (exerciseId: String) -> Unit,
     onSwap: (entryId: String) -> Unit,
     onClose: () -> Unit
 ) {
@@ -177,7 +178,15 @@ fun LoggingMenu(
     val set = state.entry.sets.find { it.id == id }
     if (set == null) {
         val place = entries.indexOf(state) + 1
-        EntryMenu(state, place, entries.size, viewModel, onSwap = { onSwap(id) }, onClose)
+        EntryMenu(
+            state = state,
+            place = place,
+            count = entries.size,
+            viewModel = viewModel,
+            onHistory = { onHistory(state.exercise.id) },
+            onSwap = { onSwap(id) },
+            onClose = onClose
+        )
     } else {
         SetMenu(state, set, viewModel, onClose)
     }
