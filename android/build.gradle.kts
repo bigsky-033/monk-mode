@@ -41,6 +41,7 @@ kover {
                     "NumberInput",
                     "Keyboard",
                     "Choice",
+                    "MessageBar",
                     "ExerciseList",
                     "LoggingView",
                     "ReadingView",

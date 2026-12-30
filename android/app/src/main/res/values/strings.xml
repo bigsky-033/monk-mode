@@ -9,6 +9,8 @@
     <string name="back">Back</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="message">Message</string>
+    <string name="undo">Undo</string>
     <string name="not_saved">Not saved</string>
     <string name="not_saved_text">A change could not be saved. Make sure the phone has free space, then try again.</string>
 
