@@ -1,11 +1,14 @@
 package com.bigsky033.monkmode.gymlog.domain
 
+import java.io.OutputStream
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.encodeToStream
 
 private val BackupJson = Json {
     prettyPrint = true
@@ -15,16 +18,25 @@ private val BackupJson = Json {
 }
 
 /** The text for the file of a [backup]. The lists keep their order. */
-fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime): String = BackupJson.encodeToString(
-    BackupFile(
-        format = BACKUP_FORMAT,
-        version = BACKUP_VERSION,
-        exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME
-            .format(exportedAt.truncatedTo(ChronoUnit.SECONDS)),
-        exercises = backup.exercises.map { it.toFile() },
-        routines = emptyList(),
-        workouts = backup.workouts.map { it.toFile() }
-    )
+fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime): String =
+    BackupJson.encodeToString(backup.toFile(exportedAt))
+
+/** Writes the same text to a [file], piece by piece. So it is never in memory as a whole. */
+@OptIn(ExperimentalSerializationApi::class)
+fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime, file: OutputStream) =
+    with(file.buffered()) {
+        BackupJson.encodeToStream(backup.toFile(exportedAt), this)
+        flush()
+    }
+
+private fun Backup.toFile(exportedAt: OffsetDateTime) = BackupFile(
+    format = BACKUP_FORMAT,
+    version = BACKUP_VERSION,
+    exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME
+        .format(exportedAt.truncatedTo(ChronoUnit.SECONDS)),
+    exercises = exercises.map { it.toFile() },
+    routines = emptyList(),
+    workouts = workouts.map { it.toFile() }
 )
 
 private fun Exercise.toFile() = ExerciseInFile(

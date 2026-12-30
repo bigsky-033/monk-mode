@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.domain
 
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -108,6 +109,16 @@ class EncodeBackupTest {
         assertEquals(text, inEntry.text("note"))
         assertEquals(text, inSet.text("label"))
         assertEquals(text, inSet.text("note"))
+    }
+
+    @Test
+    fun `written piece by piece, the file is the same`() {
+        val decoded = decodeBackup { sample.byteInputStream() } as DecodedBackup.Complete
+        val file = ByteArrayOutputStream()
+
+        encodeBackup(decoded.backup, decoded.madeAt, file)
+
+        assertEquals(sample, file.toByteArray().decodeToString())
     }
 
     @Test
