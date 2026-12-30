@@ -1,7 +1,6 @@
 package com.bigsky033.monkmode.app
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -22,7 +21,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 
 /** Runs the whole app, with a database that refuses to save. */
 @OptIn(ExperimentalTestApi::class)
@@ -47,13 +45,13 @@ class NotSavedDialogTest {
     fun `stays above an open sheet when Android recreates the screen`() {
         failToCreate()
         waitFor(text(R.string.not_saved))
-        assertTrue(isOnTop(text(R.string.not_saved)))
+        assertTrue(app.isOnTop(text(R.string.not_saved)))
 
         app.activityRule.scenario.recreate()
 
         waitFor(text(R.string.not_saved))
         waitFor(text(R.string.create_exercise_create))
-        assertTrue(isOnTop(text(R.string.not_saved)))
+        assertTrue(app.isOnTop(text(R.string.not_saved)))
     }
 
     private fun failAndTryAgain(message: String) {
@@ -80,12 +78,6 @@ class NotSavedDialogTest {
                 "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
         )
         app.onNodeWithText(text(R.string.create_exercise_create)).performClick()
-    }
-
-    /** Each dialog and sheet has its own window, and Android puts a new one above the others. */
-    private fun isOnTop(text: String): Boolean {
-        val root = app.onNodeWithText(text).fetchSemanticsNode().root as ViewRootForTest
-        return root.view.rootView == ShadowDialog.getLatestDialog().window?.decorView
     }
 
     private fun changeDatabase(sql: String) {
