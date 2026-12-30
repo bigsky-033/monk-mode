@@ -14,6 +14,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeLabel
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
@@ -362,6 +363,10 @@ class CalendarViewModel @Inject constructor(
 
     fun untick(setId: String) {
         change { it.untick(setId) }
+    }
+
+    fun changeNoteOfEntry(entryId: String, note: String) {
+        change { it.changeNoteOfEntry(entryId, note) }
     }
 
     /** Deletes the Set. An entry goes together with its only one. */

@@ -118,13 +118,28 @@ fun LoggingView(state: CalendarState.Logging, viewModel: CalendarViewModel) {
     if (state.isAdding) {
         PickExerciseSheet(onPick = viewModel::add, onClose = viewModel::stopAdding)
     }
-    val hasMenu = state.entries.any { entry -> entry.entry.sets.any { it.id == menuOf } }
+    Menu(state.entries, menuOf, viewModel, onClose = { menuOf = null })
+}
+
+/** The menu of the entry or the Set with this [id]. */
+@Composable
+private fun Menu(
+    entries: List<EntryState>,
+    id: String?,
+    viewModel: CalendarViewModel,
+    onClose: () -> Unit
+) {
+    if (id == null) return
+    val state = entries.find { state ->
+        state.entry.id == id || state.entry.sets.any { it.id == id }
+    }
     // Such as after midnight. The menu must not come back together with its Workout.
-    if (!hasMenu) menuOf = null
-    state.entries.forEach { entry ->
-        entry.entry.sets.find { it.id == menuOf }?.let {
-            SetMenu(entry, it, viewModel, onClose = { menuOf = null })
-        }
+    if (state == null) return onClose()
+    val set = state.entry.sets.find { it.id == id }
+    if (set == null) {
+        EntryMenu(state, viewModel, onClose)
+    } else {
+        SetMenu(state, set, viewModel, onClose)
     }
 }
 
@@ -212,6 +227,20 @@ private fun OpenEntry(
                 ExerciseName(
                     state,
                     Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }
+                )
+                MenuButton(stringResource(R.string.logging_more_of_entry, state.exercise.name)) {
+                    onMenu(state.entry.id)
+                }
+            }
+            if (state.entry.note.isNotEmpty()) {
+                Text(
+                    text = state.entry.note,
+                    modifier = Modifier.padding(
+                        start = CardPadding,
+                        end = CardPadding,
+                        bottom = 6.dp
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             val columns = state.exercise.columns
