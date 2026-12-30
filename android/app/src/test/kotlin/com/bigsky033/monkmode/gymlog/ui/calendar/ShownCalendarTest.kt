@@ -28,8 +28,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -273,6 +275,58 @@ class ShownCalendarTest {
     }
 
     @Test
+    fun `a slow move does not take back what the user does meanwhile`() =
+        onScreen(ticked(sunday), ticked(sunday.minusDays(1)).finish()) {
+            goTo(monday)
+            assertShows(monday, "month of 2027-01")
+            slowly {
+                val move = viewModel.goTo(sunday)
+                viewModel.turnCalendar(-1)
+                move
+            }
+            // Although a Workout in progress shows the week by itself
+            assertShows(sunday, "month of 2026-12")
+
+            slowly {
+                val move = viewModel.goToToday()
+                // It counts from the month of today
+                viewModel.turnCalendar(2)
+                viewModel.turnCalendar(-1)
+                move
+            }
+            assertShows(monday, "month of 2027-02")
+
+            slowly {
+                val move = viewModel.goTo(sunday.minusDays(1))
+                viewModel.switchCalendar()
+                move
+            }
+            assertShows(sunday.minusDays(1), "week of 2027-01")
+        }
+
+    @Test
+    fun `a slow move changes what the calendar showed before`() = onScreen(ticked(sunday)) {
+        goTo(monday)
+        assertShows(monday, "month of 2027-01")
+        viewModel.turnCalendar(-1)
+        slowly { viewModel.goTo(monday) }
+        assertShows(monday, "month of 2027-01")
+
+        viewModel.switchCalendar()
+        slowly { viewModel.goToToday() }
+        assertShows(monday, "month of 2027-01")
+
+        goTo(sunday)
+        assertShows(sunday, "week of 2027-01")
+        slowly {
+            viewModel.turnCalendar(-1)
+            // Before the other week was there. It stays the week, although there is no Workout.
+            viewModel.goTo(monday.plusDays(2))
+        }
+        assertShows(monday.plusDays(2), "week of 2027-01")
+    }
+
+    @Test
     fun `whatever the user does with the calendar saves what could not be saved before`() =
         onScreen(ticked(monday)) {
             val actions = listOf<() -> Unit>(
@@ -354,6 +408,31 @@ class ShownCalendarTest {
         test(restarted)
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()
     }
+
+    /** Reading a Backup holds up every change of the date, until the [actions] are done. */
+    private suspend fun TestScope.slowly(actions: () -> Job) {
+        val before = state().date
+        val isRead = CompletableDeferred<Unit>()
+        val backup = launch { writes.read { isRead.await() } }
+        runCurrent()
+        val move = actions()
+        runCurrent()
+        val meanwhile = state().date
+        isRead.complete(Unit)
+        backup.join()
+        move.join()
+        assertEquals(before, meanwhile)
+    }
+
+    private suspend fun assertShows(date: LocalDate, calendar: String) {
+        val state = viewModel.state.filterIsInstance<CalendarState.OfDate>().first {
+            it.date == date
+        }
+        val view = if (state.calendar.isMonth) "month" else "week"
+        assertEquals(calendar, "$view of ${state.calendar.month}")
+    }
+
+    private suspend fun state() = viewModel.state.filterIsInstance<CalendarState.OfDate>().first()
 
     private suspend fun refuseWorkouts() = execute(
         "CREATE TRIGGER refuse BEFORE INSERT ON workout " +

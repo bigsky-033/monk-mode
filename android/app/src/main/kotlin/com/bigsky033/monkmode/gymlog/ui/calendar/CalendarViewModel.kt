@@ -153,6 +153,13 @@ class CalendarViewModel @Inject constructor(
     private val latestDate: LocalDate?
         get() = destination.takeIf { moving?.isActive == true } ?: shown?.date
 
+    /** What [view] becomes as soon as [moving] is done. */
+    private var nextView = view
+
+    /** Such as [latestDate]. So nothing that the user does during a slow move is taken back at its end. */
+    private val latestView: CalendarView
+        get() = if (moving?.isActive == true) nextView else view
+
     /** Null while the database is read. Shared by all dates, so that the next one does not wait for it. */
     private val catalogExercises = catalog.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -232,15 +239,12 @@ class CalendarViewModel @Inject constructor(
     fun comeToFront() = viewModelScope.launch {
         if (isInFront) return@launch
         isInFront = true
-        move {
+        val isBackSoon = isBackSoon()
+        move(newView = if (isBackSoon) latestView else CalendarView()) {
             // First, because a Workout that is saved only now goes on
             if (shown?.save() == false) return@move
-            val isBackSoon = isBackSoon()
             val chosen = chosenDate.value?.takeIf { isBackSoon }
-            val isShown = show(chosen ?: workouts.currentDate()) {
-                if (isBackSoon) it else CalendarView()
-            }
-            if (isShown) chosenDate.value = chosen
+            if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
         }
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
@@ -281,16 +285,16 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Shows another [date], because the user wants to see it. */
-    fun goTo(date: LocalDate): Job = goTo(date) { it.copy(otherMonth = null) }
+    fun goTo(date: LocalDate): Job = goTo(date, latestView.copy(otherMonth = null))
 
-    private fun goTo(date: LocalDate, changeView: (CalendarView) -> CalendarView): Job {
+    private fun goTo(date: LocalDate, newView: CalendarView): Job {
         // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
         val isLeaving = date != shown?.date
         if (isLeaving && mutableMessage.value != forgottenMessage) say(null)
-        return move(to = date) { choose(date, changeView) }
+        return move(newView, to = date) { choose(date) }
     }
 
-    fun goToToday(): Job = goTo(LocalDate.now(clock)) { CalendarView() }
+    fun goToToday(): Job = goTo(LocalDate.now(clock), CalendarView())
 
     /** Shows the last Workout before the date on screen, if there is one. */
     fun goToPreviousWorkout() = goToWorkout { lastBefore(it) }
@@ -303,14 +307,9 @@ class CalendarViewModel @Inject constructor(
         if (next != null) goTo(next) else saveAgain()
     }
 
-    /** False when the date on screen has to stay. Then the calendar stays as it is, too. */
-    private suspend fun choose(
-        date: LocalDate,
-        changeView: (CalendarView) -> CalendarView
-    ): Boolean {
-        if (!show(date, changeView)) return false
-        chosenDate.value = date.takeIf { it != onScreen.value.today }
-        return true
+    /** Does nothing when the date on screen has to stay. Then the calendar stays as it is, too. */
+    private suspend fun choose(date: LocalDate) {
+        if (show(date)) chosenDate.value = date.takeIf { it != onScreen.value.today }
     }
 
     private val isMonthShown: Boolean
@@ -318,12 +317,18 @@ class CalendarViewModel @Inject constructor(
 
     /** Switches between the month and the week of the selected date. */
     fun switchCalendar() {
-        update(onScreen.value.copy(view = CalendarView(wantsMonth = !isMonthShown)))
+        change(CalendarView(wantsMonth = !isMonthShown))
         saveAgain()
     }
 
     /** Lets the Workout decide again what the calendar shows. */
-    private fun resetCalendar() = update(onScreen.value.copy(view = CalendarView()))
+    private fun resetCalendar() = change(CalendarView())
+
+    /** Shows the [new] one at once, and also after the move that is going on. */
+    private fun change(new: CalendarView) {
+        nextView = new
+        update(onScreen.value.copy(view = new))
+    }
 
     /** The [CalendarView] is there again after Android has ended the app. */
     private fun update(new: OnScreen) {
@@ -339,11 +344,13 @@ class CalendarViewModel @Inject constructor(
     fun turnCalendar(pages: Long) {
         val date = latestDate ?: return
         if (isMonthShown) {
-            val month = (view.otherMonth ?: YearMonth.from(date)).plusMonths(pages)
-            update(onScreen.value.copy(view = view.copy(otherMonth = month)))
+            val month = (latestView.otherMonth ?: YearMonth.from(date)).plusMonths(pages)
+            // The date that comes next can have a Workout in progress, which would show its week
+            val wantsMonth = if (moving?.isActive == true) true else view.wantsMonth
+            change(CalendarView(wantsMonth, otherMonth = month))
             saveAgain()
         } else {
-            goTo(date.plusWeeks(pages)) { CalendarView(wantsMonth = false) }
+            goTo(date.plusWeeks(pages), CalendarView(wantsMonth = false))
         }
     }
 
@@ -371,19 +378,23 @@ class CalendarViewModel @Inject constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown?.save() }
     }
 
-    /** Does what can lead to another date. Only the last one counts, also when an earlier one takes longer. */
-    private fun move(to: LocalDate? = null, block: suspend () -> Unit): Job {
+    /**
+     * Does what can lead to another date, and to the [newView] of the calendar. Only the last one counts, also when an
+     * earlier one takes longer.
+     */
+    private fun move(newView: CalendarView, to: LocalDate? = null, block: suspend () -> Unit): Job {
         moving?.cancel()
         destination = to
+        nextView = newView
         return viewModelScope.launch { block() }.also { moving = it }
     }
 
     /**
-     * Shows the [date], together with the calendar as [changeView] makes it out of the one so far.
+     * Shows the [date], together with the [nextView] of the calendar.
      *
      * False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else.
      */
-    private suspend fun show(date: LocalDate, changeView: (CalendarView) -> CalendarView): Boolean {
+    private suspend fun show(date: LocalDate): Boolean {
         val next = if (shown?.date == date) {
             null
         } else {
@@ -398,7 +409,7 @@ class CalendarViewModel @Inject constructor(
             following?.cancel()
             following = viewModelScope.launch { next.follow() }
         }
-        update(OnScreen(next ?: shown, LocalDate.now(clock), changeView(view)))
+        update(OnScreen(next ?: shown, LocalDate.now(clock), nextView))
         return true
     }
 
@@ -419,7 +430,7 @@ class CalendarViewModel @Inject constructor(
         if (starting?.isActive == true) return
         // The Undo of a deleted Workout would take away the new one
         say(null)
-        starting = move {
+        starting = move(newView = CalendarView()) {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
             if (shown?.save() == false) return@move
@@ -427,7 +438,7 @@ class CalendarViewModel @Inject constructor(
             val date = chosenDate.value ?: today
             if (date > today) return@move
             workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
-                choose(date) { CalendarView() }
+                choose(date)
                 // The screen may not have known of a finished one. It is only shown then.
                 if (before?.finished != true) startAdding()
             }
