@@ -35,6 +35,14 @@ android {
         versionName = "0.1"
     }
 
+    buildTypes {
+        debug {
+            // So that it is another app for Android. With the ID of the real one, Android Studio would offer to
+            // uninstall that one first, because it has another key. The training log would be gone.
+            applicationIdSuffix = ".debug"
+        }
+    }
+
     // Libraries bring texts in about 80 languages. Without this, a French phone would mix French into the English app.
     androidResources {
         localeFilters += listOf("en", "ko")

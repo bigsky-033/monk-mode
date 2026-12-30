@@ -28,7 +28,7 @@ Then start a virtual phone or connect a real one with USB debugging turned on, a
 ```sh
 cd android
 ./gradlew installDebug
-"$ANDROID_HOME/platform-tools/adb" shell am start -n com.bigsky033.monkmode/.app.MainActivity
+"$ANDROID_HOME/platform-tools/adb" shell am start -n com.bigsky033.monkmode.debug/com.bigsky033.monkmode.app.MainActivity
 ```
 
 The first build takes a few minutes, because it downloads Gradle, the libraries and missing parts of the Android SDK.
