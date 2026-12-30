@@ -1,6 +1,11 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.PooledConnection
+import androidx.room3.executeSQL
+import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import androidx.room3.withReadTransaction
+import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Part
@@ -12,7 +17,7 @@ import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 
-/** The whole gym log at once, for a Backup. */
+/** The whole gym log at once, for a Backup and for an import. */
 class GymLogData @Inject constructor(
     private val database: GymLogDatabase,
     private val writes: WriteQueue,
@@ -22,17 +27,70 @@ class GymLogData @Inject constructor(
      * Reads everything as it is at one moment, together with every change that the user has made before. A Workout that
      * could not be saved is there as it is on screen, because the Backup may be the only place that can still have it.
      */
-    suspend fun readAll(): Backup = writes.read {
-        database.withReadTransaction {
-            val exercises = database.exercises().findAll().map { it.toExercise() }
-                .sortedBy { nameKey(it.name) }
-            val saved = database.workouts().findAll().map {
-                SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
-            }
-            val unsaved = writes.unsavedWorkouts.value.onScreen
-            Backup(exercises, if (unsaved == null) saved else saved.with(unsaved, exercises))
-        }
+    suspend fun readAll(): Backup = writes.read { readNow() }
+
+    /** How often [replaceAll] has worked. Android keeps the number together with the database. */
+    suspend fun replacements(): Int = writes.read {
+        database.useReaderConnection { it.readNumber(REPLACEMENTS) }
     }
+
+    /**
+     * Puts [new] in the place of everything that is there. [keep] first gets all of that, as from [readAll], and nothing
+     * can change in between. It also gets the number that [replacements] will be, and that becomes true in the same moment
+     * as the new data is there, also when the phone goes off meanwhile.
+     *
+     * When it throws, also because [keep] has, everything is as it was. When it returns, the phone has stored the new data,
+     * if it could do so at once.
+     */
+    suspend fun replaceAll(new: Backup, keep: suspend (now: Backup, number: Int) -> Unit) =
+        writes.replaceLog {
+            val number = database.useReaderConnection { it.readNumber(REPLACEMENTS) } + 1
+            keep(readNow(), number)
+            database.withWriteTransaction {
+                database.workouts().deleteAll()
+                database.exercises().deleteAll()
+                new.exercises.forEach { database.exercises().insert(it) }
+                new.workouts.forEach {
+                    database.workouts().insert(it.workout, it.changedAt.toEpochMilli())
+                }
+                executeSQL("$REPLACEMENTS = $number")
+                // Whatever the reason would be, nothing may be missing. The message does not say what is.
+                check(readSaved() == new.inOrder()) { "The database has something else" }
+            }
+            runCatching { storeNow() }
+            Unit
+        }
+
+    /**
+     * Waits until the phone has really stored everything that was saved so far, and returns whether it has. Android does
+     * this by itself, but only some time later.
+     */
+    suspend fun waitUntilStored(): Boolean = writes.read { storeNow() }
+
+    /** SQLite answers whether something was in the way. */
+    private suspend fun storeNow() =
+        database.useWriterConnection { it.readNumber("PRAGMA wal_checkpoint(TRUNCATE)") == 0 }
+
+    private suspend fun PooledConnection.readNumber(sql: String) = usePrepared(sql) {
+        it.step()
+        it.getInt(0)
+    }
+
+    private suspend fun readNow(): Backup = database.withReadTransaction {
+        val saved = readSaved()
+        val unsaved = writes.unsavedWorkouts.value.onScreen
+        if (unsaved == null) saved else saved.with(unsaved)
+    }
+
+    private suspend fun readSaved() = Backup(
+        exercises = database.exercises().findAll().map { it.toExercise() },
+        workouts = database.workouts().findAll().map {
+            SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
+        }
+    ).inOrder()
+
+    private suspend fun Backup.with(unsaved: Workout) =
+        copy(workouts = workouts.with(unsaved, exercises))
 
     private suspend fun List<SavedWorkout>.with(
         unsaved: Workout,
@@ -62,6 +120,16 @@ class GymLogData @Inject constructor(
         )
     }
 }
+
+/** The Exercises by name, and the oldest Workout first. */
+internal fun Backup.inOrder() =
+    Backup(exercises.sortedBy { nameKey(it.name) }, workouts.sortedBy { it.workout.date })
+
+/**
+ * SQLite reserves this number in the first bytes of a database for the app, and never looks at it itself. A change to it
+ * belongs to its transaction, as a change to a table does.
+ */
+private const val REPLACEMENTS = "PRAGMA application_id"
 
 private fun WorkoutEntry.withUnits(parts: List<Part>) = copy(
     sets = sets.map { set ->

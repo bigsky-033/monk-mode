@@ -57,6 +57,9 @@ interface WorkoutDao {
     @Query("DELETE FROM workout WHERE date = :date")
     suspend fun delete(date: String)
 
+    @Query("DELETE FROM workout")
+    suspend fun deleteAll()
+
     @Insert
     suspend fun insert(
         workout: WorkoutRow,

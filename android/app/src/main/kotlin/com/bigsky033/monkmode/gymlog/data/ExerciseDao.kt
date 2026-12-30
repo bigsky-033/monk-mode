@@ -54,6 +54,10 @@ interface ExerciseDao {
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun delete(id: String)
 
+    /** Fails when there is a Workout with one of them. */
+    @Query("DELETE FROM exercise")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM exercise_name WHERE exercise_id = :id")
     suspend fun deleteNames(id: String)
 
