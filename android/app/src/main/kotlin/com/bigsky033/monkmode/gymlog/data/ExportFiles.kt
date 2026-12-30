@@ -3,14 +3,9 @@ package com.bigsky033.monkmode.gymlog.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.io.FileOutputStream
-import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -144,7 +139,7 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
             checkNotNull(resolver.openOutputStream(to, "wt")).use {
                 isChanged = true
                 it.write(bytes)
-                waitUntilStored(it)
+                it.waitUntilStored()
             }
         }.isSuccess
         return when {
@@ -204,17 +199,6 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     /** Never on the main thread, also when the caller is there. */
     private suspend fun <T> inTurn(work: suspend () -> T): T =
         turn.withLock { withContext(Dispatchers.IO) { work() } }
-
-    /** Until here, the phone may have the file only in its memory, and not know yet that there is no free space for it. */
-    private fun waitUntilStored(stream: OutputStream) {
-        val file = (stream as? FileOutputStream)?.fd ?: return
-        try {
-            Os.fsync(file)
-        } catch (failure: ErrnoException) {
-            // This one is not a file on the phone, but for example a connection to a server
-            if (failure.errno != OsConstants.EINVAL) throw failure
-        }
-    }
 
     private fun has(file: Uri, bytes: ByteArray) = runCatching {
         checkNotNull(resolver.openInputStream(file)).use { it.readBytes() }.contentEquals(bytes)
