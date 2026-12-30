@@ -2,9 +2,11 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -66,6 +68,24 @@ class FailedWriteTest {
     }
 
     @Test
+    fun `a note stays in its menu after a failed write, and the next letters save it all`() {
+        startWith("Leg Press")
+        val menu = text(R.string.menu_of, text(R.string.logging_set_number, 1))
+        app.onNodeWithContentDescription(menu).performClick()
+        waitFor(text(R.string.logging_note))
+        refuseToSave()
+        note.performTextInput("벨트")
+        closeMessage()
+        note.assertTextContains("벨트")
+
+        saveAgain()
+        note.performTextInput(" 없이")
+
+        note.assertTextContains("벨트 없이")
+        waitForSaved("SELECT note = '벨트 없이' FROM workout_set")
+    }
+
+    @Test
     fun `an Exercise whose entry could not be saved cannot be deleted, and later Sets are saved`() {
         tap(text(R.string.calendar_start_empty))
         waitFor(text(R.string.exercises_search))
@@ -91,6 +111,9 @@ class FailedWriteTest {
 
     private val reps
         get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1)))
+
+    private val note
+        get() = app.onNode(hasSetTextAction() and hasText(text(R.string.logging_note)))
 
     private fun startWith(exercise: String) {
         tap(text(R.string.calendar_start_empty))
@@ -120,13 +143,15 @@ class FailedWriteTest {
         app.waitUntilDoesNotExist(hasText(text(R.string.not_saved)), WAIT_LIMIT)
     }
 
-    private fun waitForSaved(reps: Int, performed: Boolean) = app.waitUntil(WAIT_LIMIT) {
+    private fun waitForSaved(reps: Int, performed: Boolean) = waitForSaved(
+        "SELECT reps IS $reps AND performed IS $performed FROM set_value " +
+            "JOIN workout_set ON id = set_id"
+    )
+
+    /** Waits until the [question] finds something, and that is true. */
+    private fun waitForSaved(question: String) = app.waitUntil(WAIT_LIMIT) {
         app.activity.openDatabaseOfApp().use { database ->
-            database.prepare(
-                "SELECT reps, performed FROM set_value JOIN workout_set ON id = set_id"
-            ).use {
-                it.step() && !it.isNull(0) && it.getInt(0) == reps && it.getBoolean(1) == performed
-            }
+            database.prepare(question).use { it.step() && it.getBoolean(0) }
         }
     }
 
