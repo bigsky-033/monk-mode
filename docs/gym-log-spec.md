@@ -117,6 +117,13 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 | Can be imported | Yes | No |
 
 - Both can be saved to a chosen place or sent through Android's share menu.
+- **Export a Backup:** Settings has a button for each of the two ways. A second tap does nothing until the first export is over, also when the user has left Settings meanwhile.
+  - The Backup has everything as the user sees it when the file is written. A change that is still being saved comes first, also in a text that is being typed. A Workout that could not be saved is in the file as it is on screen. One that could not be deleted is also there, because one too many is harmless, and one too few is not.
+  - After saving, a short message says so. If the user has left Settings by then, it waits for the next visit. Leaving the file dialog or the share menu without a choice shows nothing. Leaving Settings before the share menu opens gives up the share.
+  - A file counts as saved only when reading it again gives the same text. Otherwise the app says so, on whichever screen the user is by then. It removes a file that was not written completely. If it cannot, or if only the reading has failed, it warns that the file there may be incomplete.
+  - An older file that the user chose to replace stays as it is when the export fails before the first byte is written. After that it is lost, and the app says so.
+  - When the app is closed during a save, or before the user has seen that one has failed, its next start says that the last file may be incomplete.
+  - For sharing, a copy stays in the app's own cache until the next time. Only the app that the user picks can read it.
 - **Period of a Table Export:** either everything, or from a first to a last date, both included. "Everything" is preselected each time. Choosing dates starts with the date of the first Workout and today. A period without Performed Sets exports nothing and says so.
 - A Backup always contains everything. Importing replaces all data, so a Backup of only one period would delete the rest.
 - **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
