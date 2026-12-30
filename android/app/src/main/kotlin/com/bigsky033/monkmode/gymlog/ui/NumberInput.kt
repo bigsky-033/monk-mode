@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -44,9 +43,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 
 private val Shape = RoundedCornerShape(10.dp)
+
+/** Says something about a number. A screen reader says the [spokenText] instead of the [text]. */
+data class SmallText(val text: String, val spokenText: String)
 
 /**
  * A field for one number. When it gets the focus, the number is selected, so typing replaces it.
@@ -62,7 +63,7 @@ fun NumberInput(
     isDone: Boolean = false,
     hasDecimals: Boolean = false,
     /** Stands below the number. */
-    unit: WeightUnit? = null,
+    smallText: SmallText? = null,
     /** What the Done key does. Without it, the keyboard has a Next key. */
     onDone: (() -> Unit)? = null
 ) {
@@ -131,7 +132,7 @@ fun NumberInput(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         field()
-                        if (unit != null) UnitOfNumber(unit)
+                        if (smallText != null) TextBelowNumber(smallText)
                     }
                 }
             }
@@ -140,11 +141,10 @@ fun NumberInput(
 }
 
 @Composable
-private fun UnitOfNumber(unit: WeightUnit) {
-    val name = stringResource(unit.spokenName)
+private fun TextBelowNumber(smallText: SmallText) {
     Text(
-        text = unit.symbol,
-        modifier = Modifier.semantics { contentDescription = name },
+        text = smallText.text,
+        modifier = Modifier.semantics { contentDescription = smallText.spokenText },
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.bodySmall

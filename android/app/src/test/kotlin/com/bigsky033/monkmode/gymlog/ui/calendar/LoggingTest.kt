@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -170,6 +171,7 @@ class LoggingTest {
 
         unit.performClick()
         assertWeights("kg", "102.5 lb", "46", "3")
+        weight(1).assertContentDescriptionEquals(text(R.string.unit_lb))
 
         unit.performClick()
         assertWeights("lb", "102.5", "102.5", "7.5")

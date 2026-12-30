@@ -62,6 +62,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columnUnit
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
+import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.spokenName
@@ -418,14 +419,16 @@ private fun ValueInput(
         ValueType.Speed -> R.string.logging_speed_of_set
         ValueType.Incline -> R.string.logging_incline_of_set
     }
-    val hasOtherUnit = type == ValueType.Weight && values.unit != columnUnit
+    val otherUnit = values.unit.takeIf {
+        type == ValueType.Weight && it != columnUnit && (values.weight != null || !set.performed)
+    }
     NumberInput(
         text = text,
         label = stringResource(label, number),
         modifier = modifier,
         isDone = set.performed,
         hasDecimals = type.hasDecimals,
-        unit = values.unit.takeIf { hasOtherUnit && (values.weight != null || !set.performed) },
+        smallText = otherUnit?.let { SmallText(it.symbol, stringResource(it.spokenName)) },
         onDone = onDone
     )
 }

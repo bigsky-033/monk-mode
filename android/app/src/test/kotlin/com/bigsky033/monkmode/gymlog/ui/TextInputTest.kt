@@ -35,7 +35,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.bigsky033.monkmode.app.MainActivity
-import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -268,8 +267,9 @@ class TextInputTest {
     }
 
     @Test
-    fun `a number shows its unit, and a screen reader says the whole word`() {
-        show { NumberInput(rememberTextInput("100") {}, "Weight", unit = WeightUnit.Lb) }
+    fun `a number shows the text below it, and a screen reader says the whole word`() {
+        val unit = SmallText("lb", "pounds")
+        show { NumberInput(rememberTextInput("100") {}, "Weight", smallText = unit) }
 
         field.assertTextEquals("100", "lb", "Weight")
         field.assertContentDescriptionEquals("pounds")
