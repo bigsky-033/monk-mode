@@ -188,6 +188,13 @@
     <string name="history_date">Date</string>
     <string name="history_date_pattern">MMM d, yyyy</string>
     <string name="history_label_and_note">Label\u00A0· note</string>
+    <!-- For a screen reader. How the table is sorted, and what comes after “Double-tap to” -->
+    <string name="history_newest_first">newest first</string>
+    <string name="history_oldest_first">oldest first</string>
+    <string name="history_largest_first">largest first</string>
+    <string name="history_smallest_first">smallest first</string>
+    <string name="history_sort">sort by this</string>
+    <string name="history_reverse">reverse the order</string>
 
     <string name="exercise_merge">Merge with another exercise</string>
     <string name="exercise_merge_text">If you created this exercise twice, move everything to the other one.</string>

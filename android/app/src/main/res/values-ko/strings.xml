@@ -168,6 +168,12 @@
     <string name="history_date">날짜</string>
     <string name="history_date_pattern">yy.MM.dd</string>
     <string name="history_label_and_note">라벨\u00A0· 메모</string>
+    <string name="history_newest_first">최근 날짜부터</string>
+    <string name="history_oldest_first">오래된 날짜부터</string>
+    <string name="history_largest_first">큰 값부터</string>
+    <string name="history_smallest_first">작은 값부터</string>
+    <string name="history_sort">이 항목으로 정렬</string>
+    <string name="history_reverse">반대 순서로 정렬</string>
 
     <string name="exercise_merge">다른 운동과 합치기</string>
     <string name="exercise_merge_text">같은 운동을 두 번 만들었다면, 모든 내용을 다른 운동으로 옮길 수 있습니다.</string>

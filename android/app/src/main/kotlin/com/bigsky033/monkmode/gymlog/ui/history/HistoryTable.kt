@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.history
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,27 +11,46 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.HistoryRow
+import com.bigsky033.monkmode.gymlog.domain.SortOrder
+import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.get
@@ -41,12 +61,13 @@ import com.bigsky033.monkmode.gymlog.ui.calendar.spokenNumbers
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 
 /**
- * The rows of a history below the names of the columns.
+ * The rows of a history below the names of the columns. A tap on a name asks for another order with [onSort], where null
+ * stands for the date.
  *
  * What does not fit scrolls sideways, the names together with the rows. The date stays in place.
  */
 @Composable
-fun HistoryTable(state: HistoryState.Shown) {
+fun HistoryTable(state: HistoryState.Shown, onSort: (ValueColumn?) -> Unit) {
     val sideways = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widths = columnWidths(state, constraints.maxWidth)
@@ -58,10 +79,14 @@ fun HistoryTable(state: HistoryState.Shown) {
                 .horizontalScroll(sideways)
                 .width(with(LocalDensity.current) { widths.sum().toDp() })
         ) {
-            ColumnNames(state.exercise, widths, sideways)
+            ColumnNames(state, widths, sideways, onSort)
             HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.onBackground)
-            val column = state.sorting.column
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            val (column, order) = state.sorting
+            // Another order starts at the top again
+            val list = key(state.exercise.columns.indexOf(column), order.ordinal) {
+                rememberLazyListState()
+            }
+            LazyColumn(state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
                 itemsIndexed(state.rows) { index, row ->
                     // Only when sorted by date, the Sets of one date are together
                     val above = state.rows.getOrNull(index - 1).takeIf { column == null }
@@ -93,19 +118,30 @@ fun HistoryTable(state: HistoryState.Shown) {
 }
 
 @Composable
-private fun ColumnNames(exercise: Exercise, widths: List<Int>, sideways: ScrollState) {
+private fun ColumnNames(
+    state: HistoryState.Shown,
+    widths: List<Int>,
+    sideways: ScrollState,
+    onSort: (ValueColumn?) -> Unit
+) {
+    @Composable
+    fun Name(column: ValueColumn?, text: String, spokenText: String, modifier: Modifier) {
+        val order = state.sorting.order.takeIf { state.sorting.column == column }
+        ColumnName(text, spokenText, order, isDate = column == null, { onSort(column) }, modifier)
+    }
     TableRow(
         widths = widths,
         sideways = sideways,
         alignment = Alignment.Bottom,
         first = {
             val date = stringResource(R.string.history_date)
-            ColumnName(date, date, Modifier.padding(start = ScreenEdge))
+            Name(null, date, date, Modifier.padding(start = ScreenEdge))
         }
     ) {
-        exercise.columns.forEach {
+        state.exercise.columns.forEach {
             val name = stringResource(it.type.spokenName)
-            ColumnName(exercise.nameAbove(it), ofPart(exercise.partNameOf(it), name))
+            val spokenText = ofPart(state.exercise.partNameOf(it), name)
+            Name(it, state.exercise.nameAbove(it), spokenText, Modifier)
         }
         Text(
             text = stringResource(R.string.history_label_and_note),
@@ -116,15 +152,71 @@ private fun ColumnNames(exercise: Exercise, widths: List<Int>, sideways: ScrollS
     }
 }
 
+/** The name of a column that a tap sorts by. The [order] is null when the rows are sorted by another one. */
 @Composable
-private fun ColumnName(text: String, spokenText: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier
-            .padding(top = 14.dp, end = Gap, bottom = 14.dp)
-            .semantics { contentDescription = spokenText },
-        style = nameStyle
+private fun ColumnName(
+    text: String,
+    spokenText: String,
+    order: SortOrder?,
+    isDate: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val color = if (order == null) colors.onBackground else colors.primary
+    val orderText = order?.let { stringResource(it.name(isDate)) }
+    val tap = stringResource(
+        if (order == SortOrder.Descending) R.string.history_reverse else R.string.history_sort
     )
+    var endOfText by remember { mutableStateOf(Offset.Zero) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = tap, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = spokenText
+                // A screen reader says it again when it changes
+                if (orderText != null) stateDescription = orderText
+            }
+            .then(modifier)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(end = Gap),
+            color = color,
+            onTextLayout = {
+                val line = it.lineCount - 1
+                val middle = (it.getLineTop(line) + it.getLineBottom(line)) / 2
+                endOfText = Offset(it.getLineRight(line), middle - it.size.height)
+            },
+            style = nameStyle
+        )
+        if (order != null) {
+            Icon(
+                painter = painterResource(R.drawable.sorted),
+                contentDescription = null,
+                modifier = Modifier
+                    // From the bottom, as the text
+                    .offset {
+                        IntOffset(endOfText.x.toInt(), endOfText.y.toInt() + 6.dp.roundToPx())
+                    }
+                    .size(Gap, 12.dp)
+                    .rotate(if (order == SortOrder.Descending) 0f else 180f),
+                tint = color
+            )
+        }
+    }
+}
+
+private fun SortOrder.name(isDate: Boolean): Int = when (this) {
+    SortOrder.Descending ->
+        if (isDate) R.string.history_newest_first else R.string.history_largest_first
+
+    SortOrder.Ascending ->
+        if (isDate) R.string.history_oldest_first else R.string.history_smallest_first
 }
 
 @Composable

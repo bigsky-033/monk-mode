@@ -2,21 +2,32 @@ package com.bigsky033.monkmode.gymlog.ui.history
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -68,6 +79,8 @@ class HistoryScreenTest {
         "Leg extension + Back squat",
         listOf(partOf(WeightAndReps, Lb, "Leg extension"), partOf(WeightAndReps, Kg, "Back squat"))
     )
+    private var savedScreen = SaveableStateRegistry(restoredValues = null) { true }
+    private lateinit var screen: @Composable () -> Unit
     private var timesBack = 0
 
     private fun showSquats() = show(
@@ -132,6 +145,53 @@ class HistoryScreenTest {
             "4 reps",
             "Monday, December 28, 2026, 100 pounds, 5 reps, 출장지 헬스장"
         )
+    }
+
+    @Test
+    fun `a tap on the name of a column sorts by it, and the next one reverses the order`() {
+        showSquats()
+        tap("Weight")
+        // Now each row has its date and the note of its entry
+        assertRows(
+            listOf("Jan 4, 2027", "62.5 kg", "5", "와이드 · 벨트 없이 · 출장지 헬스장"),
+            listOf("Dec 28, 2026", "100 lb", "5", "출장지 헬스장"),
+            listOf("Jan 4, 2027", "42.5 kg", "5", "W · 출장지 헬스장"),
+            listOf("Jan 4, 2027", "", "4", "출장지 헬스장")
+        )
+        assertSorting("Weight" to "largest first")
+
+        tap("Weight")
+        assertColumn(1, "42.5 kg", "100 lb", "62.5 kg", "")
+        assertSorting("Weight" to "smallest first")
+
+        tap("Reps")
+        assertColumn(2, "5", "5", "5", "4")
+        assertSorting("Reps" to "largest first")
+
+        tap("Date")
+        assertColumn(0, "Jan 4, 2027", "", "", "Dec 28, 2026")
+        assertSorting("Date" to "newest first")
+
+        tap("Date")
+        assertColumn(0, "Dec 28, 2026", "Jan 4, 2027", "", "")
+        assertSorting("Date" to "oldest first")
+    }
+
+    @Test
+    fun `another order starts at the top, but the place stays when the screen is built anew`() {
+        val sets = List(100) { set(PartValues(6_250, Kg, reps = it)) }
+        show(squat, monday to sets)
+        app.waitUntilExactlyOneExists(hasScrollToIndexAction(), WAIT_LIMIT)
+        val list = app.onNode(hasScrollToIndexAction())
+
+        list.performScrollToIndex(50)
+        app.waitForIdle()
+        assertEquals("50", cells().first()[2])
+        buildAnew()
+        assertEquals("50", cells().first()[2])
+
+        tap("Reps")
+        app.waitUntil(WAIT_LIMIT) { cells().first()[2] == "99" }
     }
 
     @Test
@@ -201,11 +261,24 @@ class HistoryScreenTest {
             }
         }
         val viewModel = HistoryViewModel(exerciseId, SavedStateHandle(), workouts, catalog)
-        app.runOnUiThread {
-            app.activity.setContent {
-                HistoryScreen(exerciseId, onBack = { timesBack++ }, viewModel)
-            }
+        screen = { HistoryScreen(exerciseId, onBack = { timesBack++ }, viewModel) }
+        showScreen()
+    }
+
+    private fun showScreen() = app.runOnUiThread {
+        app.activity.setContent {
+            CompositionLocalProvider(LocalSaveableStateRegistry provides savedScreen, screen)
         }
+    }
+
+    /** As when the phone is turned. */
+    private fun buildAnew() {
+        app.runOnIdle {
+            savedScreen = SaveableStateRegistry(savedScreen.performSave()) { true }
+            app.activity.setContent { }
+        }
+        app.waitForIdle()
+        showScreen()
     }
 
     private var numberOfSets = 0
@@ -233,6 +306,26 @@ class HistoryScreenTest {
         app.waitUntil(WAIT_LIMIT) { cells().size == expected.size }
         assertEquals(expected.toList(), cells())
     }
+
+    private fun assertColumn(index: Int, vararg expected: String) =
+        app.waitUntil(WAIT_LIMIT) { cells().map { it[index] } == expected.toList() }
+
+    private fun tap(column: String) {
+        app.waitUntilExactlyOneExists(isColumn(column), WAIT_LIMIT)
+        app.onNode(isColumn(column))
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+    }
+
+    /** Only the name of one column says how the rows are sorted. */
+    private fun assertSorting(expected: Pair<String, String>) {
+        val states = listOf("Date", "Weight", "Reps").associateWith {
+            app.onNode(isColumn(it)).fetchSemanticsNode().config
+                .getOrNull(SemanticsProperties.StateDescription)
+        }
+        assertEquals(mapOf(expected), states.filterValues { it != null })
+    }
+
+    private fun isColumn(name: String) = hasContentDescription(name) and hasClickAction()
 
     private fun assertSpoken(vararg expected: String) {
         app.waitUntil(WAIT_LIMIT) { rows().size == expected.size }

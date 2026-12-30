@@ -107,7 +107,7 @@ class HistoryColorsTest {
             app.activity.setContent {
                 MonkModeTheme(darkTheme = false) {
                     colors = MaterialTheme.colorScheme
-                    HistoryTable(state)
+                    HistoryTable(state, onSort = {})
                 }
             }
         }

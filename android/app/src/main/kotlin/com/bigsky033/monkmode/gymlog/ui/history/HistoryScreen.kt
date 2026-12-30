@@ -38,7 +38,7 @@ fun HistoryScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            else -> HistoryTable(shown)
+            else -> HistoryTable(shown, viewModel::sort)
         }
     }
 }
