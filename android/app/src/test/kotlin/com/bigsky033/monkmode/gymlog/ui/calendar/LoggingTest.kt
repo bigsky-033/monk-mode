@@ -421,6 +421,7 @@ class LoggingTest {
     @Test
     @Config(qualifiers = "+h368dp")
     fun `what the user needs next is in view, also in the little space above a keyboard`() {
+        scrollToStart()
         startWith("Leg Press")
         val addSet = app.onNodeWithText(text(R.string.logging_add_set))
         repeat(4) { addSet.performClick() }
@@ -441,18 +442,26 @@ class LoggingTest {
 
     @Test
     @Config(qualifiers = "+w640dp-h400dp-land")
-    fun `a number is in view on a phone on its side, because the day buttons make room for it`() {
+    fun `a number is in view on a phone on its side, because the calendar makes room for it`() {
+        scrollToStart()
         startWith("Leg Press")
-        val previousDay = app.onNodeWithContentDescription(text(R.string.calendar_previous_day))
-        previousDay.assertIsDisplayed()
+        val calendar = app.onNodeWithContentDescription(text(R.string.calendar_previous_week))
+        // The new entry has come into view, and the calendar has made room for it
+        calendar.assertIsNotDisplayed()
 
-        reps(1).performClick()
+        reps(1).assertIsDisplayed().performClick()
         app.setKeyboard(isOpen = true)
-        previousDay.assertDoesNotExist()
+        calendar.assertDoesNotExist()
         reps(1).assertIsFocused().assertIsDisplayed()
 
         app.setKeyboard(isOpen = false)
-        previousDay.assertIsDisplayed()
+        calendar.assertIsDisplayed()
+    }
+
+    /** On a low screen, there is only room for the calendar. */
+    private fun scrollToStart() {
+        waitFor(text(R.string.calendar_start_empty))
+        app.onNodeWithText(text(R.string.calendar_start_empty)).performScrollTo()
     }
 
     private fun startWith(exercise: String, unit: String = "kg") {

@@ -38,6 +38,7 @@ import java.util.Locale
 fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    val days by viewModel.calendar.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     LifecycleStartEffect(viewModel) {
         viewModel.comeToFront()
@@ -57,11 +58,13 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Above the keyboard of a phone on its side, there is only room for one field
         val isLow = maxHeight < 200.dp
-        (state as? CalendarState.OfDate)?.let {
+        val workout = state as? CalendarState.OfDate
+        val calendar = days
+        if (workout != null && calendar != null) {
             CalendarAboveWorkout(
                 height = maxHeight,
-                calendar = { if (!isLow) DayButtons(it.date, today, viewModel) },
-                workout = { SelectedDate(it, today, viewModel) }
+                calendar = { if (!isLow) CalendarCard(calendar, viewModel) },
+                workout = { SelectedDate(workout, today, viewModel) }
             )
         }
         MessageBar(

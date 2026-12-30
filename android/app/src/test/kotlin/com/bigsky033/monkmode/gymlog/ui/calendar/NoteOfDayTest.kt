@@ -51,22 +51,22 @@ class NoteOfDayTest {
     }
 
     @Test
-    fun `stays with its date when a day button is tapped while the field has the focus`() {
-        val yesterday = calendar.today.minusDays(1)
-        calendar.show(others = listOf(Workout(yesterday, note = "천천히 내려가기")))
+    fun `stays with its date when another week is shown while the field has the focus`() {
+        val lastWeek = calendar.today.minusWeeks(1)
+        calendar.show(others = listOf(Workout(lastWeek, note = "천천히 내려가기")))
         note.performScrollTo().performTextInput("출장지 헬스장")
         note.assertIsFocused()
 
-        goBy(R.string.calendar_previous_day)
+        goBy(R.string.calendar_previous_week)
         app.waitUntilExactlyOneExists(hasText("천천히 내려가기"), WAIT_LIMIT)
         note.performScrollTo().performTextInput("\n벨트 없이")
         note.assertIsFocused()
-        assertEquals("천천히 내려가기\n벨트 없이", calendar.saved(yesterday).note)
+        assertEquals("천천히 내려가기\n벨트 없이", calendar.saved(lastWeek).note)
 
-        goBy(R.string.calendar_next_day)
+        goBy(R.string.calendar_next_week)
         app.waitUntilExactlyOneExists(hasText("출장지 헬스장"), WAIT_LIMIT)
         assertEquals("출장지 헬스장", calendar.saved().note)
-        assertEquals("천천히 내려가기\n벨트 없이", calendar.saved(yesterday).note)
+        assertEquals("천천히 내려가기\n벨트 없이", calendar.saved(lastWeek).note)
     }
 
     private fun goBy(@StringRes button: Int) =

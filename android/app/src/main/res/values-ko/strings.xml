@@ -24,8 +24,6 @@
     <string name="tab_settings">설정</string>
 
     <string name="calendar_today">오늘</string>
-    <string name="calendar_previous_day">이전 날짜</string>
-    <string name="calendar_next_day">다음 날짜</string>
     <string name="calendar_month">월간 보기</string>
     <string name="calendar_week">주간 보기</string>
     <string name="calendar_switch_to_month">월간 보기로 전환</string>

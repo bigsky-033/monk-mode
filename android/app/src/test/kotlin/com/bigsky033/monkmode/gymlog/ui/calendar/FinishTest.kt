@@ -47,7 +47,6 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database. */
 @OptIn(ExperimentalTestApi::class)
-@Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
 class FinishTest {
     @get:Rule
@@ -216,7 +215,7 @@ class FinishTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    @Config(qualifiers = "ko-w360dp", fontScale = 2f)
+    @Config(qualifiers = "+ko", fontScale = 2f)
     fun `Finish scrolls far enough also for a message with two lines of a large text`() =
         assertScrollsAboveMessage(5)
 
@@ -355,6 +354,11 @@ class FinishTest {
         startWith("Leg Press")
         node(reps(1)).performTextInput("8")
         node(tick(1)).performClick()
+        // So many that there are also fields where the button is, below the whole month
+        (2..6).forEach {
+            tap(R.string.logging_add_set)
+            node(tick(it)).performClick()
+        }
         tap(R.string.finish)
         waitFor(hasText(text(R.string.workout_edit)))
         settle()
@@ -368,10 +372,10 @@ class FinishTest {
         }
         app.mainClock.autoAdvance = true
 
-        node(weight(1)).assertIsNotFocused()
-        // This field is where the button was
-        val field = node(weight(1)).fetchSemanticsNode().boundsInRoot
-        assertTrue(place in field, "$place is not in $field")
+        // One of these fields is where the button was
+        val fields = (1..6).map { node(weight(it)).assertIsNotFocused() }
+        val places = fields.map { it.fetchSemanticsNode().boundsInRoot }
+        assertTrue(places.any { place in it }, "$place is not in one of $places")
     }
 
     @Test

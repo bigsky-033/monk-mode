@@ -3,7 +3,6 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -57,7 +56,6 @@ class ForgottenMessageTest {
         ticked,
         message = "Earlier workout finished automatically",
         undo = "Undo",
-        previous = "Previous day",
         finish = "Finish"
     )
 
@@ -67,7 +65,6 @@ class ForgottenMessageTest {
         ticked,
         message = "지난 운동을 자동으로 완료했습니다",
         undo = "되돌리기",
-        previous = "이전 날짜",
         finish = "완료"
     )
 
@@ -77,7 +74,6 @@ class ForgottenMessageTest {
         nothingTicked,
         message = "Earlier workout without ticks deleted",
         undo = "Undo",
-        previous = "Previous day",
         finish = "Finish"
     )
 
@@ -87,17 +83,10 @@ class ForgottenMessageTest {
         nothingTicked,
         message = "완료한 세트가 없는 지난 기록을 삭제했습니다",
         undo = "되돌리기",
-        previous = "이전 날짜",
         finish = "완료"
     )
 
-    private fun assertUndo(
-        workout: Workout,
-        message: String,
-        undo: String,
-        previous: String,
-        finish: String
-    ) {
+    private fun assertUndo(workout: Workout, message: String, undo: String, finish: String) {
         val catalog = CatalogStore(database, writes)
         runBlocking {
             catalog.save(plank).getOrThrow()
@@ -111,7 +100,7 @@ class ForgottenMessageTest {
         tap(hasText(undo))
         app.onNode(hasText(message)).assertDoesNotExist()
 
-        tap(hasContentDescription(previous))
+        tap(app.activity.isDay(monday))
         waitFor(hasText(finish))
         waitFor(hasText("Plank"))
     }

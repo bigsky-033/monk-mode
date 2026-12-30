@@ -48,9 +48,11 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.calendar.isDay
 import com.bigsky033.monkmode.gymlog.ui.exercises.MergeRefusedDialog
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -151,7 +153,8 @@ class ScreenContrastTest {
         waitFor(hasText(text(R.string.calendar_start_empty)))
         assertEasyToRead()
         // Also with the button that leads back to today
-        click(hasContentDescription(text(R.string.calendar_next_day)))
+        click(hasContentDescription(text(R.string.calendar_next_month)))
+        click(app.activity.isDay(LocalDate.now().plusMonths(1).withDayOfMonth(15)))
         waitFor(hasText(text(R.string.calendar_future)))
         assertEasyToRead()
 

@@ -7,8 +7,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -28,6 +30,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.week
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import java.time.LocalDate
@@ -45,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w360dp-h640dp")
 @RunWith(RobolectricTestRunner::class)
-class DayButtonsTest {
+class CalendarCardTest {
     @get:Rule
     val app = createEmptyComposeRule()
 
@@ -64,70 +67,80 @@ class DayButtonsTest {
 
     @Test
     @Config(qualifiers = "+en")
-    fun `the buttons lead to the next dates and back to today, in English`() = assertButtons(
-        previous = "Previous day",
-        next = "Next day",
-        today = "Today",
-        dates = listOf("Sunday, January 3", "Monday, January 4", "Tuesday, January 5")
+    fun `every control does what it says, in English`() = assertControls(
+        names = mapOf(
+            "previousMonth" to "Previous month",
+            "nextMonth" to "Next month",
+            "previousWeek" to "Previous week",
+            "nextWeek" to "Next week",
+            "today" to "Today"
+        ),
+        december = "December 2026",
+        january = "January 2027",
+        views = "Month view" to "Week view",
+        dates = listOf("Monday, December 28", "Sunday, January 3", "Monday, January 4")
     )
 
     @Test
     @Config(qualifiers = "+ko")
-    fun `the buttons lead to the next dates and back to today, in Korean`() = assertButtons(
-        previous = "이전 날짜",
-        next = "다음 날짜",
-        today = "오늘",
-        dates = listOf("1월 3일 일요일", "1월 4일 월요일", "1월 5일 화요일")
+    fun `every control does what it says, in Korean`() = assertControls(
+        names = mapOf(
+            "previousMonth" to "이전 달",
+            "nextMonth" to "다음 달",
+            "previousWeek" to "이전 주",
+            "nextWeek" to "다음 주",
+            "today" to "오늘"
+        ),
+        december = "2026년 12월",
+        january = "2027년 1월",
+        views = "월간 보기" to "주간 보기",
+        dates = listOf("12월 28일 월요일", "1월 3일 일요일", "1월 4일 월요일")
     )
 
-    private fun assertButtons(previous: String, next: String, today: String, dates: List<String>) {
+    private fun assertControls(
+        names: Map<String, String>,
+        december: String,
+        january: String,
+        views: Pair<String, String>,
+        dates: List<String>
+    ) {
         showCalendar()
-        val (before, now, after) = dates.map(::hasText)
+        fun button(name: String) = hasContentDescription(names.getValue(name))
+        val today = hasText(names.getValue("today"))
+        val (inMonth, inWeek) = views.toList().map(::hasStateDescription)
+        val (lastWeek, yesterday, now) = dates.map(::hasText)
         waitFor(now)
-        app.onNode(hasText(today)).assertDoesNotExist()
+        waitFor(hasText(january) and inMonth)
+        app.onNode(today).assertDoesNotExist()
 
-        tap(hasContentDescription(previous))
-        waitFor(before)
-        tap(hasContentDescription(next))
+        // Another month selects nothing
+        tap(button("previousMonth"))
+        waitFor(hasText(december) and inMonth)
         waitFor(now)
-        app.onNode(hasText(today)).assertDoesNotExist()
-        tap(hasContentDescription(next))
-        waitFor(after)
+        tap(button("nextMonth"))
+        waitFor(hasText(january))
+        app.onNode(today).assertDoesNotExist()
+        tap(button("previousMonth"))
+        tap(today)
+        waitFor(hasText(january))
 
-        tap(hasText(today))
+        // The day before
+        tap(isDay(sunday))
+        waitFor(yesterday)
+        tap(today)
         waitFor(now)
-    }
 
-    @Test
-    @Config(qualifiers = "+en")
-    fun `says in English how far away the date is`() = assertDistances(
-        -1L to "Yesterday",
-        -7L to "7 days ago",
-        1L to "Tomorrow",
-        7L to "In 7 days"
-    )
-
-    @Test
-    @Config(qualifiers = "+ko")
-    fun `says in Korean how far away the date is`() = assertDistances(
-        -1L to "어제",
-        -7L to "7일 전",
-        1L to "내일",
-        7L to "7일 후"
-    )
-
-    @Test
-    @Config(qualifiers = "+fr")
-    fun `says it in English on a phone in any other language`() =
-        assertDistances(-1L to "Yesterday")
-
-    private fun assertDistances(vararg texts: Pair<Long, String>) {
-        val viewModel = showCalendar()
-        waitFor(isHeading())
-        texts.forEach { (days, text) ->
-            app.runOnUiThread { viewModel.goTo(monday.plusDays(days)) }
-            waitFor(hasText(text))
-        }
+        tap(hasText(january))
+        waitFor(hasText(january) and inWeek)
+        app.onNode(isDay(sunday)).assertDoesNotExist()
+        // The same weekday
+        tap(button("previousWeek"))
+        waitFor(lastWeek)
+        waitFor(hasText(december) and inWeek)
+        tap(button("nextWeek"))
+        waitFor(now)
+        tap(hasText(january))
+        waitFor(hasText(january) and inMonth)
     }
 
     @Test
@@ -140,7 +153,7 @@ class DayButtonsTest {
         app.onNode(reps).performTextInput("12")
         app.onNode(reps).assertIsFocused()
 
-        tap(hasContentDescription("Previous day"))
+        tap(hasContentDescription("Previous week"))
         waitFor(hasText("Start empty"))
         tap(hasText("Today"))
 
@@ -150,24 +163,25 @@ class DayButtonsTest {
     @Test
     @Config(qualifiers = "+en")
     fun `every date starts at its top, however far the one before was scrolled`() =
-        assertStartsAtTop(isFinished = true, "Delete", before = "Sunday, January 3")
+        assertStartsAtTop(isFinished = true, "Delete", before = "Monday, December 28")
 
     @Test
     @Config(qualifiers = "+en")
     fun `the same is true for Workouts in progress`() =
-        assertStartsAtTop(isFinished = false, "+ Add exercise", before = "Sun, Jan 3")
+        assertStartsAtTop(isFinished = false, "+ Add exercise", before = "Mon, Dec 28")
 
     private fun assertStartsAtTop(isFinished: Boolean, lastButton: String, before: String) {
-        listOf(sunday, monday).forEach { date ->
+        val lastWeek = monday.minusWeeks(1)
+        listOf(lastWeek, monday).forEach { date ->
             val first = Workout(date).add(legPress)
             val long = (1..12).fold(first) { workout, _ -> workout.add(legCurl) }
             save(long.copy(finished = isFinished))
         }
-        showCalendar()
+        val viewModel = showCalendar()
         waitFor(hasText(lastButton))
         app.onNode(hasText(lastButton)).performScrollTo()
 
-        tap(hasContentDescription("Previous day"))
+        app.runOnUiThread { viewModel.goTo(lastWeek) }
 
         waitFor(hasText(before))
         app.onNode(hasText("Leg Press", substring = true)).assertIsDisplayed()
@@ -178,14 +192,15 @@ class DayButtonsTest {
     fun `a screen reader says the new date, whatever that date shows`() {
         save(Workout(sunday).add(legPress).copy(finished = true))
         save(Workout(monday).add(legPress))
-        showCalendar()
+        val viewModel = showCalendar()
+        val days = generateSequence(sunday) { it.minusDays(1) }.iterator()
 
         // Only when it is the same title does the screen reader notice that it has changed
         val ids = listOf("Mon, Jan 4", "Sunday, January 3", "Saturday, January 2").map { date ->
             val title = isHeading() and hasText(date) and isSaidWhenItChanges
             waitFor(title)
             val id = app.onNode(title).fetchSemanticsNode().id
-            tap(hasContentDescription("Previous day"))
+            app.runOnUiThread { viewModel.goTo(days.next()) }
             id
         }
         assertEquals(1, ids.distinct().size)
@@ -197,30 +212,35 @@ class DayButtonsTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+en", fontScale = 2f)
-    fun `every button fits next to a Workout in progress, in large English`() =
-        assertEverythingFits("Finish", "Menu", "Yesterday", "Today", "Previous day", "Next day")
+    fun `everything fits next to a Workout in progress, in large English`() =
+        assertEverythingFits("Previous week", "Next week", "Today", "Finish", "Menu")
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "+ko", fontScale = 2f)
-    fun `every button fits next to a Workout in progress, in large Korean`() =
-        assertEverythingFits("완료", "메뉴", "어제", "오늘", "이전 날짜", "다음 날짜")
+    fun `everything fits next to a Workout in progress, in large Korean`() =
+        assertEverythingFits("이전 주", "다음 주", "오늘", "완료", "메뉴")
 
     private fun assertEverythingFits(
-        finish: String,
-        menu: String,
-        distance: String,
+        previous: String,
+        next: String,
         today: String,
-        vararg arrows: String
+        finish: String,
+        menu: String
     ) {
-        // It was changed just now, so the app opens on it, and not on today
-        save(Workout(sunday).add(legPress))
-        showCalendar()
+        // The longest name of a month and of a day
+        val date = LocalDate.of(2026, 9, 30)
+        save(Workout(date).add(legPress))
+        val viewModel = showCalendar()
+        waitFor(isHeading())
+        app.runOnUiThread { viewModel.goTo(date) }
         waitFor(hasText(finish))
-        val date = isHeading() and hasText("Leg Press").not()
+        val month = hasClickAction() and hasText("2026", substring = true)
+        val title = isHeading() and hasText("Leg Press").not()
         val rows = listOf(
-            listOf(hasText(distance), hasText(today)) + arrows.map(::hasContentDescription),
-            listOf(date, hasText(finish), hasContentDescription(menu))
+            listOf(month, hasText(today)) + listOf(previous, next).map(::hasContentDescription),
+            date.week.map(::isDay),
+            listOf(title, hasText(finish), hasContentDescription(menu))
         )
 
         rows.forEach { row ->
@@ -230,6 +250,7 @@ class DayButtonsTest {
             assertEquals(places.sortedBy { it.left }, places)
             places.zipWithNext { one, next -> assertTrue(one.right <= next.left, "$places") }
             assertTrue(places.all { it.left >= 0 && it.right <= 360 && it.width >= 48 }, "$places")
+            assertTrue(places.all { it.height >= 48 || row[0] == title }, "$places")
         }
     }
 
@@ -237,15 +258,23 @@ class DayButtonsTest {
     fun `the date stays when the phone is turned, and when Android has ended the app`() {
         activity.setup()
         val today = dateOnScreen()
-        tap(hasContentDescription("Previous day"))
+        tap(hasContentDescription("Previous month"))
+        settle()
+        tap(isDay(LocalDate.now().minusMonths(1).withDayOfMonth(15)))
         app.waitUntil(WAIT_LIMIT) { dateOnScreen() != today }
-        val yesterday = dateOnScreen()
+        val chosen = dateOnScreen()
 
         activity.recreate()
-        assertEquals(yesterday, dateOnScreen())
+        assertEquals(chosen, dateOnScreen())
 
         activity = activity.endAndRestart()
-        assertEquals(yesterday, dateOnScreen())
+        assertEquals(chosen, dateOnScreen())
+    }
+
+    /** Until a tap is not the second one of a double tap any more. */
+    private fun settle() {
+        app.waitForIdle()
+        app.mainClock.advanceTimeBy(1_000)
     }
 
     private fun dateOnScreen(): String {
@@ -266,6 +295,8 @@ class DayButtonsTest {
         activity.setup().get().setContent { CalendarScreen(viewModel) }
         return viewModel
     }
+
+    private fun isDay(date: LocalDate) = activity.get().isDay(date)
 
     private fun tap(matcher: SemanticsMatcher) {
         waitFor(matcher)

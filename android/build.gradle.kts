@@ -42,7 +42,6 @@ kover {
                     "NoteInput",
                     "Keyboard",
                     "Choice",
-                    "DayButtons",
                     "CalendarCard",
                     "CalendarAboveWorkout",
                     "MessageBar",
