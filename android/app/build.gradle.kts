@@ -31,8 +31,9 @@ android {
         applicationId = "com.bigsky033.monkmode"
         minSdk = 29
         targetSdk = 37
+        // Raise it by one for every release. Android refuses a lower one than the one on the phone.
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.$versionCode"
     }
 
     buildTypes {
