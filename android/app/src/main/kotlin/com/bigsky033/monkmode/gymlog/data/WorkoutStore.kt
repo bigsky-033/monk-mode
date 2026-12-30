@@ -5,6 +5,7 @@ import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.finishForgotten
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -52,13 +53,45 @@ class WorkoutStore @Inject constructor(
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
                 val after = change(before)
-                if (after != before) {
-                    dao.delete(date.toString())
-                    if (after != null) insert(after.also { require(it.date == date) })
-                }
+                if (after != before) replace(date, after)
                 before
             }
         }
+
+    /**
+     * Finishes every Workout that the user has forgotten to finish, or deletes it when nothing is ticked. Returns them
+     * as they were before. The one [onScreen] is not forgotten.
+     *
+     * It changes all of them or none. The same is true for [bringBack].
+     */
+    suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> = writes.run {
+        database.withWriteTransaction {
+            // A change in the future comes from a clock that was wrong. So nobody knows how old it is, and it stays.
+            val lastChange = clock.instant() - ForgottenAfter
+            dao.findForgotten(LocalDate.now(clock).toString(), lastChange.toEpochMilli())
+                .map { it.toWorkout() }
+                .filter { it.date != onScreen }
+                .onEach { replace(it.date, it.finishForgotten()) }
+        }
+    }
+
+    /**
+     * Takes [finishForgotten] back, with the Workouts that it has returned. One that was changed since then stays, so
+     * that nothing newer is lost.
+     */
+    suspend fun bringBack(forgotten: List<Workout>): Result<Unit> = writes.run {
+        database.withWriteTransaction {
+            forgotten.forEach {
+                val now = dao.find(it.date.toString())?.toWorkout()
+                if (now == it.finishForgotten()) replace(it.date, it)
+            }
+        }
+    }
+
+    private suspend fun replace(date: LocalDate, after: Workout?) {
+        dao.delete(date.toString())
+        if (after != null) insert(after.also { require(it.date == date) })
+    }
 
     /**
      * Tells of a [workout] that is on screen but not saved yet, and with null, that there is none any more. Until then,
