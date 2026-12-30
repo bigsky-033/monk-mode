@@ -43,17 +43,22 @@ sealed interface CalendarState {
     /** While the database is read. */
     data object Loading : CalendarState
 
-    data class NoWorkout(val date: LocalDate) : CalendarState
+    /** What the selected date shows. */
+    sealed interface OfDate : CalendarState {
+        val date: LocalDate
+    }
+
+    data class NoWorkout(override val date: LocalDate) : OfDate
 
     data class Logging(
-        val date: LocalDate,
+        override val date: LocalDate,
         val entries: List<EntryState>,
         /** Whether the user is choosing an Exercise to add. */
         val isAdding: Boolean
-    ) : CalendarState
+    ) : OfDate
 
     /** The Workout is finished. */
-    data class Reading(val date: LocalDate, val entries: List<EntryState>) : CalendarState
+    data class Reading(override val date: LocalDate, val entries: List<EntryState>) : OfDate
 }
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)

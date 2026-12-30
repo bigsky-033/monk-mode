@@ -48,7 +48,7 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 
     val message by viewModel.message.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
-        if (state != CalendarState.Loading) Day(state, viewModel)
+        (state as? CalendarState.OfDate)?.let { SelectedDate(it, viewModel) }
         MessageBar(
             message = message,
             onUndo = viewModel::undo,
@@ -59,13 +59,11 @@ fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Day(state: CalendarState, viewModel: CalendarViewModel) {
+private fun SelectedDate(state: CalendarState.OfDate, viewModel: CalendarViewModel) {
     // Such as after Finish: the second tap of a double tap would land on something else
     val isNew = hasJustChanged(state::class)
     Column(Modifier.ignoreTaps(isNew)) {
         when (state) {
-            CalendarState.Loading -> Unit
-
             is CalendarState.NoWorkout -> {
                 ScreenTitle(dateText(state.date))
                 MainButton(
