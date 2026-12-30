@@ -71,6 +71,21 @@ class HistoryTextsTest {
         assertEquals("출장지", row(noteOfEntry = "출장지").labelAndNote(withNoteOfEntry = true))
     }
 
+    @Test
+    fun `only the few different forms of the texts have to be measured`() {
+        val weights = listOf(6_250 to Kg, 4_250 to Kg, 7_500 to Lb, 7_000 to Lb, null to Kg)
+        val rows = weights.map { (weight, unit) -> row(PartValues(weight, unit, reps = 5)) } +
+            row(PartValues(9_500, Kg, reps = 12), label = "와이드", noteOfEntry = "출장지")
+
+        val widest = widestTexts(rows, squat.columns)
+
+        assertEquals(
+            listOf(setOf("00.0 kg", "00 lb", "", "00 kg"), setOf("0", "00")),
+            squat.columns.map(widest.values::getValue)
+        )
+        assertEquals("와이드 · 출장지", widest.labelAndNote)
+    }
+
     private fun texts(exercise: Exercise, vararg values: PartValues) =
         exercise.columns.map { WorkoutSet("a", values.toList()).textIn(it) }
 
