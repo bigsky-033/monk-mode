@@ -78,6 +78,7 @@ import com.bigsky033.monkmode.gymlog.domain.minutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.partNameOf
 import com.bigsky033.monkmode.gymlog.domain.setNumbers
 import com.bigsky033.monkmode.gymlog.domain.unitOf
+import com.bigsky033.monkmode.gymlog.ui.MenuButton
 import com.bigsky033.monkmode.gymlog.ui.NoteInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.SmallText
