@@ -22,6 +22,26 @@ class RoutineScreenTest {
     private val robot by lazy { RoutineRobot(app) }
 
     @Test
+    fun `builds a Routine with three Exercises`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+        // All of them are created right here
+        listOf("Elliptical", "Air squat", "Wall sit").forEach {
+            addExercise(it)
+            // The new one comes into view, with the button below it
+            waitUntil { isAddButtonInView() }
+        }
+        waitUntil { order() == listOf("Elliptical", "Air squat", "Wall sit") }
+
+        // The same Exercise a second time, from the catalog
+        addExercise("Elliptical", isNew = false)
+        waitUntil { app.onAllNodes(hasText("Elliptical")).fetchSemanticsNodes().size == 2 }
+        goBack()
+        tap(hasText("Bodyweight day") and hasText("4 exercises"))
+        waitUntil { order() == listOf("Elliptical", "Air squat", "Wall sit") }
+    }
+
+    @Test
     fun `the pencil changes the name`() = with(robot) {
         openTab()
         createRoutine("Bodyweight day")
@@ -49,4 +69,12 @@ class RoutineScreenTest {
             isClosed
         }
     }
+
+    private fun isAddButtonInView(): Boolean {
+        val button = hasText(robot.text(R.string.logging_add_exercise_button))
+        return app.onAllNodes(button).fetchSemanticsNodes().singleOrNull()
+            ?.let { it.boundsInRoot.height == it.size.height.toFloat() } == true
+    }
+
+    private fun RoutineRobot.order() = orderOf("Elliptical", "Air squat", "Wall sit")
 }

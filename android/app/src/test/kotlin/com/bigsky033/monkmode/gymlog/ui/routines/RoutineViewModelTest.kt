@@ -91,11 +91,14 @@ class RoutineViewModelTest {
         page.newName.change("데드리프트 데이")
         repeat(2) { page.rename() }
         assertEquals("1", page.newName.state.value?.savedAs)
+        page.add(airSquat)
         writes.run { }
 
         val saved = saved()
         assertEquals("데드리프트 데이", saved.name)
-        assertEquals(routine.entries, saved.entries)
+        val added = saved.entries.last()
+        val new = RoutineEntry(added.id, airSquat.id)
+        assertEquals(listOf(first, second, new), saved.entries)
     }
 
     private suspend fun RoutineViewModel.shown() =

@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
+import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.rename
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -79,6 +80,8 @@ class RoutineViewModel @AssistedInject constructor(
         change { it.rename(name.text) }
         newName.markSaved(id)
     }
+
+    fun add(exercise: Exercise) = change { it.add(exercise) }
 
     /** The user goes to another screen or app. It tries again to save what could not be saved before. */
     fun leave() {

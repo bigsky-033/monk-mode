@@ -5,17 +5,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -29,6 +36,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.ScrollingPage
+import com.bigsky033.monkmode.gymlog.ui.exercises.PickExerciseSheet
+import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 
 /** The page of one Routine, which can be changed right here. It closes when there is no such Routine any more. */
 @Composable
@@ -53,7 +64,7 @@ fun RoutineScreen(
         ScreenTitle(shown?.name.orEmpty(), onBack) {
             if (shown != null) RenameButton(viewModel::startRenaming)
         }
-        if (shown != null) Entries(shown.entries)
+        if (shown != null) Entries(shown.entries, viewModel)
     }
     RoutineNameSheet(
         draft = viewModel.newName,
@@ -71,21 +82,42 @@ private fun RenameButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Entries(entries: List<RoutineEntryState>) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewModel) {
+    var isAdding by rememberSaveable { mutableStateOf(false) }
+    ScrollingPage(
+        sides = 16.dp,
+        modifier = Modifier.ignoreTaps(hasKeyboardJustClosed()).fillMaxSize()
     ) {
-        entries.forEach { Entry(it) }
+        var isPageOnScreen by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { isPageOnScreen = true }
+        entries.forEach {
+            key(it.entry.id) {
+                Entry(it, isNew = isPageOnScreen)
+            }
+        }
+        OutlinedButton(
+            onClick = { isAdding = true },
+            modifier = Modifier.padding(vertical = 16.dp).heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.logging_add_exercise_button))
+        }
+    }
+    if (isAdding) {
+        PickExerciseSheet(
+            title = stringResource(R.string.logging_add_exercise),
+            onPick = viewModel::add,
+            onClose = { isAdding = false }
+        )
     }
 }
 
+/** One that [isNew] on a page that was there already comes into view, together with the button for the next one. */
 @Composable
-private fun Entry(state: RoutineEntryState) {
+private fun Entry(state: RoutineEntryState, isNew: Boolean) {
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { if (isNew) place.bringIntoView() }
     Column(
-        modifier = Modifier.padding(bottom = 12.dp),
+        modifier = Modifier.bringIntoViewRequester(place).padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

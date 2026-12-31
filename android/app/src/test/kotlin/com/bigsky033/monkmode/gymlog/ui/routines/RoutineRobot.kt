@@ -4,13 +4,16 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -32,6 +35,26 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
         waitUntilGone(hasText(text(R.string.routines_create)))
     }
 
+    /** Creates the Exercise, too, if there is none with this name. Its entry is on the page then. */
+    fun addExercise(name: String, isNew: Boolean = true) {
+        fun count() = app.onAllNodes(titleOf(name)).fetchSemanticsNodes().size
+        val before = count()
+        val button = hasText(text(R.string.logging_add_exercise_button))
+        waitFor(button)
+        app.onNode(button).performScrollTo().performClick()
+        type(R.string.exercises_search, name)
+        if (isNew) {
+            tap(hasText(text(R.string.exercises_create, name)))
+            tap(hasText(text(R.string.create_exercise_create)))
+        } else {
+            // Not the one that is already on the page behind the list
+            tap(hasText(name) and hasClickAction() and hasSetTextAction().not())
+        }
+        waitUntilGone(hasText(text(R.string.logging_add_exercise)))
+        // The catalog can bring a new Exercise a moment later than the Routine
+        waitUntil { count() == before + 1 }
+    }
+
     fun goBack() = tap(hasContentDescription(text(R.string.back)))
 
     fun closeSheet() {
@@ -44,6 +67,16 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
         waitFor(field)
         app.onNode(field).performTextReplacement(text)
     }
+
+    /** From top to bottom, those of the [names] that are on the page or in the list. */
+    fun orderOf(vararg names: String): List<String> = names
+        .mapNotNull { name ->
+            app.onAllNodesWithText(name).fetchSemanticsNodes().firstOrNull()?.let {
+                name to it.positionInRoot.y
+            }
+        }
+        .sortedBy { (_, y) -> y }
+        .map { (name) -> name }
 
     fun titleOf(name: String) = isHeading() and hasText(name)
 
