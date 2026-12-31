@@ -42,6 +42,9 @@ class TestDocuments : DocumentsProvider() {
     /** Whether the content is not there when somebody reads it again. */
     var isForgetful = false
 
+    /** What happens before somebody reads a file. */
+    var onRead: () -> Unit = {}
+
     var canDelete = true
 
     /** What happens before it does anything with a chosen folder. It can throw. */
@@ -95,6 +98,7 @@ class TestDocuments : DocumentsProvider() {
             gate.acquire()
             gate.release()
         }
+        if (!isWrite) onRead()
         if (isWrite && isReadOnly) throw FileNotFoundException("Refused by the test")
         val file = when {
             isWrite && isFull -> File("/dev/full")
