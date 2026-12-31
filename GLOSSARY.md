@@ -96,6 +96,10 @@ _Avoid_: Previous weight, old weight
 All **Performed Sets** of one **Exercise**, from every **Workout** that has it, also one in progress.
 _Avoid_: Progress, statistics, past sets
 
+**Rest Timer**:
+The one stopwatch of the app, for the rest between two **Sets**. It runs only while a **Workout** is in progress, and is not part of the gym log.
+_Avoid_: Stopwatch, countdown, break
+
 ### Presets
 
 **Routine**:
