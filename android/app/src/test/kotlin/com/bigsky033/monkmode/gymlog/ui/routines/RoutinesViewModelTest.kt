@@ -73,9 +73,12 @@ class RoutinesViewModelTest {
     fun `a name that could not be saved stays, and can be saved later`() = runTest {
         viewModel.newName.change("스쿼트 데이")
         execute(REFUSE_ROUTINES)
+        val before = work()
 
         viewModel.create()
         writes.failure.first { it != null }
+        // It ends a moment after the failure. Until then, the next one would be the other half of a double tap.
+        (work() - before).forEach { it.join() }
         assertEquals(RoutineNameState("스쿼트 데이"), viewModel.newName.state.value)
 
         execute("DROP TRIGGER refuse")
@@ -139,6 +142,9 @@ class RoutinesViewModelTest {
         writes.run { }
         assertNull(routines.findUnsaved(squat.id))
     }
+
+    /** What the ViewModel is doing now. */
+    private fun work() = viewModel.viewModelScope.coroutineContext.job.children.toSet()
 
     private suspend fun saved() = routines.observeAll().first()
 
