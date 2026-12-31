@@ -107,7 +107,7 @@ fun Workout.addSet(entryId: String): Workout = copy(
 )
 
 /** A new Set with everything but the tick and the note, which are only about the old one. */
-private fun WorkoutSet.toDoAgain() = copy(id = newId(), performed = false, note = "")
+internal fun WorkoutSet.toDoAgain() = copy(id = newId(), performed = false, note = "")
 
 /** Ticks the Set of an entry with [exercise]. Without its required values it cannot be ticked, and nothing changes. */
 fun Workout.tick(setId: String, exercise: Exercise): Workout = changeSet(setId) {

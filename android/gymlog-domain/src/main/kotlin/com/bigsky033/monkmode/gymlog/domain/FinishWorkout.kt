@@ -31,7 +31,7 @@ private val Workout.hasNote: Boolean
     get() = (entries.flatMap { it.sets.map(WorkoutSet::note) + it.note } + note)
         .any { it.isNotEmpty() }
 
-private fun WorkoutSet.withoutOriginalWeight() =
+internal fun WorkoutSet.withoutOriginalWeight() =
     copy(values = values.map { it.copy(originalWeight = null) })
 
 /**
