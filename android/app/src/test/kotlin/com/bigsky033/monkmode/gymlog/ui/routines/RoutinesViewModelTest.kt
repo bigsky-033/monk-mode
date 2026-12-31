@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
+import com.bigsky033.monkmode.gymlog.domain.rename
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -33,6 +34,7 @@ class RoutinesViewModelTest {
     private val viewModel = RoutinesViewModel(savedState, routines)
     private val squat = newRoutine("스쿼트 데이")
     private val bench = newRoutine("벤치 데이")
+    private val bodyweight = newRoutine("맨몸 데이")
 
     /** Ends everything that still uses the database first. Otherwise it fails later, in another test. */
     @AfterTest
@@ -92,6 +94,31 @@ class RoutinesViewModelTest {
             viewModel.newName.state.first { it?.savedAs != null }
             assertNull(RoutineNameDraft(savedState).state.value)
         }
+
+    @Test
+    fun `moves a Routine up or down`() = runTest {
+        listOf(squat, bench, bodyweight).forEach { routines.add(it).getOrThrow() }
+
+        viewModel.moveUp(bench.id)
+        viewModel.moveDown(squat.id)
+        writes.run { }
+
+        assertEquals(listOf(bench, bodyweight, squat), saved())
+    }
+
+    /** Such as after the phone had no free space for a moment. */
+    @Test
+    fun `the next change also saves what could not be saved before`() = runTest {
+        listOf(squat, bench).forEach { routines.add(it).getOrThrow() }
+        routines.setUnsaved(squat.rename("데드리프트 데이"))
+        assertEquals(squat, routines.observe(squat.id).first())
+
+        viewModel.moveUp(bench.id)
+
+        assertEquals("데드리프트 데이", routines.observe(squat.id).first { it != squat }?.name)
+        writes.run { }
+        assertNull(routines.findUnsaved(squat.id))
+    }
 
     private suspend fun saved() = routines.observeAll().first()
 

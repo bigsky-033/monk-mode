@@ -61,4 +61,30 @@ class RoutinesScreenTest {
             waitFor(hasText(text(R.string.routines_create)))
             app.onNode(hasText("Bench")).assertDoesNotExist()
         }
+
+    @Test
+    fun `the menu moves a Routine, and stays meanwhile`() = with(robot) {
+        openTab()
+        createAll("Squat day", "Bench day", "Bodyweight day")
+
+        openMenuOf("Bodyweight day")
+        waitFor(hasText(text(R.string.logging_place, 3, 3)))
+        tap(R.string.logging_move_up)
+        waitFor(hasText(text(R.string.logging_place, 2, 3)))
+        tap(R.string.logging_move_up)
+        waitFor(hasText(text(R.string.logging_place, 1, 3)))
+        tap(R.string.logging_move_down)
+        waitFor(hasText(text(R.string.logging_place, 2, 3)))
+        closeSheet()
+
+        waitUntilOrderIs("Squat day", "Bodyweight day", "Bench day")
+    }
+
+    private fun RoutineRobot.createAll(vararg names: String) = names.forEach {
+        createRoutine(it)
+        goBack()
+    }
+
+    private fun RoutineRobot.waitUntilOrderIs(vararg names: String) =
+        waitUntil { orderOf(*names) == names.toList() }
 }

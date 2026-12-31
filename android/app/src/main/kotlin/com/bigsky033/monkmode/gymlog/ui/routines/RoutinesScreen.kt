@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -27,7 +30,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.ui.MenuButton
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 
 @Composable
 fun RoutinesScreen(
@@ -54,7 +60,11 @@ private fun Routines(
     viewModel: RoutinesViewModel,
     onOpen: (routineId: String) -> Unit
 ) {
+    var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
+    // The second tap of a double tap would hit another one
+    val hasSomethingMoved = hasJustChanged(routines.map { it.id })
     LazyColumn(
+        modifier = Modifier.ignoreTaps(hasSomethingMoved),
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -68,7 +78,7 @@ private fun Routines(
             }
         }
         items(routines, key = Routine::id) {
-            RoutineCard(it, onOpen = { onOpen(it.id) })
+            RoutineCard(it, onOpen = { onOpen(it.id) }, onMenu = { menuOf = it.id })
         }
         item(key = "new") {
             TextButton(
@@ -81,10 +91,19 @@ private fun Routines(
             }
         }
     }
+    routines.find { it.id == menuOf }?.let {
+        RoutineMenu(
+            routine = it,
+            place = routines.indexOf(it) + 1,
+            count = routines.size,
+            viewModel = viewModel,
+            onClose = { menuOf = null }
+        )
+    }
 }
 
 @Composable
-private fun RoutineCard(routine: Routine, onOpen: () -> Unit) {
+private fun RoutineCard(routine: Routine, onOpen: () -> Unit, onMenu: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onOpen,
@@ -109,6 +128,7 @@ private fun RoutineCard(routine: Routine, onOpen: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+            MenuButton(routine.name, onMenu)
         }
     }
 }

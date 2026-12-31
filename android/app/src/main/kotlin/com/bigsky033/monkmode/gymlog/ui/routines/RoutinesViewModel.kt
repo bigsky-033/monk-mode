@@ -37,6 +37,14 @@ class RoutinesViewModel @Inject constructor(
         creating = run { routines.add(routine).onSuccess { newName.markSaved(routine.id) } }
     }
 
+    fun moveUp(id: String) {
+        run { routines.move(id, places = -1) }
+    }
+
+    fun moveDown(id: String) {
+        run { routines.move(id, places = 1) }
+    }
+
     /** When it has worked, a change to a Routine that could not be saved before may work now, too. */
     private fun run(change: suspend () -> Result<Unit>): Job =
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
