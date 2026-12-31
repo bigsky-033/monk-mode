@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
@@ -40,7 +41,8 @@ class RoutineViewModelTest {
 
     private val pages = mutableListOf<RoutineViewModel>()
 
-    private fun page() = RoutineViewModel("1", routines, catalog).also { pages += it }
+    private fun page() =
+        RoutineViewModel("1", SavedStateHandle(), routines, catalog).also { pages += it }
 
     /** Ends everything that still uses the database first. Otherwise it fails later, in another test. */
     @AfterTest
@@ -78,6 +80,24 @@ class RoutineViewModelTest {
         page.state.first { it == RoutineState.Deleted }
     }
 
+    @Test
+    fun `every change is saved at once`() = runTest {
+        saveAll()
+        val page = page()
+        page.shown()
+
+        page.startRenaming()
+        assertEquals("맨몸 데이", page.newName.state.value?.text)
+        page.newName.change("데드리프트 데이")
+        repeat(2) { page.rename() }
+        assertEquals("1", page.newName.state.value?.savedAs)
+        writes.run { }
+
+        val saved = saved()
+        assertEquals("데드리프트 데이", saved.name)
+        assertEquals(routine.entries, saved.entries)
+    }
+
     private suspend fun RoutineViewModel.shown() =
         state.filterIsInstance<RoutineState.Shown>().first { it.entries.isNotEmpty() }
 
@@ -85,4 +105,6 @@ class RoutineViewModelTest {
         listOf(airSquat, wallSit).forEach { catalog.save(it).getOrThrow() }
         routines.add(routine).getOrThrow()
     }
+
+    private suspend fun saved() = routines.observe("1").first()!!
 }

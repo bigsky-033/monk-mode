@@ -1,7 +1,10 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import kotlin.test.Test
 import org.junit.Rule
@@ -17,6 +20,22 @@ class RoutineScreenTest {
     val app = createAndroidComposeRule<MainActivity>()
 
     private val robot by lazy { RoutineRobot(app) }
+
+    @Test
+    fun `the pencil changes the name`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+
+        tap(hasContentDescription(text(R.string.exercise_rename)))
+        waitFor(hasText("Bodyweight day") and hasText(text(R.string.routine_name)))
+        type(R.string.routine_name, "Deadlift day")
+        tap(R.string.exercise_save)
+
+        waitFor(titleOf("Deadlift day"))
+        waitUntilGone(hasText(text(R.string.exercise_save)))
+        goBack()
+        waitFor(hasText("Deadlift day") and hasText("0 exercises"))
+    }
 
     @Test
     fun `the page closes when there is no such Routine`() {

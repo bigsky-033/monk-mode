@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -7,14 +8,17 @@ import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
+import com.bigsky033.monkmode.gymlog.domain.rename
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 sealed interface RoutineState {
     /** While the database is read. */
@@ -30,18 +34,30 @@ data class RoutineEntryState(val entry: RoutineEntry, val exercise: Exercise)
 
 @HiltViewModel(assistedFactory = RoutineViewModel.Factory::class)
 class RoutineViewModel @AssistedInject constructor(
-    @Assisted id: String,
+    @Assisted private val id: String,
+    saved: SavedStateHandle,
     routines: RoutineStore,
     catalog: CatalogStore
 ) : ViewModel() {
-    val state: StateFlow<RoutineState> =
-        combine(routines.observe(id), catalog.observeAll()) { routine, exercises ->
-            if (routine == null) {
-                RoutineState.Deleted
-            } else {
-                RoutineState.Shown(routine.name, entries(routine, exercises))
-            }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutineState.Loading)
+    private val shown = ShownRoutine(id, routines, viewModelScope)
+
+    init {
+        // What could not be saved is still here when the user comes back, and is saved now
+        routines.findUnsaved(id)?.let(shown::replace)
+        viewModelScope.launch { shown.follow() }
+    }
+
+    val state: StateFlow<RoutineState> = combine(
+        shown.routine,
+        routines.observe(id),
+        catalog.observeAll()
+    ) { routine, saved, exercises ->
+        when {
+            routine != null -> RoutineState.Shown(routine.name, entries(routine, exercises))
+            saved == null -> RoutineState.Deleted
+            else -> RoutineState.Loading
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutineState.Loading)
 
     private fun entries(routine: Routine, exercises: List<Exercise>): List<RoutineEntryState> {
         val byId = exercises.associateBy { it.id }
@@ -49,6 +65,29 @@ class RoutineViewModel @AssistedInject constructor(
         return routine.entries.mapNotNull { entry ->
             byId[entry.exerciseId]?.let { RoutineEntryState(entry, it) }
         }
+    }
+
+    /** Another name for the Routine. */
+    val newName = RoutineNameDraft(saved)
+
+    fun startRenaming() {
+        shown.routine.value?.let { newName.start(it.name) }
+    }
+
+    fun rename() {
+        val name = newName.state.value?.takeIf { it.canSave } ?: return
+        change { it.rename(name.text) }
+        newName.markSaved(id)
+    }
+
+    /** The user goes to another screen or app. It tries again to save what could not be saved before. */
+    fun leave() {
+        // Undispatched, so that it is in the queue before the app does anything else
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown.save() }
+    }
+
+    private fun change(change: (Routine) -> Routine) {
+        shown.change(change)
     }
 
     @AssistedFactory
