@@ -58,7 +58,7 @@ class CalendarOnScreen(
     }
 
     private fun start() {
-        viewModel = CalendarViewModel(savedState, workouts, catalog, clock)
+        viewModel = newCalendarViewModel(database, writes, clock, savedState)
         showAgain()
         app.waitUntil(WAIT_LIMIT) {
             // Only this lets the screen go on

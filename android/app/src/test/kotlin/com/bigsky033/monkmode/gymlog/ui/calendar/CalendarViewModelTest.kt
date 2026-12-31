@@ -1,6 +1,5 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
@@ -52,7 +51,7 @@ class CalendarViewModelTest {
     // Lazy, because the main thread is only there when the test runs
     private val viewModel by lazy { newViewModel() }
 
-    private fun newViewModel() = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+    private fun newViewModel() = newCalendarViewModel(database, writes, clock)
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val tuesday = monday.plusDays(1)

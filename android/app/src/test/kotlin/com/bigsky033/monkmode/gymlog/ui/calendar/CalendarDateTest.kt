@@ -13,13 +13,10 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
-import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
-import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -265,12 +262,7 @@ class CalendarDateTest {
         app.onNode(start).assertDoesNotExist()
     }
 
-    private val viewModel by lazy {
-        val database = inMemoryDatabase()
-        val writes = WriteQueue()
-        val workouts = WorkoutStore(database, writes, clock)
-        CalendarViewModel(SavedStateHandle(), workouts, CatalogStore(database, writes), clock)
-    }
+    private val viewModel by lazy { newCalendarViewModel(inMemoryDatabase(), WriteQueue(), clock) }
 
     private fun assertShows(date: String) {
         show()

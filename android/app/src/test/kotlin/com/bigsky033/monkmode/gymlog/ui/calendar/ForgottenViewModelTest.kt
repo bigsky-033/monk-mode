@@ -64,7 +64,7 @@ class ForgottenViewModelTest {
     private val workouts = WorkoutStore(database, writes, clock)
     private val catalog = CatalogStore(database, writes)
     private val savedState = SavedStateHandle()
-    private val viewModel by lazy { CalendarViewModel(savedState, workouts, catalog, clock) }
+    private val viewModel by lazy { newCalendarViewModel(database, writes, clock, savedState) }
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val tuesday = monday.plusDays(1)
@@ -206,7 +206,7 @@ class ForgottenViewModelTest {
         listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
         workouts.edit(monday) { ticked(monday) }.getOrThrow()
         clock.time = tuesday.atTime(10, 0)
-        val viewModel = CalendarViewModel(savedState, workouts, catalog, clock)
+        val viewModel = newCalendarViewModel(database, writes, clock, savedState)
         viewModel.comeToFront().join()
         val undo = assertNotNull(viewModel.message.value)
 
@@ -330,7 +330,7 @@ class ForgottenViewModelTest {
             val slowDatabase = CompletableDeferred<Unit>()
             launch { writes.run { slowDatabase.await() } }
             runCurrent()
-            val restarted = CalendarViewModel(savedState, workouts, catalog, clock)
+            val restarted = newCalendarViewModel(database, writes, clock, savedState)
             val first = restarted.comeToFront()
             runCurrent()
             restarted.leave()

@@ -57,7 +57,7 @@ class ShownCalendarTest {
     private val workouts = WorkoutStore(database, writes, clock)
     private val catalog = CatalogStore(database, writes)
     private val saved = SavedStateHandle()
-    private val viewModel by lazy { CalendarViewModel(saved, workouts, catalog, clock) }
+    private val viewModel by lazy { newCalendarViewModel(database, writes, clock, saved) }
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val sunday = monday.minusDays(1)
@@ -436,7 +436,7 @@ class ShownCalendarTest {
     private suspend fun restart(minutesLater: Long, test: suspend (CalendarViewModel) -> Unit) {
         viewModel.leave()
         clock.time = clock.time.plusMinutes(minutesLater)
-        val restarted = CalendarViewModel(saved, workouts, catalog, clock)
+        val restarted = newCalendarViewModel(database, writes, clock, saved)
         restarted.comeToFront().join()
         test(restarted)
         restarted.viewModelScope.coroutineContext.job.cancelAndJoin()

@@ -1,6 +1,5 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
@@ -48,9 +47,7 @@ class MergeWhileLoggingTest {
     private val writes = WriteQueue()
     private val workouts = WorkoutStore(database, writes, clock)
     private val catalog = CatalogStore(database, writes)
-    private val viewModel by lazy {
-        CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
-    }
+    private val viewModel by lazy { newCalendarViewModel(database, writes, clock) }
 
     private val monday = LocalDate.of(2027, 1, 4)
     private val duplicate = newExercise("바벨 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Lb)

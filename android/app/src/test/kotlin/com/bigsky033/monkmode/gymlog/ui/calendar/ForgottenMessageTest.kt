@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.waitUntilExactlyOneExists
-import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -93,7 +92,7 @@ class ForgottenMessageTest {
             workouts.edit(monday) { workout }.getOrThrow()
         }
         clock.time = monday.plusDays(1).atTime(10, 0)
-        val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+        val viewModel = newCalendarViewModel(database, writes, clock)
         app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
 
         waitFor(hasText(message))

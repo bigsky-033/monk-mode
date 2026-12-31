@@ -31,7 +31,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -430,8 +429,7 @@ class CalendarCardTest {
     }
 
     private fun showCalendar(): CalendarViewModel {
-        val catalog = CatalogStore(database, writes)
-        val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+        val viewModel = newCalendarViewModel(database, writes, clock)
         activity.setup().get().setContent { CalendarScreen(onHistory = {}, viewModel) }
         return viewModel
     }

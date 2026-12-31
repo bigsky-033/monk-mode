@@ -40,7 +40,6 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.SavedStateHandle
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.R
@@ -551,7 +550,7 @@ class LogSupersetTest {
             catalog.save(superset).getOrThrow()
             workouts.edit(today) { Workout(today).add(superset) }.getOrThrow()
         }
-        val viewModel = CalendarViewModel(SavedStateHandle(), workouts, catalog, clock)
+        val viewModel = newCalendarViewModel(database, writes, clock)
         app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
         app.waitUntilExactlyOneExists(hasText(superset.name), WAIT_LIMIT)
     }
