@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
+import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
+import com.bigsky033.monkmode.gymlog.ui.hasJustOpened
+import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 
 /**
  * The Rest Timer, for below a Workout in progress. It asks for the time by itself, so that nothing else is drawn again
@@ -72,9 +76,16 @@ private fun StartOrStop(isRunning: Boolean, viewModel: CalendarViewModel) {
         stringResource(
             if (isRunning) R.string.rest_timer_stop_spoken else R.string.rest_timer_start_spoken
         )
+    // The second tap of a double tap must not stop what the first one has started. It can also come from what was here
+    // before, such as Undo or the Done key.
+    val hasChanged = hasJustChanged(isRunning)
+    val isNew = hasJustOpened()
+    val hasKeyboardClosed = hasKeyboardJustClosed()
+    // Only now, because || would skip some of them. They would start anew, and also ignore a tap that means something.
+    val isSecondTap = hasChanged || isNew || hasKeyboardClosed
     OutlinedButton(
         onClick = if (isRunning) viewModel::stopRestTimer else viewModel::startRestTimer,
-        modifier = Modifier.heightIn(min = 48.dp)
+        modifier = Modifier.ignoreTaps(isSecondTap).heightIn(min = 48.dp)
     ) {
         Text(
             text = stringResource(

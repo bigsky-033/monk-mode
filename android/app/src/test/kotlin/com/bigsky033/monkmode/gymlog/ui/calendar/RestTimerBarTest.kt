@@ -152,6 +152,84 @@ class RestTimerBarTest {
     }
 
     @Test
+    fun `the second tap of a double tap does not stop it`() {
+        calendar.show(entry())
+        waitFor(startButton)
+        settle()
+        app.mainClock.autoAdvance = false
+        app.onNode(startButton).performClick()
+        advanceUntil(stopButton)
+
+        app.onNode(stopButton).performClick()
+        app.mainClock.autoAdvance = true
+        calendar.pass(seconds = 3)
+        waitFor(hasText(spokenTime(3)))
+
+        settle()
+        app.onNode(stopButton).performClick()
+        waitFor(startButton)
+    }
+
+    @Test
+    fun `the next rest can start right after Stop`() {
+        calendar.show(entry())
+        start()
+        settle()
+        app.mainClock.autoAdvance = false
+        app.onNode(stopButton).performClick()
+        advanceUntil(startButton)
+
+        // A bit longer than a double tap
+        app.mainClock.advanceTimeBy(400)
+        app.onNode(startButton).performClick()
+
+        app.mainClock.autoAdvance = true
+        waitFor(stopButton)
+    }
+
+    /** The message was where the button is now. */
+    @Test
+    fun `the second tap of a double tap on Undo does not stop it`() {
+        calendar.show(entry())
+        start()
+        app.runOnIdle { calendar.viewModel.finish() }
+        val undo = hasText(text(R.string.undo))
+        waitFor(undo)
+        settle()
+        app.mainClock.autoAdvance = false
+        app.onNode(undo).performClick()
+        advanceUntil(stopButton)
+
+        app.onNode(stopButton).performClick()
+
+        app.mainClock.autoAdvance = true
+        calendar.pass(seconds = 3)
+        waitFor(hasText(spokenTime(3)))
+    }
+
+    @Test
+    fun `a tap right after the keyboard has closed does not stop it`() {
+        calendar.show(entry())
+        start()
+        app.setKeyboard(isOpen = true)
+        settle()
+        app.mainClock.autoAdvance = false
+        app.setKeyboard(isOpen = false)
+        app.mainClock.advanceTimeBy(200)
+
+        app.onNode(stopButton).performClick()
+
+        app.mainClock.autoAdvance = true
+        calendar.pass(seconds = 3)
+        waitFor(hasText(spokenTime(3)))
+    }
+
+    private fun advanceUntil(matcher: SemanticsMatcher) = app.waitUntil(WAIT_LIMIT) {
+        app.mainClock.advanceTimeByFrame()
+        app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
     fun `it covers neither the note of the day nor a message`() = assertNothingCovered()
 
     @Test
