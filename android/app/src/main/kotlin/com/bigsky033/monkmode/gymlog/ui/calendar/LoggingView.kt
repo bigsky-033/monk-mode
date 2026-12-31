@@ -120,7 +120,8 @@ fun LoggingView(
         }
         FlowRow(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(viewModel::startAdding, Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.logging_add_exercise_button))
