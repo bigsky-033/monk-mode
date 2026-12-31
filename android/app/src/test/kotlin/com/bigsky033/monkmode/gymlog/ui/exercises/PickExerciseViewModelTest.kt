@@ -1,4 +1,4 @@
-package com.bigsky033.monkmode.gymlog.ui.calendar
+package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
@@ -13,7 +13,6 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
-import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesState
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test

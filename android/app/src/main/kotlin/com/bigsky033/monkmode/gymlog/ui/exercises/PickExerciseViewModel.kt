@@ -1,4 +1,4 @@
-package com.bigsky033.monkmode.gymlog.ui.calendar
+package com.bigsky033.monkmode.gymlog.ui.exercises
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.search
-import com.bigsky033.monkmode.gymlog.ui.exercises.ExercisesState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
