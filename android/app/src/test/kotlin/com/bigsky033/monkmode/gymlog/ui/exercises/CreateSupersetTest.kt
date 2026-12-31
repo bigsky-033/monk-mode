@@ -122,6 +122,28 @@ class CreateSupersetTest {
 
     @Test
     @Config(qualifiers = "+en")
+    fun `a Part with a weight and a time shares its weight with the one with reps`() {
+        startCreating("Shrug + Wall sit")
+        nameParts("Shrug", "Wall sit")
+        app.onAllNodes(hasText("Weight + time") and isSelectable()).onLast()
+            .performScrollTo().performClick()
+        app.onNodeWithText("Same weight for all parts").assertIsSelected()
+        app.onAllNodes(hasText("Default unit")).assertCountEquals(1)
+        create()
+
+        type(
+            "Weight of set 1" to "22",
+            "Shrug, Reps of set 1" to "15",
+            "Wall sit, Time of set 1, seconds" to "45"
+        )
+        tick.performClick()
+
+        tick.assertIsOn()
+        assertEquals(listOf("22", "15", "45"), shownNumbers())
+    }
+
+    @Test
+    @Config(qualifiers = "+en")
     fun `a third Part, separate weights, and no name twice`() {
         startCreating("Curls")
         app.onNodeWithContentDescription("Remove part 1").assertDoesNotExist()

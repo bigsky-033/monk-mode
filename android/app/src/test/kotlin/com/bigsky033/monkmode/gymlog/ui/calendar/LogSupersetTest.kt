@@ -55,6 +55,7 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Done
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Time
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndTime
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
@@ -186,6 +187,48 @@ class LogSupersetTest {
 
         tick().assertIsOn()
         val values = listOf(PartValues(reps = 25), PartValues(reps = 8), PartValues(seconds = 45))
+        assertEquals(values, savedSets().single().values)
+    }
+
+    private val shrugAndWallSit = newSuperset(
+        "Shrug + Wall sit",
+        listOf(partOf(WeightAndReps, Kg, "Shrug"), partOf(WeightAndTime, Kg, "Wall sit")),
+        sharedWeight = true
+    )
+
+    @Test
+    fun `a Shared Weight, reps and a time are on one row, and a tick needs the last two`() {
+        show(shrugAndWallSit)
+        val weight = text(R.string.logging_weight_of_set, 1)
+        val seconds = "Wall sit, " + text(R.string.logging_seconds_of_set, 1)
+        assertEquals(listOf(weight, reps("Shrug"), seconds), shownFields().map { it.label })
+        assertEquals(1, shownFields().map { it.place.top }.distinct().size)
+        assertNames("kg", "Shrug", "Wall sit " + text(R.string.logging_seconds))
+
+        field(reps("Shrug")).performTextInput("15")
+        tick().performClick()
+        field(seconds).assertIsFocused().performTextInput("45")
+        tick().assertIsOff().performClick()
+        tick().assertIsOn()
+        field(weight).performTextInput("22")
+
+        assertEquals(
+            listOf(PartValues(2_200, Kg, reps = 15), PartValues(2_200, Kg, seconds = 45)),
+            savedSets().single().values
+        )
+    }
+
+    @Test
+    fun `a Part with a weight and a time of its own is on one row with the reps of another`() {
+        val parts = listOf(partOf(WeightAndTime, Lb, "Wall sit"), partOf(Reps, Kg, "Air squat"))
+        show(newSuperset("Wall sit + Air squat", parts))
+        assertNames("Wall sit lb", "Wall sit " + text(R.string.logging_seconds), "Air squat")
+
+        shownFields().zip(listOf("15", "45", "25")).forEach { (shown, number) ->
+            field(shown.label).performTextInput(number)
+        }
+
+        val values = listOf(PartValues(1_500, Lb, seconds = 45), PartValues(reps = 25))
         assertEquals(values, savedSets().single().values)
     }
 
@@ -398,6 +441,37 @@ class LogSupersetTest {
             assertEquals(name.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
         }
         assertLargeEnoughToTap()
+    }
+
+    @Test
+    @Config(qualifiers = "+en-w360dp", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a weight, reps and a time fit next to each other with the largest text, in English`() =
+        assertTimeFits()
+
+    @Test
+    @Config(qualifiers = "+ko-w360dp", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a weight, reps and a time fit next to each other with the largest text, in Korean`() =
+        assertTimeFits()
+
+    private fun assertTimeFits() {
+        show(shrugAndWallSit)
+        val seconds = "Wall sit, " + text(R.string.logging_seconds_of_set, 1)
+        field(text(R.string.logging_weight_of_set, 1)).performTextInput("62.5")
+        field(reps("Shrug")).performTextInput("15")
+        field(seconds).performTextInput("130")
+
+        assertLargeEnoughToTap()
+        // The one with the time below its number is higher
+        val places = shownFields().map { it.place }.sortedBy { it.left }
+        places.zipWithNext { left, right -> assertTrue(left.right <= right.left, "$places") }
+        val time = app.onNode(hasText("2:10"), useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(1, layoutOf(time).lineCount)
+        listOf("Shrug", "Wall sit").forEach { name ->
+            val layout = layoutOf(app.onNode(hasText(name)).fetchSemanticsNode())
+            assertFalse(layout.hasVisualOverflow, name)
+        }
     }
 
     @Test
