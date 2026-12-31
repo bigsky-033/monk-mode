@@ -1,14 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A plain "M", inside the 66dp circle that every launcher shows -->
+<!-- The bird sits still with closed eyes, inside the 66dp circle that every launcher shows -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:pathData="M38,69V39L54,61L70,39V69"
-        android:strokeWidth="8"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+    android:viewportWidth="276"
+    android:viewportHeight="276">
+    <group
+        android:translateX="38"
+        android:translateY="66">
+        <path
+            android:fillColor="#14253A"
+            android:pathData="@string/bird_wing" />
+        <path
+            android:fillColor="#E9C6C4"
+            android:pathData="@string/bird_shoulder" />
+        <group
+            android:pivotX="100"
+            android:scaleX="-1">
+            <path
+                android:fillColor="#14253A"
+                android:pathData="@string/bird_wing" />
+            <path
+                android:fillColor="#E9C6C4"
+                android:pathData="@string/bird_shoulder" />
+        </group>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="@string/bird_ball"
+            android:strokeWidth="2"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:fillColor="#DCE8F7"
+            android:pathData="@string/bird_shade" />
+        <path
+            android:pathData="@string/bird_foot"
+            android:strokeWidth="5"
+            android:strokeColor="#14253A"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <group
+            android:pivotX="100"
+            android:scaleX="-1">
+            <path
+                android:pathData="@string/bird_foot"
+                android:strokeWidth="5"
+                android:strokeColor="#14253A"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+        <path
+            android:fillColor="#F6DAD8"
+            android:pathData="@string/bird_cheeks" />
+        <path
+            android:pathData="@string/bird_shut_eyes"
+            android:strokeWidth="2.8"
+            android:strokeColor="#1C2B3D"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#1C2B3D"
+            android:pathData="@string/bird_beak" />
+    </group>
 </vector>

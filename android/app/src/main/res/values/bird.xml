@@ -2,7 +2,12 @@
 <!-- The shapes of the bird. Each drawing of it has its own colors. -->
 <resources>
     <string name="bird_ball" translatable="false">M100,16 C123,16 139,28 147,47 C152,59 159,72 159,89 C159,111 134,122 100,122 C66,122 41,111 41,89 C41,72 48,59 53,47 C61,28 77,16 100,16 Z</string>
+    <string name="bird_shade" translatable="false">M44,97 C50,113 73,121 100,121 C127,121 150,113 156,97 C145,108 124,113.5 100,113.5 C76,113.5 55,108 44,97 Z</string>
+    <string name="bird_cheeks" translatable="false">M68,59 a6,3.8 0 1 0 12,0 a6,3.8 0 1 0 -12,0 Z M120,59 a6,3.8 0 1 0 12,0 a6,3.8 0 1 0 -12,0 Z</string>
+    <string name="bird_shut_eyes" translatable="false">M77.5,48 C80,51.8 86,51.8 88.5,48 M111.5,48 C114,51.8 120,51.8 122.5,48</string>
+    <string name="bird_beak" translatable="false">M94.8,52 C97,49.3 98.8,48.3 100,48.3 C101.2,48.3 103,49.3 105.2,52 C103.5,55 101.8,56.5 100,56.5 C98.2,56.5 96.5,55 94.8,52 Z</string>
     <!-- The left ones. The right ones are the same in a mirror at x = 100. -->
     <string name="bird_wing" translatable="false">M54,56 C42,65 34.5,80 36,95 C36.5,99.5 40.5,100.5 43.5,98 L72,80 Z</string>
+    <string name="bird_shoulder" translatable="false">M54,56 C47,61 42,67.5 39,75 L60,80 L66,60 Z</string>
     <string name="bird_foot" translatable="false">M79,121 L70.5,127.5 M79,121 L78.5,130 M79,121 L87,127.5</string>
 </resources>

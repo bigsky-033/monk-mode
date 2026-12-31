@@ -23,6 +23,9 @@ class AppIconTest {
     private val icon = app.getDrawable(R.mipmap.ic_launcher) as AdaptiveIconDrawable
 
     @Test
+    fun `is inside the circle that every launcher shows`() = assertInsideCircle(icon.foreground)
+
+    @Test
     fun `the themed icon is inside the circle that every launcher shows`() =
         assertInsideCircle(assertNotNull(icon.monochrome))
 
