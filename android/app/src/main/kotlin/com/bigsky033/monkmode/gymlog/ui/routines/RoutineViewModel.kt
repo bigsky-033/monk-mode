@@ -12,6 +12,8 @@ import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
 import com.bigsky033.monkmode.gymlog.domain.changeTargetSets
+import com.bigsky033.monkmode.gymlog.domain.moveDown
+import com.bigsky033.monkmode.gymlog.domain.moveUp
 import com.bigsky033.monkmode.gymlog.domain.rename
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -94,6 +96,10 @@ class RoutineViewModel @AssistedInject constructor(
         change { it.changeTargetReps(entryId, text) }
 
     fun changeNote(entryId: String, note: String) = change { it.changeNoteOfEntry(entryId, note) }
+
+    fun moveUp(entryId: String) = change { it.moveUp(entryId) }
+
+    fun moveDown(entryId: String) = change { it.moveDown(entryId) }
 
     /** The user goes to another screen or app. It tries again to save what could not be saved before. */
     fun leave() {

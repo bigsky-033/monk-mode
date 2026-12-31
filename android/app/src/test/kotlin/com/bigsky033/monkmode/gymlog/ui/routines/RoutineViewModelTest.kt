@@ -98,6 +98,7 @@ class RoutineViewModelTest {
         page.changeTargetSets("b", "3")
         page.changeTargetReps("b", "45–60")
         page.changeNote("b", "출장지 헬스장")
+        page.moveDown("a")
         page.add(airSquat)
         writes.run { }
 
@@ -105,11 +106,14 @@ class RoutineViewModelTest {
         assertEquals("데드리프트 데이", saved.name)
         val added = saved.entries.last()
         val expected = listOf(
-            first.copy(targetSets = null),
             RoutineEntry("b", wallSit.id, 3, "45–60", "출장지 헬스장"),
+            first.copy(targetSets = null),
             RoutineEntry(added.id, airSquat.id)
         )
         assertEquals(expected, saved.entries)
+        page.moveUp("a")
+        writes.run { }
+        assertEquals("a", saved().entries.first().id)
     }
 
     @Test

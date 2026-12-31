@@ -56,6 +56,15 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
         waitUntil { count() == before + 1 }
     }
 
+    fun openMenuOf(name: String) {
+        // Longer than a double tap. Right after a change, the list ignores taps.
+        app.mainClock.advanceTimeBy(1_000)
+        val button = hasContentDescription(text(R.string.menu_of, name))
+        waitFor(button)
+        app.onNode(button).performScrollTo().performClick()
+        waitFor(hasContentDescription(text(R.string.close)))
+    }
+
     fun goBack() = tap(hasContentDescription(text(R.string.back)))
 
     fun closeSheet() {

@@ -35,7 +35,7 @@ class RoutineScreenTest {
     private val robot by lazy { RoutineRobot(app) }
 
     @Test
-    fun `builds a Routine with three Exercises`() = with(robot) {
+    fun `builds a Routine with three Exercises, and reorders it`() = with(robot) {
         openTab()
         createRoutine("Bodyweight day")
         // All of them are created right here
@@ -46,12 +46,23 @@ class RoutineScreenTest {
         }
         waitUntil { order() == listOf("Elliptical", "Air squat", "Wall sit") }
 
+        openMenuOf("Wall sit")
+        waitFor(hasText(text(R.string.logging_place, 3, 3)))
+        tap(R.string.logging_move_up)
+        waitFor(hasText(text(R.string.logging_place, 2, 3)))
+        closeSheet()
+        openMenuOf("Elliptical")
+        tap(R.string.logging_move_down)
+        waitFor(hasText(text(R.string.logging_place, 2, 3)))
+        closeSheet()
+        waitUntil { order() == listOf("Wall sit", "Elliptical", "Air squat") }
+
         // The same Exercise a second time, from the catalog
         addExercise("Elliptical", isNew = false)
         waitUntil { app.onAllNodes(hasText("Elliptical")).fetchSemanticsNodes().size == 2 }
         goBack()
         tap(hasText("Bodyweight day") and hasText("4 exercises"))
-        waitUntil { order() == listOf("Elliptical", "Air squat", "Wall sit") }
+        waitUntil { order() == listOf("Wall sit", "Elliptical", "Air squat") }
     }
 
     @Test

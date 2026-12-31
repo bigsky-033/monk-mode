@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.isTargetSetsInput
+import com.bigsky033.monkmode.gymlog.ui.MenuButton
 import com.bigsky033.monkmode.gymlog.ui.NoteInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -96,6 +97,7 @@ private fun RenameButton(onClick: () -> Unit) {
 @Composable
 private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewModel) {
     var isAdding by rememberSaveable { mutableStateOf(false) }
+    var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     ScrollingPage(
         sides = 16.dp,
         modifier = Modifier.ignoreTaps(hasKeyboardJustClosed()).fillMaxSize(),
@@ -106,7 +108,7 @@ private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewMode
         LaunchedEffect(Unit) { isPageOnScreen = true }
         entries.forEach {
             key(it.entry.id) {
-                Entry(it, viewModel, isNew = isPageOnScreen)
+                Entry(it, viewModel, isNew = isPageOnScreen, onMenu = { menuOf = it.entry.id })
             }
         }
         OutlinedButton(
@@ -123,11 +125,25 @@ private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewMode
             onClose = { isAdding = false }
         )
     }
+    entries.find { it.entry.id == menuOf }?.let {
+        RoutineEntryMenu(
+            state = it,
+            place = entries.indexOf(it) + 1,
+            count = entries.size,
+            viewModel = viewModel,
+            onClose = { menuOf = null }
+        )
+    }
 }
 
 /** One that [isNew] on a page that was there already comes into view, together with the button for the next one. */
 @Composable
-private fun Entry(state: RoutineEntryState, viewModel: RoutineViewModel, isNew: Boolean) {
+private fun Entry(
+    state: RoutineEntryState,
+    viewModel: RoutineViewModel,
+    isNew: Boolean,
+    onMenu: () -> Unit
+) {
     val id = state.entry.id
     val place = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { if (isNew) place.bringIntoView() }
@@ -142,6 +158,7 @@ private fun Entry(state: RoutineEntryState, viewModel: RoutineViewModel, isNew: 
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
+            MenuButton(state.exercise.name, onMenu)
         }
         Target(state, viewModel)
         NoteInput(
