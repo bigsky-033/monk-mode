@@ -14,9 +14,12 @@ import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 
 /** A Workout that has not changed for this long is not going on any more. */
 private val ForgottenAfter = Duration.ofHours(4)
@@ -124,18 +127,21 @@ class WorkoutStore @Inject constructor(
      *
      * It also adds them to those of [setForUndo], because the next write can be there before the screen offers Undo.
      */
-    suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> = writes.run(log) {
-        val forgotten = database.withWriteTransaction {
-            // A change in the future comes from a clock that was wrong. So nobody knows how old it is, and it stays.
-            val lastChange = clock.instant() - ForgottenAfter
-            dao.findForgotten(LocalDate.now(clock).toString(), lastChange.toEpochMilli())
-                .map { it.toWorkout() }
-                // Also saving it as it is would count as a change
-                .filter { it.date != onScreen && it.finishForgotten() != it }
-                .onEach { replace(it.date, it.finishForgotten()) }
+    suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> {
+        val screen = currentCoroutineContext().job
+        return writes.run(log) {
+            val forgotten = database.withWriteTransaction {
+                // A change in the future comes from a clock that was wrong. So nobody knows how old it is, and it stays.
+                val lastChange = clock.instant() - ForgottenAfter
+                dao.findForgotten(LocalDate.now(clock).toString(), lastChange.toEpochMilli())
+                    .map { it.toWorkout() }
+                    // Also saving it as it is would count as a change
+                    .filter { it.date != onScreen && it.finishForgotten() != it }
+                    .onEach { replace(it.date, it.finishForgotten()) }
+            }
+            addForUndo(forgotten, screen)
+            forgotten
         }
-        writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo + forgotten) }
-        forgotten
     }
 
     /**
@@ -193,6 +199,19 @@ class WorkoutStore @Inject constructor(
      */
     fun setForUndo(workouts: List<Workout>) {
         writes.updateUnsaved(log) { it.copy(forUndo = workouts) }
+    }
+
+    /**
+     * Adds the [workouts] to those of [setForUndo], inside a write. When the [screen] that has asked for it is gone, nobody
+     * offers Undo, and nobody would take them away again.
+     */
+    private fun addForUndo(workouts: List<Workout>, screen: Job) {
+        writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo + workouts) }
+        // After that, because the screen can end at any moment
+        if (!screen.isActive) {
+            val gone = workouts.mapNotNull(::withoutDeletedExercises).toSet()
+            writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo - gone) }
+        }
     }
 
     private suspend fun insert(workout: Workout) {

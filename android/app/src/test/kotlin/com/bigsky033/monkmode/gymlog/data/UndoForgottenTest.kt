@@ -21,8 +21,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -150,6 +152,32 @@ class UndoForgottenTest {
         workouts.setForUndo(emptyList())
         val merged = catalog.merge(shrug.id, into = other.id)
         assertEquals(Result.success(MergeResult.Merged), merged)
+    }
+
+    @Test
+    fun `nothing is kept for Undo when its screen has ended meanwhile`() = runTest {
+        createExercises()
+        val other = newExercise("슈러그", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        catalog.save(other).getOrThrow()
+        workouts.edit(monday) { nothingTicked }.getOrThrow()
+        clock.time = clock.time.plusDays(3)
+
+        endMeanwhile { workouts.finishForgotten(onScreen = null) }
+
+        assertEquals(null, saved())
+        val merged = catalog.merge(shrug.id, into = other.id)
+        assertEquals(Result.success(MergeResult.Merged), merged)
+    }
+
+    /** The screen ends while the database has not done yet what it has [asked] for. */
+    private suspend fun CoroutineScope.endMeanwhile(asked: suspend () -> Unit) {
+        val slowDatabase = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { slowDatabase.await() } }
+        val screen = launch(start = CoroutineStart.UNDISPATCHED) { asked() }
+        screen.cancelAndJoin()
+        workouts.setForUndo(emptyList())
+        slowDatabase.complete(Unit)
+        writes.run { }
     }
 
     @Test
