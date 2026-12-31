@@ -5,15 +5,28 @@ import com.bigsky033.monkmode.gymlog.domain.asInFile
 import com.bigsky033.monkmode.gymlog.domain.summary
 import java.time.OffsetDateTime
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -151,6 +164,80 @@ class BackupImportsTest {
         mayGoOn.countDown()
         imports.end()
         assertEquals("Wall sit", phone.content().exercises.single().name)
+    }
+
+    @Test
+    fun `an import waits for other work, and the user can still cancel it`() = runTest {
+        phone.edit("Back squat")
+        val file = phone.file(phone.log("Wall sit"))
+        val mayEnd = CompletableDeferred<Unit>()
+        val other = launch(start = CoroutineStart.UNDISPATCHED) {
+            imports.withoutImport { mayEnd.await() }
+        }
+
+        imports.read(file)
+        val waiting = assertIs<ImportStep.Reading>(imports.step.value)
+        imports.cancel(waiting)
+        imports.read(file)
+        // Long enough to read such a small file many times
+        withContext(Dispatchers.IO) { delay(300) }
+        assertIs<ImportStep.Reading>(imports.step.value)
+
+        mayEnd.complete(Unit)
+        other.join()
+        imports.replace(imports.question())
+        imports.end()
+        assertEquals("Wall sit", phone.content().exercises.single().name)
+    }
+
+    @Test
+    fun `nothing else starts until the import is over`() = runTest {
+        phone.edit("Back squat")
+        imports.read(phone.file(phone.log("Wall sit")))
+        val other = async(start = CoroutineStart.UNDISPATCHED) {
+            imports.withoutImport { phone.content().exercises.single().name }
+        }
+        val question = imports.question()
+        assertFalse(other.isCompleted)
+
+        imports.replace(question)
+
+        assertEquals("Wall sit", other.await())
+    }
+
+    @Test
+    fun `an import goes on when the other work has failed`() = runTest {
+        assertFailsWith<IllegalStateException> { imports.withoutImport { error("Refused") } }
+
+        imports.import(phone.file(phone.log("Wall sit")))
+
+        assertEquals("Wall sit", phone.content().exercises.single().name)
+    }
+
+    /** Many quick tries, because each side can be a moment faster than the other. */
+    @Test
+    fun `they never run at the same time`() = runTest {
+        phone.edit("Back squat")
+        val file = phone.file(phone.log("Wall sit"))
+        val overlaps = AtomicInteger()
+        val work = launch(Dispatchers.Default) {
+            while (isActive) {
+                imports.withoutImport {
+                    repeat(20) {
+                        if (imports.step.value is ImportStep.Asking) overlaps.incrementAndGet()
+                        yield()
+                    }
+                }
+            }
+        }
+
+        repeat(100) {
+            imports.read(file)
+            imports.cancel(imports.question())
+        }
+
+        work.cancelAndJoin()
+        assertEquals(0, overlaps.get())
     }
 
     @Test

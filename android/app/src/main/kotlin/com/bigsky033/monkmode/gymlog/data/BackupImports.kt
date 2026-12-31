@@ -21,6 +21,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** How far a [replacement] is. Nothing has changed until the last step. */
@@ -89,6 +91,26 @@ class BackupImports @Inject constructor(
     /** What is going on. Null most of the time. Only one import can go on at a time. */
     val step: StateFlow<ImportStep?> = mutableStep.asStateFlow()
 
+    /** How many [withoutImport] are running. */
+    private val others = MutableStateFlow(0)
+
+    /**
+     * Runs [work], such as an Automatic Backup, while no import is going on. Otherwise it waits for the end of that one. The
+     * next import waits until [work] is done, before it reads anything. So [work] has to end at some time.
+     */
+    suspend fun <T> withoutImport(work: suspend () -> T): T {
+        while (true) {
+            step.first { it == null }
+            // Both sides first say that they start, and then look at the other one. So at least one of them notices.
+            others.update { it + 1 }
+            try {
+                if (step.value == null) return work()
+            } finally {
+                others.update { it - 1 }
+            }
+        }
+    }
+
     private val mutableFailure = MutableStateFlow<ImportFailure?>(null)
 
     /** Why the last one did not happen, until the user knows of it. */
@@ -149,6 +171,7 @@ class BackupImports @Inject constructor(
         mutableDone.value = null
         scope.launch {
             start.join()
+            others.first { it == 0 }
             val result = runCatching {
                 val file = decodeBackup {
                     val stream = open() ?: throw IOException("There is no such file")
