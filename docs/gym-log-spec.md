@@ -102,6 +102,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
 - Settings are not part of a Backup.
 - Android's own backup to the user's Google account stays on, but only when the phone can encrypt it with the screen lock.
+- When Android copies the data straight from the old phone to a new one, it may do that without encryption, because nothing leaves the two phones.
 
 ## Look
 
