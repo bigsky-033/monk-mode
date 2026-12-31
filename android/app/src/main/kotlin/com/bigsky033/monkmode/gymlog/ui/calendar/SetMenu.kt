@@ -24,6 +24,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.isSameLabel
 import com.bigsky033.monkmode.gymlog.domain.setNumbers
+import com.bigsky033.monkmode.gymlog.ui.NoteInput
 import com.bigsky033.monkmode.gymlog.ui.OptionChip
 import com.bigsky033.monkmode.gymlog.ui.Sheet
 import com.bigsky033.monkmode.gymlog.ui.SheetScope

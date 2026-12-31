@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.ui.NoteInput
 
 /** What is rarely done with a whole entry. It has the [place] among [count] entries, and the menu stays while it moves. */
 @Composable
