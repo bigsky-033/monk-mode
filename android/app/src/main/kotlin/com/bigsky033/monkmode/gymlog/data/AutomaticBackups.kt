@@ -1,0 +1,106 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import android.content.Context
+import android.net.Uri
+import android.util.Log
+import androidx.core.net.toUri
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * Saves a Backup after each Finish, in the folder that the user has chosen. No screen waits for it, and nothing that goes
+ * wrong here reaches the Workout.
+ */
+@Singleton
+class AutomaticBackups @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val saver: BackupSaver,
+    private val settings: SettingsStore,
+    private val imports: BackupImports,
+    finished: FinishedWorkouts
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** One Backup after the other. */
+    private val turn = Mutex()
+
+    private val mutableFailure = MutableStateFlow<BackupTrouble?>(null)
+
+    /** Why the last one has failed, until the user knows of it. The app shows it, whichever screen is open. */
+    val failure: StateFlow<BackupTrouble?> = mutableFailure.asStateFlow()
+
+    init {
+        scope.launch {
+            // What is finished during a Backup leads to only one more, because this skips all numbers but the last
+            finished.count.collect { if (it > 0) safely { save() } }
+        }
+    }
+
+    /** The user has chosen the folder with this [address]. A first Backup shows at once whether it works. */
+    fun choose(address: Uri): Job = scope.launch { safely { chooseNow(address) } }
+
+    private suspend fun chooseNow(address: Uri) {
+        val folder = open("$address")
+        runCatching { folder.keepAccess() }
+            .onFailure { return report(BackupTrouble.FolderLost) }
+        val name = runCatching { folder.name() }.getOrDefault("")
+        settings.saveBackupFolder(ChosenFolder("$address", name)).onFailure { return }
+        save()
+    }
+
+    private fun open(address: String) = BackupFolder(context.contentResolver, address.toUri())
+
+    private suspend fun save() = turn.withLock { saveNow() }
+
+    private suspend fun saveNow() {
+        val folder = settings.backup.first().folder ?: return
+        if (saveTo(folder) == null) return
+        // The user does not hear of it. The Backup is there, and the next one makes up for it.
+        runCatching { saver.deleteOlder(open(folder.address)) }
+            .onFailure { Log.w("MonkMode", "Older Automatic Backups are still there", it) }
+    }
+
+    /** Returns null when there is no new one. */
+    private suspend fun saveTo(folder: ChosenFolder): Instant? {
+        val result = runCatching {
+            imports.withoutImport { saver.saveTo(open(folder.address)) }
+        }
+        val trouble = result.exceptionOrNull()?.let {
+            Log.w("MonkMode", "No Automatic Backup", it)
+            if (it is FolderLostException) BackupTrouble.FolderLost else BackupTrouble.NotSaved
+        }
+        settings.changeBackup {
+            it.copy(lastSaved = result.getOrNull() ?: it.lastSaved, trouble = trouble)
+        }
+        mutableFailure.value = trouble
+        return result.getOrNull()
+    }
+
+    /** Whatever happens, the app goes on, and so does this with the next Workout. */
+    private suspend fun safely(work: suspend () -> Unit) {
+        runCatching { work() }.onFailure { Log.w("MonkMode", "No Automatic Backup", it) }
+    }
+
+    /** The user must hear of it. */
+    fun report(trouble: BackupTrouble) {
+        mutableFailure.value = trouble
+    }
+
+    /** The user knows of [failure]. */
+    fun clearFailure() {
+        mutableFailure.value = null
+    }
+}

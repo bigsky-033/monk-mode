@@ -17,6 +17,8 @@ class BackupTestPhone(root: File) : AutoCloseable {
     val settingsFile = InMemorySettings()
     val settings = SettingsStore(settingsFile, phone.writes)
     val saver = BackupSaver(phone.data, settings, clock)
+    val finished = FinishedWorkouts()
+    val imports = phone.start()
 
     val address = documents.createFolder("Backups")
     val folder = BackupFolder(phone.context.contentResolver, address)
@@ -41,9 +43,19 @@ class BackupTestPhone(root: File) : AutoCloseable {
         }
     }
 
+    /** Each one stands for the next start of the app. */
+    fun start(settings: SettingsStore = this.settings, finished: FinishedWorkouts = this.finished) =
+        AutomaticBackups(
+            phone.context,
+            BackupSaver(phone.data, settings, clock),
+            settings,
+            imports,
+            finished
+        )
+
     fun file(name: String) = documents.file("Backups/$name")
 
-    /** Only stores it. */
+    /** Without the first Backup, which only [AutomaticBackups] saves. */
     suspend fun chooseFolder() =
         settings.saveBackupFolder(ChosenFolder("$address", "Backups")).getOrThrow()
 
@@ -76,6 +88,12 @@ class BackupTestPhone(root: File) : AutoCloseable {
     }
 
     suspend fun status() = settings.backup.first()
+
+    /** What the screen does after a Workout, here for one with an Exercise of this [name]. */
+    suspend fun finish(name: String) {
+        phone.edit(name)
+        finished.add()
+    }
 
     override fun close() = phone.close()
 }

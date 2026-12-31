@@ -1,0 +1,245 @@
+package com.bigsky033.monkmode.gymlog.data
+
+import android.content.ContentResolver
+import android.net.Uri
+import java.util.concurrent.CountDownLatch
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowContentResolver
+
+private const val NEW = "gym-log-auto-20300514-190000.json"
+private const val NEXT = "gym-log-auto-20300514-190001.json"
+
+@RunWith(RobolectricTestRunner::class)
+class AutomaticBackupsTest {
+    @get:Rule
+    val root = TemporaryFolder()
+
+    private lateinit var phone: BackupTestPhone
+    private lateinit var backups: AutomaticBackups
+
+    @BeforeTest
+    fun start() {
+        phone = BackupTestPhone(root.root)
+        backups = phone.start()
+    }
+
+    @AfterTest
+    fun close() {
+        ForgetfulPhone.keepsAccess = true
+        phone.close()
+    }
+
+    @Test
+    fun `a Backup is saved after a Finish, with everything the user has done before`() = runTest {
+        choose(phone.address)
+        val mayBeSaved = CompletableDeferred<Unit>()
+        launch { phone.phone.writes.run { mayBeSaved.await() } }
+        testScheduler.runCurrent()
+        val last = launch { phone.phone.edit("Back squat") }
+        testScheduler.runCurrent()
+
+        phone.finished.add()
+        mayBeSaved.complete(Unit)
+        last.join()
+
+        assertEquals(phone.clock.instant(), waitFor { it.lastSaved != null }.lastSaved)
+        assertEquals(listOf(NEW), phone.backups())
+        phone.assertHasLog(NEW)
+        assertNull(backups.failure.value)
+    }
+
+    @Test
+    fun `a chosen folder gets a first Backup at once`() = runTest {
+        phone.phone.edit("Back squat")
+
+        choose(phone.address)
+
+        assertEquals(ChosenFolder("${phone.address}", "Backups"), phone.status().folder)
+        assertEquals(phone.clock.instant(), phone.status().lastSaved)
+        phone.assertHasLog(NEW)
+    }
+
+    @Test
+    fun `several quick Finishes lead to one Backup, and to one more that has all of them`() =
+        runTest {
+            choose(phone.address)
+            val isWriting = CountDownLatch(1)
+            val mayGoOn = CountDownLatch(1)
+            phone.documents.onRead = {
+                isWriting.countDown()
+                mayGoOn.await()
+            }
+            phone.finish("Back squat")
+            isWriting.await()
+            listOf("Wall sit", "Elliptical", "Air squat").forEach { phone.finish(it) }
+            phone.clock.time = phone.clock.time.plusSeconds(1)
+            mayGoOn.countDown()
+
+            waitFor { it.lastSaved == phone.clock.instant() }
+
+            assertEquals(listOf(NEW, NEXT), phone.backups())
+            phone.assertHasLog(NEXT)
+        }
+
+    @Test
+    fun `a folder that is gone is a trouble until another one works`() = runTest {
+        phone.phone.edit("Back squat")
+        choose(phone.address)
+        val lastSaved = assertNotNull(phone.status().lastSaved)
+        phone.documents.file("Backups").deleteRecursively()
+        phone.clock.time = phone.clock.time.plusDays(1)
+
+        phone.finish("Wall sit")
+
+        assertEquals(BackupTrouble.FolderLost, backups.failure.first { it != null })
+        val status = phone.status()
+        assertEquals(BackupTrouble.FolderLost, status.trouble)
+        assertEquals(lastSaved, status.lastSaved)
+        backups.clearFailure()
+        assertNull(backups.failure.value)
+
+        choose(phone.documents.createFolder("Other"))
+        assertEquals("Other", phone.status().folder?.name)
+        assertEquals(phone.clock.instant(), phone.status().lastSaved)
+        assertNull(phone.status().trouble)
+        assertEquals(1, phone.documents.file("Other").list()!!.size)
+        assertNull(backups.failure.value)
+    }
+
+    @Test
+    fun `only one is saved at a time`() = runTest {
+        phone.phone.edit("Back squat")
+        val hold = holdNextBackup()
+        val first = backups.choose(phone.address)
+        hold.isReached.await()
+
+        val second = backups.choose(phone.address)
+        // Long enough to create a file
+        withContext(Dispatchers.IO) { delay(300) }
+        assertEquals(listOf(NEW), phone.backups())
+
+        hold.mayGoOn.countDown()
+        joinAll(first, second)
+        assertEquals(listOf(NEW, NEXT), phone.backups())
+    }
+
+    private class Hold {
+        val isReached = CountDownLatch(1)
+        val mayGoOn = CountDownLatch(1)
+    }
+
+    /** The next Backup writes its file, and then waits before it reads it back. */
+    private fun holdNextBackup() = Hold().also { hold ->
+        phone.documents.onRead = {
+            phone.documents.onRead = {}
+            hold.isReached.countDown()
+            hold.mayGoOn.await()
+        }
+    }
+
+    @Test
+    fun `whatever the app behind the folder does, it is only a trouble`() = runTest {
+        phone.phone.edit("Back squat")
+        choose(phone.address)
+        val before = phone.backups()
+        val documents = phone.documents
+        val troubles = listOf<(Boolean) -> Unit>(
+            { documents.isFull = it },
+            { documents.onRead = { if (it) throw StackOverflowError("Broken by the test") } },
+            { documents.rename = { name -> if (it) throw OutOfMemoryError() else name } }
+        )
+        troubles.forEach { hasTrouble ->
+            hasTrouble(true)
+            phone.finish("Wall sit")
+            assertEquals(BackupTrouble.NotSaved, backups.failure.first { it != null })
+            assertEquals(before, phone.backups())
+            backups.clearFailure()
+            hasTrouble(false)
+        }
+
+        phone.finish("Elliptical")
+        waitFor { it.trouble == null }
+        assertEquals(before.size + 1, phone.backups().size)
+    }
+
+    @Test
+    fun `a Finish during an import is saved when the import is over`() = runTest {
+        phone.phone.edit("Back squat")
+        choose(phone.address)
+        phone.imports.read(phone.phone.file(phone.phone.log("Wall sit")))
+        val question = phone.imports.question()
+
+        phone.clock.time = phone.clock.time.plusSeconds(1)
+        phone.finished.add()
+        phone.imports.replace(question)
+        phone.imports.end()
+
+        waitFor { it.lastSaved == phone.clock.instant() }
+        assertEquals("Wall sit", phone.phone.content().exercises.single().name)
+        phone.assertHasLog(NEXT)
+    }
+
+    @Test
+    fun `nothing happens without a folder`() = runTest {
+        phone.finish("Back squat")
+        phone.phone.writes.run { }
+
+        assertEquals(BackupStatus(), phone.status())
+        assertEquals(emptyList(), phone.backups())
+        assertNull(backups.failure.value)
+    }
+
+    @Test
+    @Config(shadows = [ForgetfulPhone::class])
+    fun `a folder whose access cannot be kept is not chosen`() = runTest {
+        choose(phone.address)
+        ForgetfulPhone.keepsAccess = false
+
+        choose(phone.documents.createFolder("Other"))
+
+        assertEquals(BackupTrouble.FolderLost, backups.failure.value)
+        assertEquals("${phone.address}", phone.status().folder?.address)
+        assertTrue(phone.folder.hasAccess)
+    }
+
+    /** The user chooses it, and its first Backup is done, if there is something in the gym log. */
+    private suspend fun choose(address: Uri) = backups.choose(address).join()
+
+    private suspend fun waitFor(isReached: (BackupStatus) -> Boolean) =
+        phone.settings.backup.first(isReached)
+}
+
+/** Android refuses to keep an access that nobody has given. Robolectric does not. */
+@Implements(ContentResolver::class)
+class ForgetfulPhone : ShadowContentResolver() {
+    @Implementation
+    override fun takePersistableUriPermission(uri: Uri, modeFlags: Int) {
+        if (!keepsAccess) throw SecurityException("Refused by the test")
+        super.takePersistableUriPermission(uri, modeFlags)
+    }
+
+    companion object {
+        var keepsAccess = true
+    }
+}
