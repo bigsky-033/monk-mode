@@ -1,6 +1,8 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
@@ -134,7 +136,10 @@ class StartFromRoutineScreenTest {
     }
 
     private fun startWith(routine: String, detail: String): SemanticsMatcher =
-        hasText(routine) and hasText(detail) and hasClickAction()
+        hasText(routine) and hasText(detail) and hasClickAction() and isButton
+
+    /** What a screen reader says after the texts. */
+    private val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
     private fun text(@StringRes id: Int, vararg arguments: Any) = robot.text(id, *arguments)
 }
