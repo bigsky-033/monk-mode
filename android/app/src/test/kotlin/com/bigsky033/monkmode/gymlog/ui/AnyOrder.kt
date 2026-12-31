@@ -21,6 +21,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -92,6 +93,8 @@ class AnyOrder<T : Any>(
             assertEquals(listOf(following), waiting)
             checkSaved()
         }
+        repeat(10) { step() }
+        if (random.nextBoolean()) endScreen() else import()
     }
 
     private suspend fun step() {
@@ -276,6 +279,24 @@ class AnyOrder<T : Any>(
 
     private fun leaveOutDeleted() {
         expected = expected?.filter { it.exerciseId != benchPress.id }
+    }
+
+    /** The last changes come right before the end of the screen, and right after it. */
+    private suspend fun endScreen() {
+        accept()
+        if (random.nextBoolean()) type()
+        phone.screen.cancel()
+        type()
+        rest()
+        assertEquals(expected, content.read()?.let(content::lines))
+    }
+
+    /** The user goes on for a moment, but nothing of that comes into the new gym log. */
+    private suspend fun import() {
+        phone.ask({ replaceGymLog(writes) }) { }
+        repeat(10) { step() }
+        rest()
+        assertNull(content.read())
     }
 
     /** By one that has only the [exercises]. */
