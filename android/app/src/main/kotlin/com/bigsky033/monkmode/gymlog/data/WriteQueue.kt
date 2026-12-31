@@ -121,8 +121,11 @@ class WriteQueue @Inject constructor() {
 internal data class UnsavedChanges(
     /** The gym log that they belong to. */
     val log: LogId = LogId(),
-    /** The Workout on screen. After a failed write, it can take a while until it is saved. */
-    val onScreen: Workout? = null,
+    /**
+     * The Workout on screen. After a failed write, it can take a while until it is saved. There is only one place for it,
+     * because the date does not change until then.
+     */
+    val onScreen: UnsavedWorkout? = null,
     /** What Undo would bring back, as long as it is offered. */
     val forUndo: List<Workout> = emptyList(),
     /** By their ID. Those that could not be saved stay here, whichever screen is open. */
@@ -134,21 +137,27 @@ internal data class UnsavedChanges(
     val deletedExercises: Set<String> = emptySet()
 ) {
     fun withoutDeletedExercises() = copy(
-        onScreen = onScreen?.withoutExercises(deletedExercises),
+        onScreen = onScreen?.let { unsaved ->
+            unsaved.workout.withoutExercises(deletedExercises)?.let { unsaved.copy(workout = it) }
+        },
         forUndo = forUndo.mapNotNull { it.withoutExercises(deletedExercises) },
         routines = routines.mapValues { (_, unsaved) ->
             unsaved.copy(routine = unsaved.routine.withoutExercises(deletedExercises))
         }
     )
 
-    fun isInWorkout(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
-        workout.entries.any { it.exerciseId == exerciseId }
-    }
+    fun isInWorkout(exerciseId: String) =
+        (forUndo + listOfNotNull(onScreen?.workout)).any { workout ->
+            workout.entries.any { it.exerciseId == exerciseId }
+        }
 
     fun isInRoutine(exerciseId: String) = routines.values.any { unsaved ->
         unsaved.routine.entries.any { it.exerciseId == exerciseId }
     }
 }
+
+/** A [workout] that is on screen but not saved yet. Only the [screen] that has it can tell that this is over. */
+internal data class UnsavedWorkout(val workout: Workout, val screen: Any)
 
 /**
  * A [routine] that is on screen but not saved yet. Each time the user changes it, there is a new [change], also when the

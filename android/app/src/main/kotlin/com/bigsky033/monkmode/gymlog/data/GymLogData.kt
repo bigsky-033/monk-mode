@@ -106,7 +106,7 @@ class GymLogData @Inject constructor(
         val saved = readSaved()
         val unsaved = writes.unsaved.value
         val withRoutines = saved.copy(routines = saved.routines.with(unsaved))
-        unsaved.onScreen?.let { withRoutines.with(it) } ?: withRoutines
+        unsaved.onScreen?.let { withRoutines.with(it.workout) } ?: withRoutines
     }
 
     private suspend fun readSaved() = Backup(

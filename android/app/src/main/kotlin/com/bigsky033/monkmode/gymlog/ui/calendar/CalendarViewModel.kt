@@ -404,7 +404,7 @@ class CalendarViewModel @Inject constructor(
 
     /** What is still not saved is lost now, and so is Undo. They must not hold on to their Exercises any more. */
     override fun onCleared() {
-        workouts.setUnsaved(null)
+        shown?.let { workouts.setUnsaved(null, screen = it) }
         say(null)
     }
 

@@ -61,7 +61,7 @@ class CatalogStore @Inject constructor(
         savedRoutines: List<RoutineRows>
     ) = useOfExercise(
         id,
-        workouts = savedWorkouts.map { it.toWorkout() } + listOfNotNull(onScreen),
+        workouts = savedWorkouts.map { it.toWorkout() } + listOfNotNull(onScreen?.workout),
         routines = savedRoutines.map { it.toRoutine() } + routines.values.map { it.routine }
     )
 

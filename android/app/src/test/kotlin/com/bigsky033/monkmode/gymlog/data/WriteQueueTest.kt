@@ -174,7 +174,8 @@ class WriteQueueTest {
     @Test
     fun `replacing the log forgets what was not saved`() = runTest {
         val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
-        writes.unsaved.update { it.copy(onScreen = workout, forUndo = listOf(workout)) }
+        val onScreen = UnsavedWorkout(workout, screen = this)
+        writes.unsaved.update { it.copy(onScreen = onScreen, forUndo = listOf(workout)) }
 
         writes.replaceLog { }
 
@@ -184,7 +185,7 @@ class WriteQueueTest {
 
     @Test
     fun `when replacing the log fails, everything stays`() = runTest {
-        val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
+        val workout = UnsavedWorkout(Workout(LocalDate.of(2030, 5, 14)), screen = this)
         writes.unsaved.update { it.copy(onScreen = workout) }
         val log = writes.currentLog
 

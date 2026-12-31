@@ -207,7 +207,7 @@ class DeleteUsedExerciseTest {
             val others = onScreen.copy(
                 entries = onScreen.entries.filter { it.exerciseId != pullover.id }
             )
-            assertEquals(others, writes.unsaved.value.onScreen)
+            assertEquals(others, writes.unsaved.value.onScreen?.workout)
             // The screen has not heard of it yet
             workouts.edit(days[1]) { onScreen }.getOrThrow()
             assertEquals(others, workout(days[1]))

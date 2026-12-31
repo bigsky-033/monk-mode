@@ -62,9 +62,9 @@ private class WorkoutOnSlowPhone(database: GymLogDatabase, private val writes: W
 
     override suspend fun read() = workouts.observe(monday).first()
 
-    override fun setUnsaved(content: Workout?) = workouts.setUnsaved(content)
+    override fun setUnsaved(content: Workout?) = workouts.setUnsaved(content, screen = this)
 
-    override fun findUnsaved() = writes.unsaved.value.onScreen
+    override fun findUnsaved() = writes.unsaved.value.onScreen?.workout
 
     override fun withoutDeletedExercises(content: Workout) =
         workouts.withoutDeletedExercises(content)

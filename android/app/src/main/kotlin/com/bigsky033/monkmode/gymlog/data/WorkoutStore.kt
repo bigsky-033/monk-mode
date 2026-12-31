@@ -168,9 +168,18 @@ class WorkoutStore @Inject constructor(
      * Tells of a [workout] that is on screen but not saved yet, and with null, that there is none any more. Until then,
      * nobody can merge an Exercise that it has into another one, or give it a type that does not fit its Sets.
      * Otherwise it could never be saved. When one is deleted, it is left out of the [workout], and the user was told so.
+     *
+     * [screen] is what shows it. When another one has a Workout that is not saved yet, null does not end that. It can come
+     * late, from a date that is not on screen any more.
      */
-    fun setUnsaved(workout: Workout?) {
-        writes.updateUnsaved(log) { it.copy(onScreen = workout) }
+    fun setUnsaved(workout: Workout?, screen: Any) {
+        writes.updateUnsaved(log) {
+            when {
+                workout != null -> it.copy(onScreen = UnsavedWorkout(workout, screen))
+                it.onScreen?.screen === screen -> it.copy(onScreen = null)
+                else -> it
+            }
+        }
     }
 
     /**
