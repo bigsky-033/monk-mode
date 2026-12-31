@@ -45,6 +45,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.answerBackupOffer
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
 import java.time.LocalDate
@@ -225,6 +226,7 @@ class SeeHistoryTest {
 
     @Test
     fun `opens from a finished Workout, and Back leads to the same place on the same date`() {
+        answerBackupOffer()
         activity.setup()
         tap(hasText("Air squat") and hasText("0/1"))
         val reps = hasSetTextAction() and hasText(text(R.string.logging_reps_of_set, 1))

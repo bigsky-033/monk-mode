@@ -69,6 +69,7 @@ fun MonkModeApp(importViewModel: ImportViewModel = hiltViewModel()) {
     }
     NotSavedDialog()
     ExportFailedDialog()
+    AutomaticBackupDialog()
     ImportDialog(importViewModel)
 }
 

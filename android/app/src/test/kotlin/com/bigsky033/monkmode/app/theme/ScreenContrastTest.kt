@@ -399,6 +399,7 @@ class ScreenContrastTest {
         val warmUp = text(R.string.logging_of_warm_up, 1, text(R.string.logging_tick))
         click(hasContentDescription(warmUp))
         click(hasText(text(R.string.finish)))
+        assertBackupOffer()
         waitFor(hasText(text(R.string.workout_edit)))
         assertEasyToRead()
         assertHistory()
@@ -445,9 +446,19 @@ class ScreenContrastTest {
         click(hasText(text(R.string.cancel)))
 
         click(hasText(text(R.string.finish)))
+        assertBackupOffer()
         waitFor(hasText(text(R.string.undo)))
         waitFor(hasText(text(R.string.workout_edit)))
         assertEasyToRead()
+    }
+
+    /** After the first Finish. */
+    private fun assertBackupOffer() {
+        waitFor(hasText(text(R.string.backup_offer)))
+        assertEasyToRead()
+        app.mainClock.advanceTimeBy(1_000)
+        click(hasText(text(R.string.backup_not_now)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.backup_offer)), WAIT_LIMIT)
     }
 
     /** Not with a touch. Its ripple never ends here, and it would be measured as the background. */

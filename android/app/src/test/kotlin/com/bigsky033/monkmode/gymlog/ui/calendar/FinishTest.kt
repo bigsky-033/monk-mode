@@ -35,6 +35,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.answerBackupOffer
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -394,6 +395,7 @@ class FinishTest {
     }
 
     private fun startWith(exercise: String) {
+        answerBackupOffer()
         activity.setup()
         tap(R.string.calendar_start_empty)
         waitFor(hasText(text(R.string.exercises_search)))

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import com.bigsky033.monkmode.gymlog.ui.answerBackupOffer
 import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import kotlin.test.Test
 import org.junit.Rule
@@ -44,6 +45,7 @@ class WriteNotesTest {
     fun `every kind of note is in the reading view, in Korean`() = writeNotes()
 
     private fun writeNotes() {
+        answerBackupOffer()
         activity.setup()
         startWith("Back squat")
         field(text(R.string.logging_weight_of_set, 1)).performTextInput("62.5")
