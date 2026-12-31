@@ -23,6 +23,8 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 /**
  * Asks for the name of a Routine, as long as the [draft] has one. The [button] does [onSave]. When that has worked, the
  * sheet closes and then calls [onSaved].
+ *
+ * A name that is only a [suggestion] is selected, so typing replaces it.
  */
 @Composable
 fun RoutineNameSheet(
@@ -30,12 +32,18 @@ fun RoutineNameSheet(
     title: String,
     button: String,
     onSave: () -> Unit,
+    suggestion: String? = null,
     onSaved: (routineId: String) -> Unit = {}
 ) {
     val state = draft.state.collectAsStateWithLifecycle().value ?: return
     Sheet(title, onClose = draft::close, hasTypedText = true) {
         val field = remember { FocusRequester() }
-        LaunchedEffect(Unit) { field.requestFocus() }
+        val text = rememberTextInput(state.text, onChange = draft::change)
+        LaunchedEffect(Unit) {
+            field.requestFocus()
+            // The sheet can also come back with a name that the user has typed, such as after the phone was turned
+            if (state.text == suggestion) text.selectToReplace()
+        }
         LaunchedEffect(state.savedAs) {
             val id = state.savedAs ?: return@LaunchedEffect
             slideOut {
@@ -50,7 +58,7 @@ fun RoutineNameSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TextInput(
-                text = rememberTextInput(state.text, onChange = draft::change),
+                text = text,
                 label = stringResource(R.string.routine_name),
                 modifier = Modifier.focusRequester(field),
                 onDone = onSave
