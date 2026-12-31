@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.data
 
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -95,6 +96,34 @@ class WorkoutOfRoutineTest {
         routines.delete(routine.id).getOrThrow()
 
         assertEquals(workout.withoutLink(), saved())
+    }
+
+    @Test
+    fun `a merge changes nothing but the Exercise`() = runTest {
+        val duplicate = newExercise("맨몸 스쿼트", ExerciseType.Reps, WeightUnit.Kg)
+        train()
+        catalog.save(duplicate).getOrThrow()
+
+        val merged = catalog.merge(airSquat.id, into = duplicate.id).getOrThrow()
+
+        assertEquals(MergeResult.Merged, merged)
+        val entries = workout.entries.map {
+            if (it.exerciseId == airSquat.id) it.copy(exerciseId = duplicate.id) else it
+        }
+        assertEquals(workout.copy(entries = entries), saved())
+    }
+
+    @Test
+    fun `without one of its Exercises, the other entries stay as they are`() = runTest {
+        train()
+        val use = catalog.observeUse(airSquat.id).first()
+        assertEquals(ExerciseUse(workouts = 1, sets = 2, routines = 1), use)
+
+        assertEquals(true, catalog.delete(airSquat.id, confirmed = use).getOrThrow())
+
+        val others = workout.entries.filter { it.exerciseId == wallSit.id }
+        assertEquals(2, others.size)
+        assertEquals(workout.copy(entries = others), saved())
     }
 
     /** The screen can still have the link, such as when the change before could not be saved. */

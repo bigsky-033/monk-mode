@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.addAlias
@@ -34,6 +35,7 @@ import com.bigsky033.monkmode.gymlog.domain.partOf
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.domain.rename
 import com.bigsky033.monkmode.gymlog.domain.reopen
+import com.bigsky033.monkmode.gymlog.domain.swap
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.domain.untick
@@ -59,7 +61,7 @@ class ImportRoundTripTest {
     @Test
     fun `everything comes back after the data of the app was cleared`() = runTest {
         val routines = mutableListOf<Routine>()
-        val sets = (0 until 25).flatMap { seed ->
+        val entries = (0 until 25).flatMap { seed ->
             val old = ImportTestPhone(folder.newFolder())
             old.previousData.deleteRecursively()
             RandomUser(old, Random(seed)).train()
@@ -76,9 +78,10 @@ class ImportRoundTripTest {
             assertEquals(text, BackupMaker(new.data, new.clock).text(), "Seed $seed")
             new.close()
             routines += before.routines
-            before.workouts.flatMap { it.workout.entries }.flatMap { it.sets }
+            before.workouts.flatMap { it.workout.entries }
         }
-        assertHasEverything(sets)
+        assertHasEverything(entries.flatMap { it.sets })
+        assertHasEverything(entries)
         assertHasEverything(routines)
     }
 
@@ -92,6 +95,18 @@ class ImportRoundTripTest {
         assertEquals(4, marks.size)
         assertTrue(sets.any { it.label != "" } && sets.any { it.note != "" })
         assertTrue(sets.any { it.values.size > 1 })
+    }
+
+    @JvmName("assertEntriesHaveEverything")
+    private fun assertHasEverything(entries: List<WorkoutEntry>) {
+        val (linked, others) = entries.partition { it.routineId != null }
+        listOf(
+            linked.count { it.targetSets != null && it.targetReps != "" },
+            linked.count { it.targetSets == null && it.targetReps == "" },
+            linked.count { it.routineNote != "" && it.note != "" },
+            // The Routine was deleted
+            others.count { it.targetSets != null }
+        ).let { counts -> assertTrue(counts.all { it > 0 }, "$counts") }
     }
 
     @JvmName("assertRoutinesHaveEverything")
@@ -125,11 +140,13 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
     suspend fun train() {
         val exercises = List(10) { exercise(it) }
         exercises.forEach { phone.catalog.save(it).getOrThrow() }
+        repeat(random.nextInt(1, 5)) { phone.changeRoutines(exercises) }
         repeat(8) { day ->
             phone.clock.time =
                 LocalDateTime.of(2030, 5, 1 + day, 19, 0, 0, random.nextInt(1_000_000_000))
             val workout = workout(phone.clock.time.toLocalDate(), exercises)
             phone.workouts.edit(workout.date) { workout }.getOrThrow()
+            if (random.nextInt(4) == 0) phone.changeRoutines(exercises)
         }
         exercises.filter {
             it.parts.singleOrNull()?.type == ExerciseType.Reps
@@ -138,9 +155,10 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
                 it.changeType(ExerciseType.WeightAndReps, WeightUnit.entries.random(random))
             }.getOrThrow()
         }
-        repeat(random.nextInt(1, 5)) { phone.changeRoutines(exercises) }
         val onScreen = workout(phone.clock.time.toLocalDate(), exercises)
         if (random.nextBoolean()) phone.workouts.setUnsaved(onScreen)
+        phone.routines.observeAll().first().filter { random.nextInt(4) == 0 }
+            .forEach { phone.routines.delete(it.id).getOrThrow() }
     }
 
     private fun text() = texts.random(random)
@@ -191,10 +209,12 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
             .let { if (random.nextBoolean()) it.addTag("b ${text()}").addTag("A") else it }
     }
 
-    private fun workout(date: LocalDate, exercises: List<Exercise>): Workout {
+    private suspend fun workout(date: LocalDate, exercises: List<Exercise>): Workout {
         val byId = exercises.associateBy { it.id }
+        val routines = phone.routines.observeAll().first().filter { random.nextInt(3) == 0 }
+            .fold(Workout(date)) { workout, it -> workout.add(it, exercises) }
         val start = List(random.nextInt(4)) { exercises.random(random) }
-            .fold(Workout(date, emptyList())) { workout, it -> workout.add(it) }
+            .fold(routines) { workout, it -> workout.add(it) }
         val end = (0 until 60).fold(start) { workout, _ -> workout.change(byId) }
         return when (random.nextInt(4)) {
             0 -> end
@@ -208,7 +228,7 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
         val exercise = exercises.getValue(entry.exerciseId)
         val set = entry.sets.random(random)
         val column = exercise.columns.randomOrNull(random)
-        return when (random.nextInt(12)) {
+        return when (random.nextInt(13)) {
             0 -> changeNote(text())
             1 -> changeNoteOfEntry(entry.id, text())
             2 -> changeNoteOfSet(set.id, text())
@@ -219,6 +239,7 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
             7 -> untick(set.id)
             8 -> if (column?.type == ValueType.Weight) switchUnit(entry.id, column) else this
             9 -> tick(set.id, exercise)
+            10 -> swap(entry.id, exercises.values.random(random))
             else -> column?.let { changeValue(set.id, it, it.type.random()) } ?: this
         }
     }
