@@ -106,6 +106,16 @@ class RoutinesViewModelTest {
         assertEquals(listOf(bench, bodyweight, squat), saved())
     }
 
+    @Test
+    fun `a copy has a name of its own, and is right below`() = runTest {
+        listOf(squat, bench).forEach { routines.add(it).getOrThrow() }
+
+        viewModel.copy(squat, "스쿼트 데이 복사본")
+        writes.run { }
+
+        assertEquals(listOf("스쿼트 데이", "스쿼트 데이 복사본", "벤치 데이"), saved().map { it.name })
+    }
+
     /** Such as after the phone had no free space for a moment. */
     @Test
     fun `the next change also saves what could not be saved before`() = runTest {

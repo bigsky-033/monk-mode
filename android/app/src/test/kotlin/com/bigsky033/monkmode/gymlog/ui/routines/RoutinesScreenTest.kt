@@ -1,6 +1,8 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
@@ -78,6 +80,30 @@ class RoutinesScreenTest {
         closeSheet()
 
         waitUntilOrderIs("Squat day", "Bodyweight day", "Bench day")
+    }
+
+    @Test
+    fun `a copy goes right below, with the same Exercises`() = with(robot) {
+        openTab()
+        createRoutine("Squat day")
+        addExercise("Back squat")
+        goBack()
+        createAll("Bench day")
+
+        openMenuOf("Squat day")
+        val copy = hasText(text(R.string.routine_copy))
+        waitFor(copy)
+        // A double tap, before the menu has moved out
+        val tap = app.onNode(copy).fetchSemanticsNode().config[SemanticsActions.OnClick]
+        app.runOnUiThread { repeat(2) { tap.action?.invoke() } }
+
+        waitFor(hasText("Squat day copy") and hasText("1 exercise"))
+        app.mainClock.advanceTimeBy(1_000)
+        // Saved after everything that the second tap has started
+        createAll("Bodyweight day")
+        waitFor(hasText("Bodyweight day") and hasText("0 exercises"))
+        app.onAllNodes(hasText("Squat day copy")).assertCountEquals(1)
+        waitUntilOrderIs("Squat day", "Squat day copy", "Bench day", "Bodyweight day")
     }
 
     private fun RoutineRobot.createAll(vararg names: String) = names.forEach {

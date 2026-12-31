@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.domain.duplicate
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -35,6 +36,11 @@ class RoutinesViewModel @Inject constructor(
         if (creating?.isActive == true) return
         val routine = newRoutine(name.text)
         creating = run { routines.add(routine).onSuccess { newName.markSaved(routine.id) } }
+    }
+
+    /** Puts a copy with this [name] right below the [routine]. */
+    fun copy(routine: Routine, name: String) {
+        run { routines.add(routine.duplicate(name), below = routine.id) }
     }
 
     fun moveUp(id: String) {
