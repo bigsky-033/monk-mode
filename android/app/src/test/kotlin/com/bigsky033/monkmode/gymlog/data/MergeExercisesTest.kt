@@ -1,7 +1,6 @@
 package com.bigsky033.monkmode.gymlog.data
 
 import androidx.room3.executeSQL
-import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -47,13 +46,13 @@ class MergeExercisesTest {
     fun `all entries belong to the other one, and nothing else about any Workout changes`() =
         runTest {
             train()
-            val before = tables()
+            val before = database.tables()
             assertEquals(mapOf(squat.id to 2, duplicate.id to 3, deadlift.id to 1), entryCounts())
 
             assertEquals(merged, catalog.merge(duplicate.id, squat.id))
 
             assertEquals(mapOf(squat.id to 5, deadlift.id to 1), entryCounts())
-            val after = tables()
+            val after = database.tables()
             listOf("workout", "workout_entry", "workout_set").forEach { table ->
                 val rows = before.getValue(table)
                 rows.first().keys.forEach { column ->
@@ -190,7 +189,7 @@ class MergeExercisesTest {
         val reversed = shared.copy(id = "3", name = "컬 3", parts = shared.parts.reversed())
         val timed = newExercise("월 싯", ExerciseType.Time, WeightUnit.Kg)
         listOf(shared, separate, reversed, timed).forEach { catalog.save(it).getOrThrow() }
-        val before = tables()
+        val before = database.tables()
 
         listOf(
             Triple(duplicate, timed, MergeProblem.Types),
@@ -206,14 +205,14 @@ class MergeExercisesTest {
         assertTrue(catalog.merge("unknown", squat.id).isFailure)
         assertTrue(catalog.merge(squat.id, "unknown").isFailure)
 
-        assertEquals(before, tables())
+        assertEquals(before, database.tables())
     }
 
     @Test
     fun `refused while a Workout with it is not saved, or Undo can bring one back`() = runTest {
         train()
         val onlyOnScreen = Workout(monday.plusDays(2)).add(duplicate)
-        val before = tables()
+        val before = database.tables()
 
         listOf<(Workout?) -> Unit>(
             { workouts.setUnsaved(it) },
@@ -222,7 +221,7 @@ class MergeExercisesTest {
             tell(onlyOnScreen)
             val refused = Result.success(MergeResult.WorkoutNotSaved)
             assertEquals(refused, catalog.merge(duplicate.id, squat.id))
-            assertEquals(before, tables())
+            assertEquals(before, database.tables())
             tell(null)
         }
 
@@ -235,7 +234,7 @@ class MergeExercisesTest {
     fun `a merge that fails halfway changes nothing`() = runTest {
         train()
         val lastEntry = workout(tuesday).entries.last().id
-        val before = tables()
+        val before = database.tables()
 
         listOf(
             // The entries before it have moved already
@@ -255,7 +254,7 @@ class MergeExercisesTest {
             )
             val result = catalog.merge(duplicate.id, squat.id)
             assertTrue(result.exceptionOrNull() is SQLiteException, step)
-            assertEquals(before, tables(), step)
+            assertEquals(before, database.tables(), step)
             execute("DROP TRIGGER refuse")
         }
 
@@ -316,29 +315,8 @@ class MergeExercisesTest {
 
     private suspend fun exercises() = catalog.observeAll().first().toSet()
 
-    private suspend fun entryCounts() = tables().getValue("workout_entry")
+    private suspend fun entryCounts() = database.tables().getValue("workout_entry")
         .mapNotNull { it["exercise_id"] }.groupingBy { it }.eachCount()
-
-    /** Everything that is stored. A column that comes later is there, too. */
-    private suspend fun tables(): Map<String, List<Map<String, String?>>> {
-        val names = rows("SELECT name FROM sqlite_master WHERE type = 'table'")
-            .map { it.getValue("name").orEmpty() }
-        return names.associateWith { rows("SELECT * FROM $it ORDER BY rowid") }
-    }
-
-    private suspend fun rows(sql: String) = database.useReaderConnection { connection ->
-        connection.usePrepared(sql) { row ->
-            buildList {
-                while (row.step()) {
-                    add(
-                        (0 until row.getColumnCount()).associate {
-                            row.getColumnName(it) to if (row.isNull(it)) null else row.getText(it)
-                        }
-                    )
-                }
-            }
-        }
-    }
 
     private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 }

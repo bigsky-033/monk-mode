@@ -28,6 +28,27 @@ inline fun <T> GymLogDatabase.use(block: (GymLogDatabase) -> T): T = try {
     close()
 }
 
+/** Everything that is stored, with every row of each table by its columns. A column that comes later is there, too. */
+suspend fun GymLogDatabase.tables(): Map<String, List<Map<String, String?>>> {
+    val names = rows("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .map { it.getValue("name").orEmpty() }
+    return names.associateWith { rows("SELECT * FROM $it ORDER BY rowid") }
+}
+
+private suspend fun GymLogDatabase.rows(sql: String) = useReaderConnection { connection ->
+    connection.usePrepared(sql) { row ->
+        buildList {
+            while (row.step()) {
+                add(
+                    (0 until row.getColumnCount()).associate {
+                        row.getColumnName(it) to if (row.isNull(it)) null else row.getText(it)
+                    }
+                )
+            }
+        }
+    }
+}
+
 /**
  * Creates [file] the way [version] of the database left it on a phone, and runs [inserts] on it.
  * The tables come from the schema that the build saved for this version. Opening the file with
