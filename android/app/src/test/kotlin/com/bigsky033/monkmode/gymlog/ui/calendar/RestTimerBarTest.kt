@@ -324,6 +324,7 @@ class RestTimerBarTest {
         calendar.show(entry())
         waitFor(startButton)
         app.onNode(startButton).assertIsDisplayed()
+        app.onNode(hasText(text(R.string.finish))).assertIsDisplayed()
     }
 
     /** Only there, the keyboard takes its room away from the screen. */

@@ -77,7 +77,9 @@ fun CalendarScreen(
                     CalendarAboveWorkout(
                         height = maxHeight,
                         calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
-                        workout = { SelectedDate(it, viewModel, onHistory) }
+                        workout = {
+                            SelectedDate(it, viewModel, onHistory, hasTitle = !isOnlyForField)
+                        }
                     )
                 }
                 MessageBar(
@@ -96,7 +98,8 @@ fun CalendarScreen(
 private fun SelectedDate(
     state: CalendarState.OfDate,
     viewModel: CalendarViewModel,
-    onHistory: (exerciseId: String) -> Unit
+    onHistory: (exerciseId: String) -> Unit,
+    hasTitle: Boolean
 ) {
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
@@ -118,7 +121,7 @@ private fun SelectedDate(
                 )
         }
     ) {
-        DateTitle(state, viewModel, onDelete = { askedDate = state.date })
+        if (hasTitle) DateTitle(state, viewModel, onDelete = { askedDate = state.date })
         // Apart from the title, where the arrows can be tapped several times quickly
         Column(Modifier.ignoreTaps(hasJustChanged(state::class))) {
             Workout(

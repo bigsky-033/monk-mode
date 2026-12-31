@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -456,6 +457,27 @@ class LoggingTest {
 
         app.setKeyboard(isOpen = false)
         calendar.assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+w640dp-h400dp-land")
+    fun `the whole field is in view above the keyboard of a phone on its side`() {
+        scrollToStart()
+        startWith("Leg Press")
+        val finish = app.onNodeWithText(text(R.string.finish))
+        repeat(3) { app.onNodeWithText(text(R.string.logging_add_set)).performClick() }
+
+        reps(3).performScrollTo().performClick()
+        app.setKeyboard(isOpen = true)
+        reps(3).performTextInput("5")
+
+        // The part of it that is not cut off
+        val shown = with(app.density) { reps(3).fetchSemanticsNode().boundsInRoot.height.toDp() }
+        reps(3).assertHeightIsEqualTo(shown)
+        finish.assertDoesNotExist()
+
+        app.setKeyboard(isOpen = false)
+        finish.assertIsDisplayed()
     }
 
     /** On a low screen, there is only room for the calendar. */

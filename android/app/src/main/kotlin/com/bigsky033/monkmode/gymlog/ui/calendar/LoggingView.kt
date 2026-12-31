@@ -100,10 +100,13 @@ fun LoggingView(
     onMenu: (id: String) -> Unit,
     onHistory: (exerciseId: String) -> Unit
 ) {
-    val spaceBelow = with(LocalDensity.current) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
+    val density = LocalDensity.current
+    val field = with(density) { FieldHeight.toPx() }
+    val spaceBelow = with(density) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     val openCard = rememberOpenCard(state.entries)
     CompositionLocalProvider(
-        LocalBringIntoViewSpec provides remember(spaceBelow) { WithSpaceBelow(spaceBelow) }
+        LocalBringIntoViewSpec provides
+            remember(field, spaceBelow) { WithSpaceBelow(field, spaceBelow) }
     ) {
         Column(
             modifier = Modifier
@@ -238,17 +241,23 @@ private fun rememberOpenCard(entries: List<EntryState>): BringIntoViewRequester 
     return card
 }
 
+private val FieldHeight = 48.dp
+
 /** Room for the next row and "Add set". */
 private val SpaceBelowField = 110.dp
 
 /**
  * Scrolls a bit further than needed, so that what the user needs next is not hidden behind the keyboard.
  */
-private class WithSpaceBelow(private val space: Float) : BringIntoViewSpec {
+private class WithSpaceBelow(private val field: Float, private val space: Float) :
+    BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val hiddenBelow = offset + size + space - containerSize
+        // While the user types, only the line in the middle of the field asks for it
+        val around = ((field - size) / 2).coerceAtLeast(0f)
+        val top = offset - around
+        val hiddenBelow = offset + size + around + space - containerSize
         // The top matters most when not everything fits
-        return if (offset < 0) offset else hiddenBelow.coerceIn(0f, offset)
+        return if (top < 0) top else hiddenBelow.coerceIn(0f, top)
     }
 }
 
