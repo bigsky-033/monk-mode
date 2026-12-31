@@ -69,7 +69,7 @@ class ImportBackupTest {
     @Config(qualifiers = "en")
     fun `imports a Backup and restores the data from before in English`() = importAndRestore(
         import = "Import backup",
-        content = "1 exercise, 1 workout",
+        content = "1 exercise, 0 routines, 1 workout",
         replace = "Replace",
         imported = "Backup imported",
         restore = "Restore data from before the import",
@@ -81,7 +81,7 @@ class ImportBackupTest {
     @Config(qualifiers = "ko")
     fun `imports a Backup and restores the data from before in Korean`() = importAndRestore(
         import = "백업 가져오기",
-        content = "운동 1개, 기록 1개",
+        content = "운동 1개, 루틴 0개, 기록 1개",
         replace = "바꾸기",
         imported = "백업을 가져왔습니다",
         restore = "가져오기 전 데이터로 되돌리기",

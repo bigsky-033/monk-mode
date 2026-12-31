@@ -266,11 +266,15 @@
     <string name="import_from_file">In the file</string>
     <string name="import_from_before">To restore</string>
     <string name="import_in_app">In the app now</string>
-    <!-- The number of exercises, then the number of workouts -->
-    <string name="import_content" translatable="false">%1$s, %2$s</string>
+    <!-- The numbers of exercises, routines and workouts -->
+    <string name="import_content" translatable="false">%1$s, %2$s, %3$s</string>
     <plurals name="import_exercises">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="import_routines">
+        <item quantity="one">%1$d routine</item>
+        <item quantity="other">%1$d routines</item>
     </plurals>
     <plurals name="import_workouts">
         <item quantity="one">%1$d workout</item>

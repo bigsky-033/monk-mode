@@ -155,6 +155,7 @@ private fun Content(@StringRes title: Int, content: BackupSummary, time: OffsetD
             stringResource(
                 R.string.import_content,
                 count(R.plurals.import_exercises, content.exercises),
+                count(R.plurals.import_routines, content.routines),
                 count(R.plurals.import_workouts, content.workouts)
             )
         )

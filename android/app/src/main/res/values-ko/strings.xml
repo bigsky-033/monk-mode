@@ -237,6 +237,9 @@
     <plurals name="import_exercises">
         <item quantity="other">운동 %1$d개</item>
     </plurals>
+    <plurals name="import_routines">
+        <item quantity="other">루틴 %1$d개</item>
+    </plurals>
     <plurals name="import_workouts">
         <item quantity="other">기록 %1$d개</item>
     </plurals>

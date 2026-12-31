@@ -16,6 +16,7 @@ import com.bigsky033.monkmode.gymlog.data.BackupImports
 import com.bigsky033.monkmode.gymlog.data.ImportStep
 import com.bigsky033.monkmode.gymlog.data.ImportTestPhone
 import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,11 +55,11 @@ class ImportDialogTest {
     fun `shows both sides, and what becomes of the current data`() {
         import(phone.log("Back squat"))
         waitFor("In the file")
-        waitFor("1 exercise, 1 workout")
+        waitFor("1 exercise, 0 routines, 1 workout")
         waitFor("May 14, 2030")
         waitFor("As of May 14, 2030, 7:00 PM")
         waitFor("In the app now")
-        waitFor("0 exercises, 0 workouts")
+        waitFor("0 exercises, 0 routines, 0 workouts")
         // There is nothing to keep
         app.onNodeWithText("The app keeps", substring = true).assertDoesNotExist()
         answer("Replace")
@@ -66,7 +67,7 @@ class ImportDialogTest {
         runBlocking { phone.edit("Wall sit") }
         phone.clock.time = phone.clock.time.plusDays(1)
         import(phone.log("Elliptical"))
-        waitFor("2 exercises, 1 workout")
+        waitFor("2 exercises, 0 routines, 1 workout")
         waitFor(KEEPS_NOW)
         app.onNodeWithText("Kept from before", substring = true).assertDoesNotExist()
         answer("Replace")
@@ -89,7 +90,7 @@ class ImportDialogTest {
 
         import(phone.log("Air squat"))
         waitFor("Kept from before (stays)")
-        waitFor("1 exercise, 0 workouts")
+        waitFor("1 exercise, 0 routines, 0 workouts")
         waitFor("As of May 14, 2030, 7:00 PM")
         waitFor("You have not changed the current data since it was imported", substring = true)
         answer("Cancel")
@@ -97,7 +98,7 @@ class ImportDialogTest {
         runBlocking { phone.edit("Elliptical") }
         import(phone.log("Air squat"))
         waitFor("Kept from before (will be deleted)")
-        waitFor("1 exercise, 0 workouts")
+        waitFor("1 exercise, 0 routines, 0 workouts")
         waitFor("As of May 14, 2030, 7:00 PM")
         waitFor(KEEPS_NOW)
     }
@@ -119,16 +120,11 @@ class ImportDialogTest {
         val one = phone.log("Back squat")
         phone.clock.time = phone.clock.time.plusMonths(1)
         val other = phone.log("Wall sit")
+        val routines = listOf(newRoutine("Squat day"), newRoutine("Bench day"))
 
-        import(
-            Backup(
-                one.exercises + other.exercises,
-                emptyList(),
-                one.workouts + other.workouts
-            )
-        )
+        import(one.copy(one.exercises + other.exercises, routines, one.workouts + other.workouts))
 
-        waitFor("2 exercises, 2 workouts")
+        waitFor("2 exercises, 2 routines, 2 workouts")
         waitFor("May 14, 2030 – Jun 14, 2030")
     }
 
