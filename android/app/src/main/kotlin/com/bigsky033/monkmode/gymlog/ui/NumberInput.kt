@@ -61,6 +61,8 @@ fun NumberInput(
     modifier: Modifier = Modifier,
     /** Whether the number counts already. It then looks like a text, but can still be changed. */
     isDone: Boolean = false,
+    /** Whether it may be only a suggestion so far, like the values of last time. It is paler then. */
+    isSuggestion: Boolean = !isDone,
     hasDecimals: Boolean = false,
     /** Stands below the number. */
     smallText: SmallText? = null,
@@ -76,7 +78,7 @@ fun NumberInput(
     }
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge.copy(
-        color = if (isDone || text.isFocused) colors.onSurface else colors.onSurfaceVariant,
+        color = if (isSuggestion && !text.isFocused) colors.onSurfaceVariant else colors.onSurface,
         fontSize = 20.sp,
         fontWeight = if (isDone) FontWeight.Bold else null,
         // A part of the font size, so that it shrinks with it
