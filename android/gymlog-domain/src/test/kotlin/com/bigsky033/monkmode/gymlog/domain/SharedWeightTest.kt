@@ -69,6 +69,29 @@ class SharedWeightTest {
     }
 
     @Test
+    fun `it can be for the reps of one Part and for the time of another`() {
+        val superset = superset(
+            partOf(ExerciseType.WeightAndReps, Kg, "Shrug"),
+            partOf(ExerciseType.WeightAndTime, Kg, "Wall sit")
+        )
+
+        val set = log(superset, 2_200, 15, 45)
+
+        assertEquals(
+            listOf(PartValues(2_200, Kg, reps = 15), PartValues(2_200, Kg, seconds = 45)),
+            set.values
+        )
+        val inLb = workoutOf(set).switchUnit("entry", superset.columns.first())
+        assertEquals(
+            listOf(
+                PartValues(4_900, Lb, reps = 15, originalWeight = 2_200),
+                PartValues(4_900, Lb, seconds = 45, originalWeight = 2_200)
+            ),
+            inLb.set.values
+        )
+    }
+
+    @Test
     fun `its unit and its Original Weight switch for all Parts together`() {
         val start = workoutOf(log(curls, 10_000, 11, 12))
 
@@ -103,6 +126,7 @@ class SharedWeightTest {
     fun `it needs two Parts with a weight, and one unit`() {
         val withWeight = ExerciseType.WeightAndReps
         assertTrue(canShareWeight(listOf(withWeight, ExerciseType.Time, withWeight)))
+        assertTrue(canShareWeight(listOf(withWeight, ExerciseType.WeightAndTime)))
         assertFalse(canShareWeight(listOf(withWeight, ExerciseType.Reps)))
 
         assertFailsWith<IllegalArgumentException> {

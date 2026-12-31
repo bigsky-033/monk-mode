@@ -88,6 +88,25 @@ class SwitchUnitTest {
     }
 
     @Test
+    fun `a time next to the weight stays, and counts for a tick as before`() {
+        val plank = newExercise("Plank", ExerciseType.WeightAndTime, Lb)
+        val (weight, seconds) = plank.columns
+        val start = workoutOf(WorkoutSet("1", listOf(PartValues(10_000, Lb))))
+        assertEquals(start, start.tick("1", plank))
+
+        val timed = start.changeValue("1", seconds, 45)
+        val switched = timed.switchUnit("entry", weight)
+
+        val inKg = PartValues(4_500, Kg, seconds = 45, originalWeight = 10_000)
+        assertEquals(inKg, switched.sets.single().values.single())
+        assertEquals(Kg, switched.entries.single().unitOf(weight))
+        assertEquals(timed, switched.switchUnit("entry", weight))
+        val done = switched.tick("1", plank)
+        assertTrue(done.sets.single().performed)
+        assertEquals(done, done.switchUnit("entry", weight))
+    }
+
+    @Test
     fun `without a weight, nothing changes`() {
         val workout = workoutOf(WorkoutSet("a", listOf(PartValues(reps = 8))))
 

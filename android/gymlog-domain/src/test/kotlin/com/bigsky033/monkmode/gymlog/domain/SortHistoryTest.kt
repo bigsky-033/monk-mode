@@ -145,6 +145,29 @@ class SortHistoryTest {
         )
     }
 
+    @Test
+    fun `sorts by the weight or by the time of an Exercise that has both`() {
+        val (weight, seconds) = newExercise("Plank", ExerciseType.WeightAndTime, Kg).columns
+        val rows = listOf(
+            row("45 kg, 50", PartValues(4_500, Kg, seconds = 50)),
+            row("100 lb, 45", PartValues(10_000, Lb, seconds = 45)),
+            row("60", PartValues(unit = Kg, seconds = 60))
+        )
+
+        assertEquals(
+            listOf("100 lb, 45", "45 kg, 50", "60"),
+            sortHistory(rows, weight, Descending).names
+        )
+        assertEquals(
+            listOf("45 kg, 50", "100 lb, 45", "60"),
+            sortHistory(rows, weight, Ascending).names
+        )
+        assertEquals(
+            listOf("60", "45 kg, 50", "100 lb, 45"),
+            sortHistory(rows, seconds, Descending).names
+        )
+    }
+
     private val List<HistoryRow>.names get() = map { it.set.id }
 
     /** The Set has the [name] as its ID. */

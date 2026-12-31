@@ -51,10 +51,14 @@ class ValueColumnTest {
         }
         val withWeight = ExerciseType.WeightAndReps
         val reps = ExerciseType.Reps
+        val timed = ExerciseType.WeightAndTime
 
         assertTrue(fits(withWeight, withWeight, sharedWeight = true))
         assertTrue(fits(withWeight, reps))
         assertTrue(fits(reps, ExerciseType.Time, reps, ExerciseType.Done))
+        assertTrue(fits(timed, reps))
+        assertTrue(fits(withWeight, timed, sharedWeight = true))
+        assertFalse(fits(withWeight, timed))
         assertFalse(fits(withWeight, withWeight))
         assertFalse(fits(withWeight, withWeight, withWeight, sharedWeight = true))
         assertFalse(fits(reps, reps, reps, reps))
