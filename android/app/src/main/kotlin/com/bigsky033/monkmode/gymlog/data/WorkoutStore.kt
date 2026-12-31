@@ -95,6 +95,17 @@ class WorkoutStore @Inject constructor(
         }
 
     /**
+     * What a new entry with one of these Exercises can start with, when it is added to a Workout: entries from [before]
+     * that date, the latest one first, with only their performed Sets.
+     *
+     * These are not all entries. Of those with the same Exercise, the same Routine and the same units, only the latest one
+     * can count as last time.
+     */
+    suspend fun fillInCandidates(exerciseIds: Set<String>, before: LocalDate): List<WorkoutEntry> =
+        dao.findLatest(exerciseIds, before.toString()).map { it.toEntry() }
+            .map { entry -> entry.copy(sets = entry.sets.filter { it.performed }) }
+
+    /**
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
      *
