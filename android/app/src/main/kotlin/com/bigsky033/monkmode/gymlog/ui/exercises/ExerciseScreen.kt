@@ -281,12 +281,17 @@ private fun Delete(name: String, onDelete: () -> Unit) {
 private fun LastButton(text: String, explanation: String, onClick: () -> Unit) {
     Column {
         OutlinedButton(onClick) { Text(text) }
-        Text(
-            text = explanation,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
+        Explanation(explanation)
     }
+}
+
+@Composable
+private fun Explanation(text: String) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 @Composable
