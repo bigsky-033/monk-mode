@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +33,7 @@ class WriteQueue @Inject constructor() {
     /** Why the last write failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
 
-    /** [WorkoutStore] keeps them here for [CatalogStore]. In one value, so that nobody sees half of a change. */
+    /** [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one. */
     internal val unsaved = MutableStateFlow(UnsavedChanges())
 
     /** The user knows of [failure]. A newer one stays. */
@@ -110,7 +111,9 @@ internal data class UnsavedChanges(
     /** The Workout on screen. After a failed write, it can take a while until it is saved. */
     val onScreen: Workout? = null,
     /** What Undo would bring back, as long as it is offered. */
-    val forUndo: List<Workout> = emptyList()
+    val forUndo: List<Workout> = emptyList(),
+    /** By their ID. Those that could not be saved stay here, whichever screen is open. */
+    val routines: Map<String, Routine> = emptyMap()
 ) {
     fun isInWorkout(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
         workout.entries.any { it.exerciseId == exerciseId }

@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
@@ -15,7 +17,13 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class RoutineStoreTest {
@@ -104,9 +112,12 @@ class RoutineStoreTest {
         save(bodyweight, squat)
         routines.delete("1").getOrThrow()
 
+        // The screen tells of a change that it has made meanwhile
+        routines.setUnsaved(bodyweight)
         assertEquals(Result.success(null), routines.edit("1") { bodyweight })
 
         assertEquals(listOf(squat), all())
+        assertNull(routines.findUnsaved("1"))
     }
 
     @Test
@@ -126,6 +137,87 @@ class RoutineStoreTest {
         assertEquals(Result.success(true), catalog.delete(wallSit.id))
     }
 
+    @Test
+    fun `what is not saved is known until the very same is saved`() = runTest {
+        save(squat)
+        val first = squat.add(airSquat)
+        val second = first.add(wallSit)
+        val firstAgain = first.copy()
+        val mayWrite = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayWrite.await() } }
+
+        val edits = listOf(first, second, firstAgain).map {
+            routines.setUnsaved(it)
+            async(start = CoroutineStart.UNDISPATCHED) { routines.edit("2") { _ -> it } }
+        }
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) {
+            writes.read { routines.findUnsaved("2") }
+        }
+        assertSame(firstAgain, routines.findUnsaved("2"))
+        mayWrite.complete(Unit)
+        edits.first().await()
+        assertTrue(routines.findUnsaved("2").let { it == null || it === firstAgain })
+
+        assertNull(waiting.await())
+        assertEquals(listOf(first), all())
+    }
+
+    @Test
+    fun `what could not be saved stays known, also when something else is saved`() = runTest {
+        save(bodyweight, squat)
+        val unsaved = squat.add(airSquat)
+        routines.setUnsaved(unsaved)
+        execute(
+            "CREATE TEMP TRIGGER refuse BEFORE INSERT ON routine_entry " +
+                "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+        )
+
+        assertTrue(routines.edit("2") { unsaved }.isFailure)
+        assertTrue(routines.move("2", places = -1).isSuccess)
+        assertTrue(routines.edit("2") { it }.isSuccess)
+
+        assertSame(unsaved, routines.findUnsaved("2"))
+        assertEquals(squat, routines.observe("2").first())
+        // The list has it as the user has left it
+        assertEquals(listOf(unsaved, bodyweight), all())
+
+        execute("DROP TRIGGER refuse")
+        routines.saveUnsaved()
+        assertEquals(unsaved, routines.observe("2").first())
+        assertNull(routines.findUnsaved("2"))
+        assertEquals(listOf(unsaved, bodyweight), all())
+    }
+
+    @Test
+    fun `saving again does not bring back what the user has changed meanwhile`() = runTest {
+        save(bodyweight, squat)
+        listOf(bodyweight, squat).forEach { routines.setUnsaved(it.add(wallSit)) }
+        val mayWrite = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayWrite.await() } }
+
+        val again = async(start = CoroutineStart.UNDISPATCHED) { routines.saveUnsaved() }
+        val newer = squat.add(airSquat)
+        routines.setUnsaved(newer)
+        val edit = async(start = CoroutineStart.UNDISPATCHED) { routines.edit("2") { newer } }
+        mayWrite.complete(Unit)
+        again.await()
+        edit.await().getOrThrow()
+
+        assertEquals(newer, routines.observe("2").first())
+        assertNull(routines.findUnsaved("2"))
+    }
+
+    @Test
+    fun `what could not be saved is forgotten together with its Routine`() = runTest {
+        save(squat)
+        routines.setUnsaved(squat.add(airSquat))
+
+        routines.delete("2").getOrThrow()
+
+        assertNull(routines.findUnsaved("2"))
+        assertEquals(Result.success(true), catalog.delete(airSquat.id))
+    }
+
     private suspend fun save(vararg all: Routine) {
         listOf(airSquat, wallSit).forEach { catalog.save(it).getOrThrow() }
         all.forEach { routines.add(it).getOrThrow() }
@@ -134,4 +226,6 @@ class RoutineStoreTest {
     private suspend fun all() = routines.observeAll().first()
 
     private suspend fun order() = all().joinToString("") { it.id }
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 }
