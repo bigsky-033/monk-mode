@@ -70,7 +70,7 @@ Screens use these classes and never see Room types:
 
 ### Settings
 
-Still missing in the file of `SettingsStore`: the rest timer's start time, the backup folder, the last automatic Backup's time and result, and whether the app has already offered to choose a folder.
+Still missing in the file of `SettingsStore`: the backup folder, the last automatic Backup's time and result, and whether the app has already offered to choose a folder.
 
 ## Screens
 
@@ -85,8 +85,7 @@ Still missing in the file of `SettingsStore`: the rest timer's start time, the b
 - A text field with the focus keeps the user's text, whatever is stored. So a change to a number that comes from somewhere else first takes the focus away.
 - Every store writes through the one `WriteQueue` and returns its `Result`. The app itself tells the user about a failed write, so no screen needs a message for it.
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
-- `java.time.Clock` is injected everywhere the time matters: today, the timer and file names. Today is decided when the app comes to the front or the user goes to another date, never at midnight by itself.
-- The rest timer shows the clock minus the stored start time. Nothing runs in the background.
+- `java.time.Clock` is injected everywhere the time matters: today and file names. Today is decided when the app comes to the front or the user goes to another date, never at midnight by itself.
 - Numbers use the same width digits.
 
 ## Backup file

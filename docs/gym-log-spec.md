@@ -56,20 +56,9 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ### Finishing
 
-- **Finish** also stops the Rest Timer, unless another Workout is still in progress. The same is true when a forgotten Workout is finished automatically.
 - A finished Workout also has "Save as new Routine", between Edit and Delete.
 - Adding an entry to a finished Workout opens it again.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
-
-## Rest Timer
-
-- A stopwatch in one thin bar at the bottom of a Workout in progress, also of one on another date. It has only Start and Stop. There is one Rest Timer for the whole app.
-- Start counts up from 0:00. Stop resets to 0:00.
-- The time stays right when the screen is off or the app is closed. There is no alarm, countdown or notification.
-- It stops as soon as no Workout is in progress any more: after Finish, also the automatic one, after deleting a Workout, and after an import. Undo lets it go on, as if nothing had happened.
-- After an hour, it stops by itself, because nobody rests that long. So one that was forgotten since yesterday shows 0:00.
-- It shows the phone's clock minus the start time. Another time zone, daylight saving time and a restart of the phone change nothing. If somebody sets the clock meanwhile, the time is wrong by as much. When it would be below 0:00, or an hour or more, the Rest Timer stops.
-- Where there is only room for one field, above the keyboard of a phone on its side, the bar is left out, and so is the date with Finish. The time goes on. When the keyboard closes, everything is back, and the open entry stays in sight.
 
 ## Routines tab
 
@@ -111,7 +100,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 Clean and friendly: a pale blue background, white rounded cards, and one blue accent color.
 
 - The accent marks what can be tapped and what is done. There are no large areas of strong color and no pictures.
-- The bar of the Rest Timer gets a soft blue background, only while it runs.
 - All text has a contrast of at least 4.5 to 1, in light and dark mode. Touch targets are at least 48dp.
 - The text size set on the phone is respected.
 
