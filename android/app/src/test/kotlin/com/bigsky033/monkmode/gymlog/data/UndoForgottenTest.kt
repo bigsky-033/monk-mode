@@ -20,7 +20,11 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 /** Between the end of a Forgotten Workout and its Undo, the user can change its Exercises on their pages. */
@@ -122,6 +126,33 @@ class UndoForgottenTest {
     }
 
     @Test
+    fun `no merge comes in between, also when it is the very next write`() = runTest {
+        createExercises()
+        val other = newExercise("슈러그", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        catalog.save(other).getOrThrow()
+        workouts.edit(monday) { ticked }.getOrThrow()
+        clock.time = clock.time.plusDays(3)
+
+        val slowDatabase = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { slowDatabase.await() } }
+        val finishing = async(start = CoroutineStart.UNDISPATCHED) {
+            workouts.finishForgotten(onScreen = null)
+        }
+        val merging = async(start = CoroutineStart.UNDISPATCHED) {
+            catalog.merge(shrug.id, into = other.id)
+        }
+        slowDatabase.complete(Unit)
+
+        assertEquals(Result.success(MergeResult.WorkoutNotSaved), merging.await())
+        workouts.bringBack(finishing.await().getOrThrow()).getOrThrow()
+        assertEquals(ticked, saved())
+
+        workouts.setForUndo(emptyList())
+        val merged = catalog.merge(shrug.id, into = other.id)
+        assertEquals(Result.success(MergeResult.Merged), merged)
+    }
+
+    @Test
     fun `what the user has entered since then stays, also in a Set that got its weight only now`() =
         runTest {
             createExercises()
@@ -166,9 +197,10 @@ class UndoForgottenTest {
         edit(wallSit) { it.changeType(ExerciseType.WeightAndTime, WeightUnit.Lb) }
     }
 
-    /** Only possible while no Workout uses them. */
+    /** Only possible while no Workout uses them, and no Undo. */
     private suspend fun takeWeightsAway() {
         workouts.edit(monday) { null }.getOrThrow()
+        workouts.setForUndo(emptyList())
         listOf(airSquat, wallSit).forEach { exercise -> edit(exercise) { exercise } }
     }
 

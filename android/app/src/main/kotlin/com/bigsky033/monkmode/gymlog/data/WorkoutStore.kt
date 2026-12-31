@@ -121,9 +121,11 @@ class WorkoutStore @Inject constructor(
      * as they were before. The one [onScreen] is not forgotten, and one with only a note stays as it is.
      *
      * It changes all of them or none. The same is true for [bringBack].
+     *
+     * It also adds them to those of [setForUndo], because the next write can be there before the screen offers Undo.
      */
     suspend fun finishForgotten(onScreen: LocalDate?): Result<List<Workout>> = writes.run(log) {
-        database.withWriteTransaction {
+        val forgotten = database.withWriteTransaction {
             // A change in the future comes from a clock that was wrong. So nobody knows how old it is, and it stays.
             val lastChange = clock.instant() - ForgottenAfter
             dao.findForgotten(LocalDate.now(clock).toString(), lastChange.toEpochMilli())
@@ -132,6 +134,8 @@ class WorkoutStore @Inject constructor(
                 .filter { it.date != onScreen && it.finishForgotten() != it }
                 .onEach { replace(it.date, it.finishForgotten()) }
         }
+        writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo + forgotten) }
+        forgotten
     }
 
     /**
@@ -169,9 +173,9 @@ class WorkoutStore @Inject constructor(
     }
 
     /**
-     * The same for the [workouts] that Undo would bring back. It has to be told before they change, and to stay until
-     * Undo is not offered any more. Then Undo can always save what it brings back. The user is not told how much of it
-     * goes with a deleted Exercise, because it is not there now.
+     * The same for the [workouts] that Undo would bring back. It has to be told before another write can come in
+     * between, and to stay until Undo is not offered any more. Then Undo can always save what it brings back. The user
+     * is not told how much of it goes with a deleted Exercise, because it is not there now.
      */
     fun setForUndo(workouts: List<Workout>) {
         writes.updateUnsaved(log) { it.copy(forUndo = workouts) }

@@ -288,9 +288,6 @@ class CalendarViewModel @Inject constructor(
     /**
      * Says what has become of the [forgotten] Workouts. Undo brings them back, and also the [rest] that has ended with
      * them. When it cannot be saved, it is offered again.
-     *
-     * Only now it tells which Exercises nobody may merge, although the Workouts have changed already. In between, nobody
-     * can have done it, because that takes several taps on another screen.
      */
     private fun offerToBringBack(forgotten: List<Workout>, rest: EndedRest) {
         val undo: () -> Unit = {
