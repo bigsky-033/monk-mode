@@ -5,8 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +18,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -81,6 +75,7 @@ import com.bigsky033.monkmode.gymlog.domain.unitOf
 import com.bigsky033.monkmode.gymlog.ui.MenuButton
 import com.bigsky033.monkmode.gymlog.ui.NoteInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
+import com.bigsky033.monkmode.gymlog.ui.ScrollingPage
 import com.bigsky033.monkmode.gymlog.ui.SmallText
 import com.bigsky033.monkmode.gymlog.ui.TextInputState
 import com.bigsky033.monkmode.gymlog.ui.exercises.PickExerciseSheet
@@ -88,7 +83,6 @@ import com.bigsky033.monkmode.gymlog.ui.hasJustOpened
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 import com.bigsky033.monkmode.gymlog.ui.shortName
-import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import com.bigsky033.monkmode.gymlog.ui.spokenName
 import kotlinx.coroutines.launch
 
@@ -103,51 +97,39 @@ fun LoggingView(
     onMenu: (id: String) -> Unit,
     onHistory: (exerciseId: String) -> Unit
 ) {
-    val density = LocalDensity.current
-    val field = with(density) { FieldHeight.toPx() }
-    val spaceBelow = with(density) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
     val openCard = rememberOpenCard(state.entries)
-    CompositionLocalProvider(
-        LocalBringIntoViewSpec provides
-            remember(field, spaceBelow) { WithSpaceBelow(field, spaceBelow) }
-    ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 8.dp, end = 8.dp, bottom = spaceForMessage())
-        ) {
-            state.entries.forEach {
-                key(it.entry.id) {
-                    if (it.isOpen) {
-                        OpenEntry(
-                            state = it,
-                            viewModel = viewModel,
-                            onMenu = onMenu,
-                            onHistory = onHistory,
-                            modifier = Modifier.bringIntoViewRequester(openCard)
-                        )
-                    } else {
-                        ClosedEntry(it, viewModel::open)
-                    }
+    ScrollingPage(sides = 8.dp) {
+        state.entries.forEach {
+            key(it.entry.id) {
+                if (it.isOpen) {
+                    OpenEntry(
+                        state = it,
+                        viewModel = viewModel,
+                        onMenu = onMenu,
+                        onHistory = onHistory,
+                        modifier = Modifier.bringIntoViewRequester(openCard)
+                    )
+                } else {
+                    ClosedEntry(it, viewModel::open)
                 }
             }
-            OutlinedButton(
-                onClick = viewModel::startAdding,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp, vertical = 16.dp)
-                    .heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(R.string.logging_add_exercise_button))
-            }
-            // A text with the focus stays as it is, and must not become the note of another date
-            key(state.date) {
-                NoteInput(
-                    note = state.note,
-                    label = stringResource(R.string.logging_note_of_day),
-                    onChange = { viewModel.changeNote(state.date, it) },
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
+        }
+        OutlinedButton(
+            onClick = viewModel::startAdding,
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 16.dp)
+                .heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.logging_add_exercise_button))
+        }
+        // A text with the focus stays as it is, and must not become the note of another date
+        key(state.date) {
+            NoteInput(
+                note = state.note,
+                label = stringResource(R.string.logging_note_of_day),
+                onChange = { viewModel.changeNote(state.date, it) },
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
         }
     }
     if (state.isAdding) {
@@ -242,26 +224,6 @@ private fun rememberOpenCard(entries: List<EntryState>): BringIntoViewRequester 
         placeBefore = place
     }
     return card
-}
-
-private val FieldHeight = 48.dp
-
-/** Room for the next row and "Add set". */
-private val SpaceBelowField = 110.dp
-
-/**
- * Scrolls a bit further than needed, so that what the user needs next is not hidden behind the keyboard.
- */
-private class WithSpaceBelow(private val field: Float, private val space: Float) :
-    BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        // While the user types, only the line in the middle of the field asks for it
-        val around = ((field - size) / 2).coerceAtLeast(0f)
-        val top = offset - around
-        val hiddenBelow = offset + size + around + space - containerSize
-        // The top matters most when not everything fits
-        return if (top < 0) top else hiddenBelow.coerceIn(0f, top)
-    }
 }
 
 @Composable
