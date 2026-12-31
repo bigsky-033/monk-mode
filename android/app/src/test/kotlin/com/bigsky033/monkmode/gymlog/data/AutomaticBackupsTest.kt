@@ -11,6 +11,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -178,6 +181,29 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun `slow deleting is no trouble, and the next one makes up for it`() = runTest {
+        phone.chooseFolder()
+        val before = phone.addBackups(12)
+        phone.phone.edit("Back squat")
+        backups.limit = 1.seconds
+        val mayGoOn = CountDownLatch(1)
+        phone.documents.onDelete = { mayGoOn.await() }
+
+        choose(phone.address)
+
+        assertEquals(before + NEW, phone.backups())
+        assertEquals(phone.clock.instant(), phone.status().lastSaved)
+        assertNull(phone.status().trouble)
+        assertNull(backups.failure.value)
+
+        phone.documents.onDelete = {}
+        mayGoOn.countDown()
+        phone.clock.time = phone.clock.time.plusSeconds(1)
+        choose(phone.address)
+        assertEquals(before.takeLast(8) + NEW + NEXT, phone.backups())
+    }
+
+    @Test
     fun `only one is saved at a time`() = runTest {
         phone.phone.edit("Back squat")
         val hold = holdNextBackup()
@@ -253,6 +279,34 @@ class AutomaticBackupsTest {
         phone.finish("Elliptical")
         waitFor { it.trouble == null }
         assertEquals(before.size + 1, phone.backups().size)
+    }
+
+    @Test
+    fun `a folder that never answers does not hold up the next Backup or an import`() = runTest {
+        choose(phone.address)
+        backups.limit = 300.milliseconds
+        val isStuck = CountDownLatch(1)
+        val never = CountDownLatch(1)
+        phone.documents.onRead = {
+            isStuck.countDown()
+            never.await()
+        }
+        phone.finish("Back squat")
+        isStuck.await()
+        val import = phone.phone.file(phone.phone.log("Wall sit"))
+        phone.documents.onRead = {}
+
+        phone.imports.import(import)
+
+        assertEquals(BackupTrouble.NotSaved, backups.failure.first { it != null })
+        backups.limit = 1.minutes
+        phone.finish("Elliptical")
+        waitFor { it.trouble == null && it.lastSaved != null }
+        // It answers after all, with a Backup of the gym log from before the import
+        never.countDown()
+        while (NEW in phone.backups()) Thread.sleep(5)
+        assertEquals(listOf(NEXT), phone.backups())
+        phone.assertHasLog(NEXT)
     }
 
     @Test
