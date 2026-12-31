@@ -151,11 +151,23 @@ class WorkoutStore @Inject constructor(
      *
      * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
      * chosen for it, and when it was deleted, all the others come back.
+     *
+     * When it fails, it adds the Workouts to those of [setForUndo], because the next write can be there before the screen
+     * offers Undo again.
      */
     suspend fun bringBack(
         before: List<Workout>,
         after: (Workout) -> Workout?
-    ): Result<List<Workout>> = writes.run(log) {
+    ): Result<List<Workout>> {
+        val screen = currentCoroutineContext().job
+        return writes.run(log) {
+            runCatching { bringBackUnchanged(before, after) }
+                .onFailure { addForUndo(before, screen) }
+                .getOrThrow()
+        }
+    }
+
+    private suspend fun bringBackUnchanged(before: List<Workout>, after: (Workout) -> Workout?) =
         database.withWriteTransaction {
             before.filter {
                 val now = dao.find(it.date.toString())?.toWorkout()
@@ -167,7 +179,6 @@ class WorkoutStore @Inject constructor(
                 isUnchanged
             }
         }
-    }
 
     private suspend fun replace(date: LocalDate, after: Workout?) {
         dao.delete(date.toString())

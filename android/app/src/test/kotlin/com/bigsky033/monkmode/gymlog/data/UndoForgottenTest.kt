@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -20,6 +22,7 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -169,6 +172,46 @@ class UndoForgottenTest {
         assertEquals(Result.success(MergeResult.Merged), merged)
     }
 
+    @Test
+    fun `no merge comes between an Undo that could not be saved and the next one`() = runTest {
+        createExercises()
+        val other = newExercise("슈러그", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        catalog.save(other).getOrThrow()
+        val forgotten = finish(ticked)
+        refuseWorkouts()
+
+        val slowDatabase = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { slowDatabase.await() } }
+        val undoing = async(start = CoroutineStart.UNDISPATCHED) { workouts.bringBack(forgotten) }
+        val merging = async(start = CoroutineStart.UNDISPATCHED) {
+            catalog.merge(shrug.id, into = other.id)
+        }
+        // After the tap, Undo is not offered any more
+        workouts.setForUndo(emptyList())
+        slowDatabase.complete(Unit)
+
+        assertTrue(undoing.await().isFailure)
+        assertEquals(Result.success(MergeResult.WorkoutNotSaved), merging.await())
+        execute("DROP TRIGGER refuse")
+        workouts.bringBack(forgotten).getOrThrow()
+        assertEquals(ticked, saved())
+    }
+
+    @Test
+    fun `nothing is kept after such an Undo either when its screen has ended`() = runTest {
+        createExercises()
+        val other = newExercise("슈러그", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        catalog.save(other).getOrThrow()
+        val forgotten = finish(ticked)
+        refuseWorkouts()
+
+        endMeanwhile { workouts.bringBack(forgotten) }
+
+        execute("DROP TRIGGER refuse")
+        val merged = catalog.merge(shrug.id, into = other.id)
+        assertEquals(Result.success(MergeResult.Merged), merged)
+    }
+
     /** The screen ends while the database has not done yet what it has [asked] for. */
     private suspend fun CoroutineScope.endMeanwhile(asked: suspend () -> Unit) {
         val slowDatabase = CompletableDeferred<Unit>()
@@ -236,6 +279,13 @@ class UndoForgottenTest {
         assertEquals(SaveResult.Saved, catalog.edit(exercise.id, change).getOrThrow())
 
     private suspend fun saved() = workouts.observe(monday).first()
+
+    private suspend fun refuseWorkouts() = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 
     /** With two Sets of the [exercise]. The [number] is its reps or its seconds. */
     private fun Workout.with(exercise: Exercise, number: Int): Workout {
