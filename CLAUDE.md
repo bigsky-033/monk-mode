@@ -28,7 +28,7 @@ When the spec leaves a behaviour open, choose the simplest option that fits it, 
 ## Guardrails
 
 - **Public repository:** tracked files, commit messages and issues contain only made-up data. `private/` holds the owner's personal notes. It is git-ignored: read it for context, and keep its contents out of everything tracked.
-- **Copyright:** everything tracked is made for this project. Draw icons and write texts and code yourself. Something from elsewhere may come in only when its license allows it, with its notice kept next to it. That rules out code from Stack Overflow and articles, and images, icons, fonts, sounds and texts from other apps. Libraries in the app need one of the licenses listed in the design.
+- **Copyright:** everything tracked is made for this project. Draw icons and write texts and code yourself. Something from elsewhere may come in only when its license allows it, with its notice kept next to it. That rules out code from Stack Overflow and articles, and images, icons, fonts, sounds and texts from other apps. Libraries in the app need one of the licenses listed in `docs/third-party.md`.
 - **Permissions:** the manifest asks for none. Adding one, `INTERNET` above all, needs the owner's approval.
 - **Versions:** stable releases only, in `android/gradle/libs.versions.toml`. The design explains why Kotlin is held back.
 - **Data:** the owner's training log lives only on their phone. From the first release on, every database change ships with a tested migration, and every Backup version stays readable.
