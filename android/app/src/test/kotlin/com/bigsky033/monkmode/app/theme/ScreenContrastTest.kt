@@ -617,6 +617,9 @@ class ScreenContrastTest {
         // The message is gone, but not for the test: it stays for the length of a double tap
         app.mainClock.advanceTimeBy(1_000)
         assertEasyToRead()
+        click(hasText(text(R.string.logging_add_routine_button)))
+        waitFor(hasText(text(R.string.logging_add_routine)))
+        assertEasyToRead()
     }
 
     private fun assertNotSaved(darkTheme: Boolean) {

@@ -107,6 +107,8 @@ private fun SelectedDate(
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
     var swapOf by rememberSaveable { mutableStateOf<String?>(null) }
     val isLogging = state is CalendarState.Logging
+    var routineFor by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    if (routineFor != state.date || !isLogging) routineFor = null
     Column(
         // An accident between two Sets would be worse than no swipe at all
         if (isLogging) {
@@ -128,12 +130,14 @@ private fun SelectedDate(
                 state = state,
                 viewModel = viewModel,
                 onMenu = { menuOf = it },
+                onAddRoutine = { routineFor = state.date },
                 onHistory = onHistory,
                 onDelete = { askedDate = state.date }
             )
         }
     }
-    val entries = (state as? CalendarState.Logging)?.entries.orEmpty()
+    val logging = state as? CalendarState.Logging
+    val entries = logging?.entries.orEmpty()
     LoggingMenu(
         entries = entries,
         id = menuOf,
@@ -143,6 +147,13 @@ private fun SelectedDate(
         onClose = { menuOf = null }
     )
     SwapSheet(entries, swapOf, viewModel, onClose = { swapOf = null })
+    if (routineFor != null) {
+        AddRoutineSheet(
+            routines = logging?.routines.orEmpty(),
+            onPick = viewModel::add,
+            onClose = { routineFor = null }
+        )
+    }
     if (askedDate != null) {
         DeleteWorkoutDialog(
             date = dateText(state.date),
@@ -190,6 +201,7 @@ private fun Workout(
     state: CalendarState.OfDate,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit,
+    onAddRoutine: () -> Unit,
     onHistory: (exerciseId: String) -> Unit,
     onDelete: () -> Unit
 ) {
@@ -208,7 +220,13 @@ private fun Workout(
                 }
             }
 
-        is CalendarState.Logging -> LoggingView(state, viewModel, onMenu, onHistory)
+        is CalendarState.Logging -> LoggingView(
+            state = state,
+            viewModel = viewModel,
+            onMenu = onMenu,
+            onAddRoutine = onAddRoutine,
+            onHistory = onHistory
+        )
 
         // Without the key, it would be scrolled as far as the one of the date before
         is CalendarState.Reading -> key(state.date) {

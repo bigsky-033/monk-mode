@@ -50,6 +50,9 @@
     <string name="calendar_future">You can’t log a future date.</string>
     <string name="logging_add_exercise">Add exercise</string>
     <string name="logging_add_exercise_button">+ Add exercise</string>
+    <string name="logging_add_routine">Add routine</string>
+    <string name="logging_add_routine_button">+ Add routine</string>
+    <string name="logging_routine_added">Routine added</string>
     <string name="logging_add_set">+ Add set</string>
     <string name="logging_set">Set</string>
     <string name="logging_reps">Reps</string>

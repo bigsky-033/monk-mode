@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,10 +12,12 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutineRobot
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -78,6 +81,37 @@ class StartFromRoutineScreenTest {
         tap(startWith("Squat day", "0 exercises"))
 
         waitFor(hasText(text(R.string.logging_add_exercise_button)))
+    }
+
+    @Test
+    fun `another Routine is added once, also with a quick second tap`() = with(robot) {
+        createRoutineWith("Bodyweight day", "Air squat")
+        createRoutineWith("Squat day", "Back squat", "Leg extension")
+        tap(startWith("Bodyweight day", "Air squat"))
+        waitFor(titleOf("Air squat"))
+        app.mainClock.advanceTimeBy(1_000)
+
+        tap(R.string.logging_add_routine_button)
+        // The sheet is still there after the phone was turned
+        app.activityRule.scenario.recreate()
+        val card = startWith("Squat day", "Back squat, Leg extension")
+        waitFor(card)
+        app.onNode(card).performTouchInput { doubleClick() }
+
+        waitFor(hasText(text(R.string.logging_routine_added)))
+        waitUntilGone(hasText(text(R.string.logging_add_routine)))
+        waitFor(titleOf("Back squat"))
+        val names = arrayOf("Leg extension", "Back squat", "Air squat")
+        assertEquals(names.reversed(), orderOf(*names))
+    }
+
+    @Test
+    fun `without any Routine, there is nothing to add`() = with(robot) {
+        tap(R.string.calendar_start_empty)
+        tap(hasContentDescription(text(R.string.close)))
+
+        waitFor(hasText(text(R.string.logging_add_exercise_button)))
+        waitUntilGone(hasText(text(R.string.logging_add_routine_button)))
     }
 
     /** The Calendar is open then. */

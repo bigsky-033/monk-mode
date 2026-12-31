@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,15 +89,17 @@ import kotlinx.coroutines.launch
 
 /**
  * The Workout in progress. One entry is open, and the others are one line. [onMenu] opens the menu of an entry or of a Set,
- * and [onHistory] the history of the open Exercise.
+ * [onAddRoutine] the Routines to choose from, and [onHistory] the history of the open Exercise.
  */
 @Composable
 fun LoggingView(
     state: CalendarState.Logging,
     viewModel: CalendarViewModel,
     onMenu: (id: String) -> Unit,
+    onAddRoutine: () -> Unit,
     onHistory: (exerciseId: String) -> Unit
 ) {
+    val focus = LocalFocusManager.current
     val openCard = rememberOpenCard(state.entries)
     ScrollingPage(sides = 8.dp) {
         state.entries.forEach {
@@ -114,13 +117,25 @@ fun LoggingView(
                 }
             }
         }
-        OutlinedButton(
-            onClick = viewModel::startAdding,
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 16.dp)
-                .heightIn(min = 48.dp)
+        FlowRow(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(stringResource(R.string.logging_add_exercise_button))
+            OutlinedButton(viewModel::startAdding, Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.logging_add_exercise_button))
+            }
+            if (state.routines.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        // The sheet needs the room of the keyboard
+                        focus.clearFocus()
+                        onAddRoutine()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.logging_add_routine_button))
+                }
+            }
         }
         // A text with the focus stays as it is, and must not become the note of another date
         key(state.date) {

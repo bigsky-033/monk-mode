@@ -91,7 +91,9 @@ sealed interface CalendarState {
         /** About the whole day. */
         val note: String,
         /** Whether the user is choosing an Exercise to add. */
-        val isAdding: Boolean
+        val isAdding: Boolean,
+        /** What the user can add as a whole, in their order. */
+        val routines: List<RoutineChoice>
     ) : OfDate
 
     /** The Workout is finished. */
@@ -223,8 +225,17 @@ class CalendarViewModel @Inject constructor(
         val entries = workout?.let { entries(it, choices.exercises, openEntryId) }.orEmpty()
         when {
             workout == null -> CalendarState.NoWorkout(date, calendar, choices.routines)
+
             workout.finished -> CalendarState.Reading(date, calendar, entries, workout.note)
-            else -> CalendarState.Logging(date, calendar, entries, workout.note, addingTo == date)
+
+            else -> CalendarState.Logging(
+                date = date,
+                calendar = calendar,
+                entries = entries,
+                note = workout.note,
+                isAdding = addingTo == date,
+                routines = choices.routines
+            )
         }
     }
 
@@ -547,6 +558,16 @@ class CalendarViewModel @Inject constructor(
     fun add(exercise: Exercise) {
         // Without any entry when the Exercise was deleted a moment ago
         openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.lastOrNull()?.id
+    }
+
+    /** Adds the entries of a Routine below the others, and opens the first one. */
+    fun add(choice: RoutineChoice) {
+        val before = shown?.workout?.value ?: return
+        // A second tap can come right after Finish
+        if (before.finished) return
+        val after = before.add(choice.routine, choice.exercises)
+        replaceWithUndo(after, R.string.logging_routine_added)
+        after.entries.getOrNull(before.entries.size)?.let { openEntryId.value = it.id }
     }
 
     fun open(entryId: String) {

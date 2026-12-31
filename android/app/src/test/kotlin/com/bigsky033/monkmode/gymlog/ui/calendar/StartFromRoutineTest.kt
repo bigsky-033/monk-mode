@@ -31,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -254,6 +255,51 @@ class StartFromRoutineTest {
     }
 
     @Test
+    fun `another Routine comes below, its first entry opens, and Undo takes only that one away`() =
+        onMonday {
+            viewModel.start(offered().first())
+            val before = logging().entries
+
+            viewModel.add(logging().routines.first())
+
+            val after = logging { it.size > 3 }
+            assertEquals(before.map { it.entry }, after.take(3).map { it.entry })
+            assertEquals(before.map { it.exercise }, after.drop(3).map { it.exercise })
+            assertEquals(listOf(3), after.indices.filter { after[it].isOpen })
+            assertEquals(after.map { it.entry }, saved()?.entries)
+            assertEquals(R.string.logging_routine_added, message().text)
+
+            viewModel.undo(message())
+
+            assertEquals(before, logging { it.size == 3 && it.first().isOpen })
+            assertEquals(before.map { it.entry }, saved()?.entries)
+        }
+
+    @Test
+    fun `a Routine without entries adds nothing, and says nothing`() = onMonday {
+        viewModel.start(offered().first())
+        val undo = logging().let { message() }
+
+        viewModel.add(logging().routines.last())
+
+        assertEquals(undo, viewModel.message.value)
+        assertEquals(3, saved()?.entries?.size)
+    }
+
+    @Test
+    fun `nothing is added to a finished Workout`() = onMonday {
+        val finished = Workout(monday, finished = true, note = "출장지 헬스장")
+        val choice = offered().first()
+        workouts.edit(monday) { finished }.getOrThrow()
+        viewModel.state.first { it is CalendarState.Reading }
+
+        viewModel.add(choice)
+
+        assertEquals(finished, saved())
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
     fun `a start that could not be saved is saved with the next change`() = onMonday {
         execute(
             "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
@@ -280,6 +326,9 @@ class StartFromRoutineTest {
 
     private suspend fun logging() =
         viewModel.state.first { it is CalendarState.Logging } as CalendarState.Logging
+
+    private suspend fun logging(isReady: (List<EntryState>) -> Boolean): List<EntryState> =
+        viewModel.state.mapNotNull { (it as? CalendarState.Logging)?.entries }.first(isReady)
 
     private suspend fun message(): Message = assertNotNull(viewModel.message.first { it != null })
 
