@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.data
 
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
@@ -15,6 +16,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,6 +37,10 @@ class WriteQueue @Inject constructor() {
 
     /** [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one. */
     internal val unsaved = MutableStateFlow(UnsavedChanges())
+
+    /** Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it. */
+    internal fun updateUnsaved(log: LogId, change: (UnsavedChanges) -> UnsavedChanges) =
+        unsaved.update { if (it.log == log) change(it).withoutDeletedExercises() else it }
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: Throwable) {
@@ -113,16 +119,35 @@ internal data class UnsavedChanges(
     /** What Undo would bring back, as long as it is offered. */
     val forUndo: List<Workout> = emptyList(),
     /** By their ID. Those that could not be saved stay here, whichever screen is open. */
-    val routines: Map<String, Routine> = emptyMap()
+    val routines: Map<String, UnsavedRoutine> = emptyMap(),
+    /**
+     * The IDs of all Exercises that were deleted from this gym log since the app has started. A screen can still have
+     * their entries for a moment, and so can an Undo. Whatever is saved from there leaves them out.
+     */
+    val deletedExercises: Set<String> = emptySet()
 ) {
+    fun withoutDeletedExercises() = copy(
+        onScreen = onScreen?.withoutExercises(deletedExercises),
+        forUndo = forUndo.mapNotNull { it.withoutExercises(deletedExercises) },
+        routines = routines.mapValues { (_, unsaved) ->
+            unsaved.copy(routine = unsaved.routine.withoutExercises(deletedExercises))
+        }
+    )
+
     fun isInWorkout(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
         workout.entries.any { it.exerciseId == exerciseId }
     }
 
-    fun isInRoutine(exerciseId: String) = routines.values.any { routine ->
-        routine.entries.any { it.exerciseId == exerciseId }
+    fun isInRoutine(exerciseId: String) = routines.values.any { unsaved ->
+        unsaved.routine.entries.any { it.exerciseId == exerciseId }
     }
 }
+
+/**
+ * A [routine] that is on screen but not saved yet. Each time the user changes it, there is a new [change], also when the
+ * [routine] is the same as before again. It stays the same one when a deleted Exercise is left out.
+ */
+internal data class UnsavedRoutine(val routine: Routine, val change: Any = Any())
 
 /** Stands for the whole gym log from one import to the next. Two of them are never equal. */
 class LogId internal constructor()

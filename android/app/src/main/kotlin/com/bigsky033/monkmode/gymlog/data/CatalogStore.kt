@@ -61,7 +61,7 @@ class CatalogStore @Inject constructor(
     ) = useOfExercise(
         id,
         workouts = savedWorkouts.map { it.toWorkout() } + listOfNotNull(onScreen),
-        routines = savedRoutines.map { it.toRoutine() } + routines.values
+        routines = savedRoutines.map { it.toRoutine() } + routines.values.map { it.routine }
     )
 
     private suspend fun isInWorkout(id: String) =
@@ -102,11 +102,16 @@ class CatalogStore @Inject constructor(
 
     /** Deletes the Exercise with this [id], unless a Workout or a Routine uses it. Returns whether it is gone. */
     suspend fun delete(id: String): Result<Boolean> = writes.run(log) {
-        database.withWriteTransaction {
+        val isGone = database.withWriteTransaction {
             val isUsed = isInWorkout(id) || isInRoutine(id)
             if (!isUsed) dao.delete(id)
             !isUsed
         }
+        // Not before the database has done it. No other write comes in between.
+        if (isGone) {
+            writes.updateUnsaved(log) { it.copy(deletedExercises = it.deletedExercises + id) }
+        }
+        isGone
     }
 
     /**

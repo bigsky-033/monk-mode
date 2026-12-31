@@ -4,12 +4,12 @@ import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.move
+import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 /** The Routines of the user. As with a [WorkoutStore], a screen needs a new one after an import. */
 class RoutineStore @Inject constructor(
@@ -33,7 +33,7 @@ class RoutineStore @Inject constructor(
         database.withWriteTransaction {
             val ids = dao.findIds()
             val place = ids.indexOf(below).takeIf { it >= 0 }?.plus(1) ?: ids.size
-            dao.insert(routine, place)
+            dao.insert(withoutDeletedExercises(routine), place)
             // All of them, because a deleted Routine leaves a gap
             dao.setOrder(ids.take(place) + routine.id + ids.drop(place))
         }
@@ -43,17 +43,29 @@ class RoutineStore @Inject constructor(
      * Saves what [change] makes of the Routine with this [id], and returns the Routine as it was before. When there is
      * none any more, it changes nothing and returns null.
      *
-     * An entry that is saved keeps the Exercise it has there, because only a merge can give it another one.
+     * An entry that is saved keeps the Exercise it has there, because only a merge can give it another one. The entries of
+     * an Exercise that was deleted meanwhile are left out.
      */
-    suspend fun edit(id: String, change: (Routine) -> Routine): Result<Routine?> = writes.run(log) {
-        val before = dao.find(id)?.toRoutine()
-        val changed = before?.let(change)
-        val after = changed?.withExercisesOf(before)
-        if (after != null && after != before) database.withWriteTransaction { update(after) }
-        // It may have a newer change already. A Routine that is gone has nothing to save.
-        updateUnsaved { if (it[id] === changed || before == null) it - id else it }
-        before
+    suspend fun edit(id: String, change: (Routine) -> Routine): Result<Routine?> {
+        // As it is now, before this waits for its turn. A newer change is saved by an edit of its own.
+        val unsaved = writes.unsaved.value.routines[id]
+        return writes.run(log) {
+            val before = dao.find(id)?.toRoutine()
+            val changed = before?.let(change)?.let(::withoutDeletedExercises)
+            val after = changed?.withExercisesOf(before)
+            if (after != null && after != before) database.withWriteTransaction { update(after) }
+            updateUnsaved {
+                val isSaved = it[id]?.change === unsaved?.change && it[id]?.routine == changed
+                // A Routine that is gone has nothing to save
+                if (isSaved || before == null) it - id else it
+            }
+            before
+        }
     }
+
+    /** What is left of a [routine] from before when an Exercise was deleted meanwhile. */
+    fun withoutDeletedExercises(routine: Routine): Routine =
+        routine.withoutExercises(writes.unsaved.value.deletedExercises)
 
     /** Deletes the Routine with this [id], and nothing else. */
     suspend fun delete(id: String): Result<Unit> = writes.run(log) {
@@ -73,10 +85,11 @@ class RoutineStore @Inject constructor(
      * when the user leaves the screen meanwhile. Until then, nobody can delete an Exercise that it has, or merge it into
      * another one.
      */
-    fun setUnsaved(routine: Routine) = updateUnsaved { it + (routine.id to routine) }
+    fun setUnsaved(routine: Routine) =
+        updateUnsaved { it + (routine.id to UnsavedRoutine(routine)) }
 
     /** What could not be saved so far of the Routine with this [id]. Null when everything is saved. */
-    fun findUnsaved(id: String): Routine? = writes.unsaved.value.routines[id]
+    fun findUnsaved(id: String): Routine? = writes.unsaved.value.routines[id]?.routine
 
     /** Tries again to save every Routine with a change that could not be saved. */
     suspend fun saveUnsaved() = writes.unsaved.value.routines.keys.forEach { id ->
@@ -84,10 +97,9 @@ class RoutineStore @Inject constructor(
         edit(id) { findUnsaved(id) ?: it }
     }
 
-    private fun updateUnsaved(change: (Map<String, Routine>) -> Map<String, Routine>) =
-        writes.unsaved.update {
-            if (it.log == log) it.copy(routines = change(it.routines)) else it
-        }
+    private fun updateUnsaved(
+        change: (Map<String, UnsavedRoutine>) -> Map<String, UnsavedRoutine>
+    ) = writes.updateUnsaved(log) { it.copy(routines = change(it.routines)) }
 
     /** The row of the Routine stays, because something else may refer to it. */
     private suspend fun update(routine: Routine) {
@@ -107,7 +119,7 @@ private suspend fun RoutineDao.setOrder(ids: List<String>) =
 
 /** With the changes that could not be saved. */
 internal fun List<Routine>.with(unsaved: UnsavedChanges): List<Routine> =
-    map { unsaved.routines[it.id]?.withExercisesOf(it) ?: it }
+    map { unsaved.routines[it.id]?.routine?.withExercisesOf(it) ?: it }
 
 /** An entry that is [saved] keeps the Exercise that it has there. */
 internal fun Routine.withExercisesOf(saved: Routine?): Routine {

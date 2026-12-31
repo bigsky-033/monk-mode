@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
+import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -15,7 +16,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 /** A Workout that has not changed for this long is not going on any more. */
 private val ForgottenAfter = Duration.ofHours(4)
@@ -94,17 +94,23 @@ class WorkoutStore @Inject constructor(
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
      *
-     * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one.
+     * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one. The entries of an
+     * Exercise that was deleted meanwhile are left out.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
         writes.run(log) {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
-                val after = change(before)?.withExercisesOf(before, database.exercises())
+                val after = change(before)?.let(::withoutDeletedExercises)
+                    ?.withExercisesOf(before, database.exercises())
                 if (after != before) replace(date, after)
                 before
             }
         }
+
+    /** What is left of a [workout] from before when an Exercise was deleted meanwhile. Null when nothing is. */
+    fun withoutDeletedExercises(workout: Workout): Workout? =
+        workout.withoutExercises(writes.unsaved.value.deletedExercises)
 
     /**
      * Finishes every Workout that the user has forgotten to finish, or deletes it when nothing is ticked. Returns them
@@ -126,13 +132,15 @@ class WorkoutStore @Inject constructor(
 
     /**
      * Takes [finishForgotten] back, with the Workouts that it has returned. One that was changed since then stays, so
-     * that nothing newer is lost.
+     * that nothing newer is lost. If only an Exercise was deleted since then, all the others come back.
      */
     suspend fun bringBack(forgotten: List<Workout>): Result<Unit> = writes.run(log) {
         database.withWriteTransaction {
             forgotten.forEach {
                 val now = dao.find(it.date.toString())?.toWorkout()
-                if (now == it.finishForgotten()) replace(it.date, it)
+                if (now == it.finishForgotten()?.let(::withoutDeletedExercises)) {
+                    replace(it.date, withoutDeletedExercises(it))
+                }
             }
         }
     }
@@ -148,7 +156,7 @@ class WorkoutStore @Inject constructor(
      * be saved.
      */
     fun setUnsaved(workout: Workout?) {
-        updateUnsaved { it.copy(onScreen = workout) }
+        writes.updateUnsaved(log) { it.copy(onScreen = workout) }
     }
 
     /**
@@ -156,11 +164,8 @@ class WorkoutStore @Inject constructor(
      * Undo is not offered any more. Then Undo can always save what it brings back.
      */
     fun setForUndo(workouts: List<Workout>) {
-        updateUnsaved { it.copy(forUndo = workouts) }
+        writes.updateUnsaved(log) { it.copy(forUndo = workouts) }
     }
-
-    private fun updateUnsaved(change: (UnsavedChanges) -> UnsavedChanges) =
-        writes.unsaved.update { if (it.log == log) change(it) else it }
 
     private suspend fun insert(workout: Workout) {
         dao.insert(workout, changedAt = clock.millis())
