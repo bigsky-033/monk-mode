@@ -210,6 +210,8 @@ class ForgottenViewModelTest {
         viewModel.comeToFront().join()
         val undo = assertNotNull(viewModel.message.value)
 
+        // The write that stops the Rest Timer can still be there, and undo() would wait for it
+        writes.run { }
         database.useWriterConnection { it.executeSQL(REFUSE_TO_SAVE) }
         viewModel.undo(undo)
 
