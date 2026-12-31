@@ -557,16 +557,16 @@ class CalendarViewModel @Inject constructor(
     }
 
     /** Adds an entry, and opens it. */
-    fun add(exercise: Exercise) {
+    fun add(exercise: Exercise): Job = viewModelScope.launch {
         // Without any entry when the Exercise was deleted a moment ago
         openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.lastOrNull()?.id
     }
 
     /** Adds the entries of a Routine below the others, and opens the first one. */
-    fun add(choice: RoutineChoice) {
-        val before = shown?.workout?.value ?: return
+    fun add(choice: RoutineChoice): Job = viewModelScope.launch {
+        val before = shown?.workout?.value ?: return@launch
         // A second tap can come right after Finish
-        if (before.finished) return
+        if (before.finished) return@launch
         val after = before.add(choice.routine, choice.exercises)
         replaceWithUndo(after, R.string.logging_routine_added)
         after.entries.getOrNull(before.entries.size)?.let { openEntryId.value = it.id }
@@ -676,8 +676,8 @@ class CalendarViewModel @Inject constructor(
     fun removeEntry(entryId: String) = takeAway { it.removeEntry(entryId) }
 
     /** Swaps the entry for a new one with the [exercise], and opens that one. */
-    fun swap(entryId: String, exercise: Exercise) {
-        val before = shown?.workout?.value ?: return
+    fun swap(entryId: String, exercise: Exercise): Job = viewModelScope.launch {
+        val before = shown?.workout?.value ?: return@launch
         val after = before.swap(entryId, exercise)
         replaceWithUndo(after, R.string.logging_entry_swapped)
         val new = after.entries.find { entry -> before.entries.none { it.id == entry.id } }

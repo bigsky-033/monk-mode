@@ -260,7 +260,7 @@ class StartFromRoutineTest {
             viewModel.start(offered().first())
             val before = logging().entries
 
-            viewModel.add(logging().routines.first())
+            viewModel.add(logging().routines.first()).join()
 
             val after = logging { it.size > 3 }
             assertEquals(before.map { it.entry }, after.take(3).map { it.entry })
@@ -280,7 +280,7 @@ class StartFromRoutineTest {
         viewModel.start(offered().first())
         val undo = logging().let { message() }
 
-        viewModel.add(logging().routines.last())
+        viewModel.add(logging().routines.last()).join()
 
         assertEquals(undo, viewModel.message.value)
         assertEquals(3, saved()?.entries?.size)
@@ -293,7 +293,7 @@ class StartFromRoutineTest {
         workouts.edit(monday) { finished }.getOrThrow()
         viewModel.state.first { it is CalendarState.Reading }
 
-        viewModel.add(choice)
+        viewModel.add(choice).join()
 
         assertEquals(finished, saved())
         assertNull(viewModel.message.value)

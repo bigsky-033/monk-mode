@@ -179,7 +179,7 @@ class RearrangeViewModelTest {
         onScreen(nothingTicked) {
             viewModel.open("thrust")
 
-            viewModel.swap("thrust", benchPress)
+            viewModel.swap("thrust", benchPress).join()
             val names = logging().entries.map { it.exercise.name }
             assertEquals(listOf("Back squat", "Bench press", "Leg extension"), names)
             assertEquals(logging().entries[1].entry.id, openEntry())
@@ -197,7 +197,7 @@ class RearrangeViewModelTest {
         onScreen(workout) {
             viewModel.open("thrust")
 
-            viewModel.swap("thrust", benchPress)
+            viewModel.swap("thrust", benchPress).join()
             val entries = logging().entries.map { it.entry }
             assertEquals(4, entries.size)
             assertEquals(workout.entries[1].copy(sets = listOf(warmUp)), entries[1])
@@ -214,7 +214,7 @@ class RearrangeViewModelTest {
     fun `a swap for the same Exercise changes nothing, and offers no Undo`() = onScreen(workout) {
         viewModel.open("thrust")
 
-        viewModel.swap("thrust", hipThrust)
+        viewModel.swap("thrust", hipThrust).join()
 
         assertNull(viewModel.message.value)
         assertEquals("thrust", openEntry())
@@ -238,7 +238,7 @@ class RearrangeViewModelTest {
     fun `a note counts until its entry is gone, and does not end Undo after that`() =
         onScreen(workout) {
             viewModel.changeNoteOfEntry("squat", "벤치 낮은 쪽")
-            viewModel.swap("squat", benchPress)
+            viewModel.swap("squat", benchPress).join()
             val undo = offered()
 
             // The keyboard can still send the last word when the menu is closing
@@ -252,9 +252,9 @@ class RearrangeViewModelTest {
     @Test
     fun `what could not be saved can be undone, and an Undo that failed is saved later`() =
         onScreen(workout) {
-            val changes = listOf<() -> Unit>(
+            val changes = listOf<suspend () -> Unit>(
                 { viewModel.removeEntry("thrust") },
-                { viewModel.swap("thrust", benchPress) }
+                { viewModel.swap("thrust", benchPress).join() }
             )
             changes.forEach { change ->
                 refuse()
@@ -287,7 +287,7 @@ class RearrangeViewModelTest {
             assertEquals(workout, saved())
 
             acceptAgain()
-            viewModel.swap("squat", backSquat)
+            viewModel.swap("squat", backSquat).join()
             assertEquals(listOf("thrust", "squat", "extension"), saved()?.entries?.map { it.id })
         }
 

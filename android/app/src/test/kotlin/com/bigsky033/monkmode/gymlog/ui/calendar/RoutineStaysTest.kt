@@ -67,9 +67,9 @@ class RoutineStaysTest {
     private val set get() = entry.sets.first()
 
     /** One after the other. Each one changes the Workout of before. */
-    private val changes = listOf<Pair<String, () -> Unit>>(
-        "add an Exercise" to { viewModel.add(hipThrust) },
-        "add a Routine" to { viewModel.add(choice) },
+    private val changes = listOf<Pair<String, suspend () -> Unit>>(
+        "add an Exercise" to { viewModel.add(hipThrust).join() },
+        "add a Routine" to { viewModel.add(choice).join() },
         "type a weight" to { viewModel.changeValue(set.id, weight, "62.5") },
         "type the reps" to { viewModel.changeValue(set.id, reps, "5") },
         "tick" to { viewModel.tick(set.id, squat) },
@@ -84,7 +84,7 @@ class RoutineStaysTest {
         "write about the day" to { viewModel.changeNote(monday, "출장지 헬스장") },
         "move down" to { viewModel.moveDown(entry.id) },
         "move up" to { viewModel.moveUp(checkNotNull(workout).entries.last().id) },
-        "swap" to { viewModel.swap(entry.id, squat) },
+        "swap" to { viewModel.swap(entry.id, squat).join() },
         "remove" to { viewModel.removeEntry(entry.id) },
         "undo" to { viewModel.undo(checkNotNull(viewModel.message.value)) },
         "type again" to { viewModel.changeValue(set.id, reps, "8") },

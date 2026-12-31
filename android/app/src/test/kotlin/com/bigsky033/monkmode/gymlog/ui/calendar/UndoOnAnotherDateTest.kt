@@ -79,13 +79,15 @@ class UndoOnAnotherDateTest {
         Routine("squat", "스쿼트 데이", listOf(RoutineEntry("a", hipThrust.id, 3)))
 
     /** Everything with an Undo. All but the last one take the last entry away. */
-    private val changes = mapOf<String, () -> Unit>(
+    private val changes = mapOf<String, suspend () -> Unit>(
         "Finish" to { viewModel.finish() },
         "Delete the Workout" to { viewModel.delete(monday) },
         "Remove the entry" to { viewModel.removeEntry(lastEntry.id) },
         "Delete its only Set" to { viewModel.deleteSet(lastEntry.sets.single().id) },
-        "Swap" to { viewModel.swap(lastEntry.id, hipThrust) },
-        "Add a Routine" to { viewModel.add(RoutineChoice(squatDay, listOf(hipThrust))) }
+        "Swap" to { viewModel.swap(lastEntry.id, hipThrust).join() },
+        "Add a Routine" to {
+            viewModel.add(RoutineChoice(squatDay, listOf(hipThrust))).join()
+        }
     )
 
     @AfterTest
@@ -253,7 +255,7 @@ class UndoOnAnotherDateTest {
     }
 
     /** The user does [change] while the app is on its way to Sunday, and then Sunday is on screen. */
-    private suspend fun TestScope.whileMoving(change: () -> Unit) {
+    private suspend fun TestScope.whileMoving(change: suspend () -> Unit) {
         val slowDatabase = CompletableDeferred<Unit>()
         launch { writes.run { slowDatabase.await() } }
         runCurrent()

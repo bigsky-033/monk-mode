@@ -141,13 +141,13 @@ class MergeWhileLoggingTest {
             viewModel.tick(set, duplicate)
             val before = saved()
             val swapped = before.entries.first()
-            viewModel.swap(swapped.id, squat)
+            viewModel.swap(swapped.id, squat).join()
 
             assertEquals(MergeResult.WorkoutNotSaved, merge())
             viewModel.undo(assertNotNull(viewModel.message.value))
             assertEquals(before, saved())
 
-            viewModel.swap(swapped.id, squat)
+            viewModel.swap(swapped.id, squat).join()
             viewModel.closeMessage(assertNotNull(viewModel.message.value))
             assertMerged()
             val entries = saved().entries

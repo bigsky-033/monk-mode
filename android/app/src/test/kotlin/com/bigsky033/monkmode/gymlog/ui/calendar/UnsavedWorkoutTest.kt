@@ -111,7 +111,7 @@ class UnsavedWorkoutTest {
         GymLogData(database, writes, clock).replaceAll(new) { _, _ -> }
 
         // The old screen can still be there for a moment
-        viewModel.add(squat)
+        viewModel.add(squat).join()
         writes.run { }
 
         val catalog = CatalogStore(database, writes)
@@ -143,7 +143,7 @@ class UnsavedWorkoutTest {
         val older = viewModel
         val newer = newCalendarViewModel(database, writes, clock)
         newer.comeToFront().join()
-        newer.add(squat)
+        newer.add(squat).join()
         writes.run { }
 
         older.end()
@@ -195,7 +195,7 @@ class UnsavedWorkoutTest {
                 "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
                     "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
             )
-            viewModel.add(squat)
+            viewModel.add(squat).join()
             writes.run { }
             assertNotNull(writes.failure.value)
             test()

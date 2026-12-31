@@ -165,7 +165,7 @@ class FinishViewModelTest {
         viewModel.finish()
         val undo = offered()
 
-        viewModel.add(legCurl)
+        viewModel.add(legCurl).join()
         assertNull(viewModel.message.value)
         viewModel.undo(undo)
 
@@ -253,14 +253,16 @@ class FinishViewModelTest {
     fun `its Exercises are free again when the user leaves`() = assertFreeAfter { leave() }
 
     @Test
-    fun `its Exercises are free again after the next change`() = assertFreeAfter { add(legPress) }
+    fun `its Exercises are free again after the next change`() = assertFreeAfter {
+        add(legPress).join()
+    }
 
     @Test
     fun `its Exercises are free again when Android ends the screen`() = assertFreeAfter {
         ViewModelStore().also { it.put("calendar", this) }.clear()
     }
 
-    private fun assertFreeAfter(end: CalendarViewModel.() -> Unit) = onScreen(workout) {
+    private fun assertFreeAfter(end: suspend CalendarViewModel.() -> Unit) = onScreen(workout) {
         viewModel.finish()
         saved()
         assertTrue(catalog.observeIsInWorkout(legCurl.id).first())

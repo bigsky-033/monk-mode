@@ -150,10 +150,10 @@ class CalendarViewModelTest {
 
     @Test
     fun `an added Exercise opens, and closes the entry before it`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         assertEquals(listOf("Leg Press"), openNames())
 
-        viewModel.add(legCurl)
+        viewModel.add(legCurl).join()
         assertEquals(listOf("Leg Curl"), openNames())
 
         viewModel.open(entries().first().entry.id)
@@ -165,16 +165,16 @@ class CalendarViewModelTest {
     fun `an Exercise that was just deleted is not added`() = logging {
         assertEquals(Result.success(true), catalog.delete(treadmill.id))
 
-        viewModel.add(treadmill)
+        viewModel.add(treadmill).join()
 
         assertEquals(emptyList(), entries())
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         assertEquals(listOf("Leg Press"), openNames())
     }
 
     @Test
     fun `a renamed and hidden Exercise stays in the Workout on screen`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
 
         catalog.edit(legPress.id) { it.copy(name = "레그 프레스", hidden = true) }
 
@@ -185,8 +185,8 @@ class CalendarViewModelTest {
 
     @Test
     fun `an entry stays open when its last Set is ticked`() = logging {
-        viewModel.add(legPress)
-        viewModel.add(legCurl)
+        viewModel.add(legPress).join()
+        viewModel.add(legCurl).join()
         viewModel.open(entries().first().entry.id)
         val set = entries().first().entry.sets.single()
 
@@ -198,7 +198,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `typed values are saved, and a half-typed number means what is there so far`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val id = entries().single().entry.sets.single().id
 
         listOf("7", "7,", "7,5").forEach { viewModel.changeValue(id, weight, it) }
@@ -215,7 +215,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `speed, minutes and incline are saved, and only the minutes are required`() = logging {
-        viewModel.add(treadmill)
+        viewModel.add(treadmill).join()
         val id = entries().single().entry.sets.single().id
         val (speed, minutes, incline) = treadmill.columns
 
@@ -230,7 +230,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `switching the unit changes the Workout, but not the Default Unit`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val entry = entries().single().entry
         viewModel.changeValue(entry.sets.single().id, weight, "47.5")
 
@@ -245,7 +245,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `switching back restores the original weight, also after the app was closed`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val entry = entries().single().entry
         viewModel.changeValue(entry.sets.single().id, weight, "47.5")
         viewModel.switchUnit(entry.id, weight)
@@ -262,7 +262,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `without reps, a Set is not ticked and the screen is told`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val id = entries().single().entry.sets.single().id
 
         assertFalse(viewModel.tick(id, legPress))
@@ -276,8 +276,8 @@ class CalendarViewModelTest {
 
     @Test
     fun `after a restart, the first entry with something left to do is open`() = logging {
-        viewModel.add(legPress)
-        viewModel.add(legCurl)
+        viewModel.add(legPress).join()
+        viewModel.add(legCurl).join()
         writes.run { }
 
         val restarted = newViewModel()
@@ -290,7 +290,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `after a failed write, whatever the user does next saves it`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val entry = entries().single().entry
         val id = entry.sets.single().id
         val nextSteps = listOf(
@@ -318,7 +318,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `a Workout that could not be saved stays on screen after midnight`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val id = entries().single().entry.sets.single().id
         savedValues()
         refuseToSave()
@@ -335,7 +335,7 @@ class CalendarViewModelTest {
 
     @Test
     fun `a Workout that is saved only after midnight goes on`() = logging {
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val id = entries().single().entry.sets.single().id
         savedValues()
         refuseToSave()
@@ -354,7 +354,7 @@ class CalendarViewModelTest {
     @Test
     fun `a note that is still typed for one date never gets into the Workout of another`() =
         logging {
-            viewModel.add(legPress)
+            viewModel.add(legPress).join()
             val entry = entries().single().entry
             viewModel.changeNote(monday, "출장지 헬스장")
             clock.time = tuesday.atTime(8, 0)
@@ -376,7 +376,7 @@ class CalendarViewModelTest {
     @Test
     fun `an Exercise is used as long as the entry on screen waits to be saved`() = logging {
         refuseToSave()
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         writes.failure.first { it != null }
         assertTrue(catalog.observeIsInWorkout(legPress.id).first())
         assertFalse(catalog.observeIsInWorkout(legCurl.id).first())

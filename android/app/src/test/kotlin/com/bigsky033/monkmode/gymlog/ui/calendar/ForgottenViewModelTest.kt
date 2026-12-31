@@ -88,7 +88,7 @@ class ForgottenViewModelTest {
         open()
         viewModel.startEmpty()
         state<CalendarState.Logging>(monday)
-        viewModel.add(legPress)
+        viewModel.add(legPress).join()
         val set = saved(monday)!!.entries.single().sets.single().id
         viewModel.changeValue(set, legPress.columns.last(), "8")
         viewModel.tick(set, legPress)

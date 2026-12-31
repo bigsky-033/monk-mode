@@ -81,7 +81,7 @@ class DeletedMeanwhileViewModelTest {
                 "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
                     "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
             )
-            viewModel.add(stretching)
+            viewModel.add(stretching).join()
             viewModel.changeNote(monday, "출장지 헬스장")
             assertNotNull(writes.failure.first { it != null })
 
