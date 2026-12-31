@@ -1,15 +1,19 @@
 package com.bigsky033.monkmode.gymlog.ui
 
 import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import java.time.LocalDate
 import kotlin.random.Random
@@ -26,6 +30,9 @@ class AnyOrderTest {
 
     @Test
     fun `a Workout loses nothing, and ends as it is saved`() = inManyOrders(::WorkoutOnSlowPhone)
+
+    @Test
+    fun `a Routine loses nothing, and ends as it is saved`() = inManyOrders(::RoutineOnSlowPhone)
 
     /** Always the same ones, so that a failure comes back. */
     private fun <T : Any> inManyOrders(editable: (GymLogDatabase, WriteQueue) -> Editable<T>) =
@@ -74,4 +81,39 @@ private class WorkoutOnSlowPhone(database: GymLogDatabase, private val writes: W
     override fun add(content: Workout, exercise: Exercise) = content.add(exercise)
 
     override fun remove(content: Workout, line: Line) = content.removeEntry(line.id)
+}
+
+private class RoutineOnSlowPhone(database: GymLogDatabase, writes: WriteQueue) :
+    Editable<Routine> {
+    private val routines = RoutineStore(database, writes)
+
+    override val first = newRoutine("데드리프트 데이").add(AnyOrder.squat).add(AnyOrder.benchPress)
+    override val new = null
+    override val refused = listOf("UPDATE ON routine")
+
+    override suspend fun addFirst() = routines.add(first).getOrThrow()
+
+    override suspend fun edit(change: (Routine?) -> Routine?) =
+        routines.edit(first.id) { change(it) ?: it }
+
+    override suspend fun read() = routines.observe(first.id).first()
+
+    override fun setUnsaved(content: Routine?) {
+        if (content != null) routines.setUnsaved(content)
+    }
+
+    override fun findUnsaved() = routines.findUnsaved(first.id)
+
+    override fun withoutDeletedExercises(content: Routine) =
+        routines.withoutDeletedExercises(content)
+
+    override fun lines(content: Routine) =
+        content.entries.map { Line(it.id, it.exerciseId, it.targetReps.toIntOrNull()) }
+
+    override fun type(content: Routine, line: Line, number: Int) =
+        content.changeTargetReps(line.id, "$number")
+
+    override fun add(content: Routine, exercise: Exercise) = content.add(exercise)
+
+    override fun remove(content: Routine, line: Line) = content.removeEntry(line.id)
 }
