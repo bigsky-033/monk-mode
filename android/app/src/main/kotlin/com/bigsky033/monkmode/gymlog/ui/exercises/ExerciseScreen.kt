@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
-import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.defaultUnitOf
 import com.bigsky033.monkmode.gymlog.domain.hasTag
@@ -67,6 +66,7 @@ fun ExerciseScreen(
     var typing by rememberSaveable { mutableStateOf<ExerciseText?>(null) }
     var isMerging by rememberSaveable { mutableStateOf(false) }
     val refusal by viewModel.refusal.collectAsStateWithLifecycle()
+    val useToDelete by viewModel.useToDelete.collectAsStateWithLifecycle()
 
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.leave() } }
     if (state == ExerciseState.Deleted) LaunchedEffect(Unit) { onBack() }
@@ -99,6 +99,16 @@ fun ExerciseScreen(
     }
     refusal?.let {
         if (shown != null) MergeRefusedDialog(it, shown.exercise, viewModel::closeRefusal)
+    }
+    useToDelete?.let { use ->
+        if (shown != null) {
+            DeleteExerciseDialog(
+                name = shown.exercise.name,
+                use = use,
+                onConfirm = { viewModel.delete(confirmed = use) },
+                onClose = viewModel::stopAskingToDelete
+            )
+        }
     }
 }
 
@@ -172,7 +182,13 @@ private fun Page(
             explanation = stringResource(R.string.exercise_merge_text),
             onClick = onMerge
         )
-        if (state.canBeDeleted) Delete(exercise.name, viewModel::delete)
+        if (state.canBeDeleted) {
+            LastButton(
+                text = stringResource(R.string.exercise_delete),
+                explanation = stringResource(R.string.exercise_delete_text),
+                onClick = viewModel::askToDelete
+            )
+        }
         if (exercise.hidden) {
             LastButton(
                 text = stringResource(R.string.exercise_show_again),
@@ -271,27 +287,6 @@ private fun Alias(alias: String, onRemove: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary
             )
         }
-    }
-}
-
-@Composable
-private fun Delete(name: String, onDelete: () -> Unit) {
-    var isAsking by rememberSaveable { mutableStateOf(false) }
-    LastButton(
-        text = stringResource(R.string.exercise_delete),
-        explanation = stringResource(R.string.exercise_delete_text),
-        onClick = { isAsking = true }
-    )
-    if (isAsking) {
-        DeleteExerciseDialog(
-            name = name,
-            use = ExerciseUse(),
-            onConfirm = {
-                isAsking = false
-                onDelete()
-            },
-            onClose = { isAsking = false }
-        )
     }
 }
 

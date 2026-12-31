@@ -13,6 +13,7 @@ import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
@@ -248,25 +249,13 @@ class ExerciseViewModelTest {
     }
 
     @Test
-    fun `deletes the Exercise only while no Workout uses it`() = runTest {
-        catalog.save(legPress)
-        use(legPress)
-        viewModel.delete()
-        writes.run { }
-        assertEquals(legPress, saved())
-
-        workouts.edit(monday) { null }
-        viewModel.delete()
-        viewModel.state.first { it == ExerciseState.Deleted }
-        assertEquals(emptyList(), catalog.observeAll().first())
-    }
-
-    @Test
     fun `leaving the page of a deleted Exercise saves nothing, so nothing fails`() = runTest {
         catalog.save(legPress)
         val screen = launch(Dispatchers.Unconfined) { viewModel.state.collect { } }
         viewModel.changeFixedNote("안장 4칸")
-        viewModel.delete()
+        viewModel.delete(confirmed = ExerciseUse())
+        // It may be too late for this already
+        viewModel.setHidden(true)
         viewModel.state.first { it == ExerciseState.Deleted }
 
         viewModel.leave()

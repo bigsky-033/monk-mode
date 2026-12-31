@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.addTag
@@ -19,11 +20,16 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -128,14 +134,45 @@ class ExerciseViewModel @AssistedInject constructor(
 
     fun setHidden(hidden: Boolean) = edit { it.copy(hidden = hidden) }
 
-    /** Does nothing when a Workout or a Routine uses the Exercise. */
-    fun delete() {
-        viewModelScope.launch { catalog.delete(id) }
+    private val isAskingToDelete = saved.getMutableStateFlow("isAskingToDelete", false)
+
+    /** What goes with the Exercise, for the question before it is deleted. Null while the user is not asked. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val useToDelete: StateFlow<ExerciseUse?> = isAskingToDelete
+        .flatMapLatest { isAsking -> if (isAsking) catalog.observeUse(id) else flowOf(null) }
+        // With thousands of Sets, it would hold up the screen
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun askToDelete() {
+        isAskingToDelete.value = true
+    }
+
+    fun stopAskingToDelete() {
+        isAskingToDelete.value = false
+    }
+
+    /** From the moment the user deletes the Exercise. False again when it was not deleted. */
+    private var isDeleting = false
+
+    /**
+     * Deletes the Exercise with everything that the user has [confirmed]. When something else would go by now, nothing
+     * happens, and the question stays with the new numbers.
+     */
+    fun delete(confirmed: ExerciseUse) {
+        if (isDeleting || mergingInto.value != null) return
+        isDeleting = true
+        // Undispatched for the same reason as in edit()
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val isGone = catalog.delete(id, confirmed).getOrNull()
+            isDeleting = isGone == true
+            if (isGone != false) stopAskingToDelete()
+        }
     }
 
     /** Merges the Exercise into the one with the ID [into]. The second of two quick taps does nothing. */
     fun merge(into: String) {
-        if (mergingInto.value != null) return
+        if (isDeleting || mergingInto.value != null) return
         mergingInto.value = into
         // The page shows it, also when it could not be saved. So it has to move to the other one, too.
         val note = typedNote.value
@@ -158,7 +195,7 @@ class ExerciseViewModel @AssistedInject constructor(
 
     private fun edit(change: (Exercise) -> Exercise) {
         // The Exercise may be gone by the time this is saved
-        if (mergingInto.value != null) return
+        if (isDeleting || mergingInto.value != null) return
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { catalog.edit(id, change) }
     }
