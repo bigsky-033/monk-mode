@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.app.theme
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.toSize
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.app.AutomaticBackupDialog
 import com.bigsky033.monkmode.app.ExportFailedDialog
 import com.bigsky033.monkmode.app.ExportFailedViewModel
 import com.bigsky033.monkmode.app.ImportDialog
@@ -43,6 +45,10 @@ import com.bigsky033.monkmode.app.MonkModeApp
 import com.bigsky033.monkmode.app.NotSavedDialog
 import com.bigsky033.monkmode.app.NotSavedViewModel
 import com.bigsky033.monkmode.app.Tab
+import com.bigsky033.monkmode.gymlog.data.BackupStatus
+import com.bigsky033.monkmode.gymlog.data.BackupTestPhone
+import com.bigsky033.monkmode.gymlog.data.BackupTrouble
+import com.bigsky033.monkmode.gymlog.data.ChosenFolder
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
 import com.bigsky033.monkmode.gymlog.data.ImportProblem
@@ -58,6 +64,8 @@ import com.bigsky033.monkmode.gymlog.ui.calendar.isDay
 import com.bigsky033.monkmode.gymlog.ui.exercises.MergeRefusedDialog
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
+import com.bigsky033.monkmode.gymlog.ui.settings.AutomaticBackupRow
+import com.bigsky033.monkmode.gymlog.ui.settings.AutomaticBackupViewModel
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,6 +178,14 @@ class ScreenContrastTest {
 
     @Test
     fun `importing a Backup is easy to read in the dark theme`() = assertImporting(darkTheme = true)
+
+    @Test
+    fun `a lost backup folder is easy to read in the light theme`() =
+        assertLostFolder(darkTheme = false)
+
+    @Test
+    fun `a lost backup folder is easy to read in the dark theme`() =
+        assertLostFolder(darkTheme = true)
 
     private fun assertTabs(darkTheme: Boolean) {
         show(darkTheme) { MonkModeApp() }
@@ -614,6 +630,26 @@ class ScreenContrastTest {
         imports.cancel(imports.step.value!!)
         imports.report(Replacement.Import, ImportProblem.NotKept)
         waitFor(hasText(text(R.string.import_failed)))
+        assertEasyToRead()
+    }
+
+    private fun assertLostFolder(darkTheme: Boolean) {
+        val phone = BackupTestPhone(folder.root)
+        phone.folder.giveAccessBack()
+        val lost = BackupStatus(
+            folder = ChosenFolder("${phone.address}", "Backups"),
+            trouble = BackupTrouble.FolderLost
+        )
+        runBlocking { phone.settings.changeBackup { lost }.getOrThrow() }
+        val backups = phone.start()
+        val viewModel = AutomaticBackupViewModel(backups)
+        show(darkTheme) { Surface { AutomaticBackupRow(viewModel) } }
+        waitFor(hasText(text(R.string.backup_folder_lost)))
+        assertEasyToRead()
+
+        backups.report(BackupTrouble.FolderLost)
+        show(darkTheme) { AutomaticBackupDialog(viewModel) }
+        waitFor(hasText(text(R.string.backup_failed)))
         assertEasyToRead()
     }
 
