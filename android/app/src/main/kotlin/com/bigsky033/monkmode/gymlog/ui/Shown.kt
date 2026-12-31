@@ -28,8 +28,9 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
     private var lastChange = 0
     private var lastSaved = 0
 
-    /** Whether what is saved may have to be shown, because the last load() could not do it. */
-    private var isLoadDue = false
+    /** The number of the last load(), and of the last one whose answer is on screen. */
+    private var lastLoad = 0
+    private var lastShown = 0
 
     /** Saves what [change] makes of what is saved, and returns what was saved before. */
     protected abstract suspend fun edit(change: (T?) -> T?): Result<T?>
@@ -75,8 +76,8 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
             val shown = content.value
             edit { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
             if (lastSaved == lastChange) setUnsaved(null)
-            // The answer to load() can be here before the one to this save, and is of no use then
-            if (isLoadDue && lastSaved == lastChange) load()
+            // A load() that is not shown yet can have read what was there before this save. The new one takes its place.
+            if (lastShown < lastLoad && lastSaved == lastChange) load()
         }
         return lastSaved == lastChange
     }
@@ -84,15 +85,17 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
     /**
      * Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. Then the next save
      * that succeeds reads it again.
+     *
+     * The answers can come in another order than they were asked for, so only the one to the last load() is shown. It has
+     * every change that is saved, because save() asks again when an earlier one is not shown yet.
      */
     suspend fun load() {
-        val lastChangeBefore = lastChange
-        isLoadDue = true
+        val number = ++lastLoad
         // Not a change, but it waits for its turn behind all changes so far
         edit { it }.onSuccess { saved ->
-            if (lastChange == lastChangeBefore && lastSaved == lastChange) {
+            if (number == lastLoad && lastSaved == lastChange) {
                 mutableContent.value = saved?.let(::withoutDeletedExercises)
-                isLoadDue = false
+                lastShown = number
             }
         }
     }
