@@ -68,7 +68,7 @@ class MergeWhileLoggingTest {
             viewModel.tick(set, duplicate)
             viewModel.leave()
 
-            assertEquals(MergeResult.Merged, merge())
+            assertMerged()
             viewModel.comeToFront().join()
 
             val names = listOf("백 스쿼트", "데드리프트")
@@ -107,7 +107,7 @@ class MergeWhileLoggingTest {
         type("")
         assertSaved(duplicate, "")
 
-        assertEquals(MergeResult.Merged, merge())
+        assertMerged()
 
         // At once, when the Calendar may not know of the merge yet
         type(" 1")
@@ -133,7 +133,7 @@ class MergeWhileLoggingTest {
             viewModel.finish()
             viewModel.leave()
             assertNull(viewModel.message.value)
-            assertEquals(MergeResult.Merged, merge())
+            assertMerged()
             assertEquals(listOf(squat.id), saved().entries.map { it.exerciseId })
         }
 
@@ -152,7 +152,7 @@ class MergeWhileLoggingTest {
 
             viewModel.swap(swapped.id, squat)
             viewModel.closeMessage(assertNotNull(viewModel.message.value))
-            assertEquals(MergeResult.Merged, merge())
+            assertMerged()
             val entries = saved().entries
             val exercises = listOf(squat, squat, deadlift)
             assertEquals(exercises.map { it.id }, entries.map { it.exerciseId })
@@ -176,13 +176,18 @@ class MergeWhileLoggingTest {
 
             viewModel.comeToFront().join()
             viewModel.leave()
-            assertEquals(MergeResult.Merged, merge())
+            assertMerged()
             val saved = saved().entries.first()
             assertEquals(squat.id, saved.exerciseId)
             assertEquals(5, saved.sets.single().values.single().reps)
         }
 
     /** Not before the Calendar knows that its last change is saved. Nobody taps that fast. */
+    private suspend fun assertMerged() {
+        writes.unsavedWorkouts.first { !it.use(duplicate.id) }
+        assertEquals(MergeResult.Merged, merge())
+    }
+
     private suspend fun merge(): MergeResult {
         writes.run { }
         return catalog.merge(duplicate.id, squat.id).getOrThrow()
