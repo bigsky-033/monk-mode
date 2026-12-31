@@ -366,12 +366,12 @@ class CalendarViewModelTest {
         refuseToSave()
         viewModel.add(legPress)
         writes.failure.first { it != null }
-        assertTrue(catalog.observeIsUsed(legPress.id).first())
-        assertFalse(catalog.observeIsUsed(legCurl.id).first())
+        assertTrue(catalog.observeIsInWorkout(legPress.id).first())
+        assertFalse(catalog.observeIsInWorkout(legCurl.id).first())
 
         // Nobody can save it any more when the screen has ended
         ViewModelStore().apply { put("calendar", viewModel) }.clear()
-        assertFalse(catalog.observeIsUsed(legPress.id).first())
+        assertFalse(catalog.observeIsInWorkout(legPress.id).first())
     }
 
     private suspend fun leaveAndComeBack() {

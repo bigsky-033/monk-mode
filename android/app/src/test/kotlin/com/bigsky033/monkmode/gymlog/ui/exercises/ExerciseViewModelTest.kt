@@ -146,11 +146,11 @@ class ExerciseViewModelTest {
     @Test
     fun `the type is fixed once a Workout uses the Exercise`() = runTest {
         catalog.save(legPress)
-        shown { !it.isUsed }
+        shown { !it.isInWorkout }
 
         use(legPress)
 
-        assertEquals(emptyList(), shown { it.isUsed }.types)
+        assertEquals(emptyList(), shown { it.isInWorkout }.types)
     }
 
     @Test
@@ -159,7 +159,7 @@ class ExerciseViewModelTest {
         catalog.save(pullUp)
         use(pullUp)
         val types = listOf(ExerciseType.WeightAndReps, ExerciseType.Reps)
-        assertEquals(types, shown { it.isUsed }.types)
+        assertEquals(types, shown { it.isInWorkout }.types)
 
         viewModel.changeType(ExerciseType.WeightAndReps, WeightUnit.Lb)
 

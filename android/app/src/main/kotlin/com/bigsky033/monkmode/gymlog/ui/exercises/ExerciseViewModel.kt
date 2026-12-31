@@ -37,13 +37,13 @@ sealed interface ExerciseState {
         val tags: List<String>,
         /** What the user has typed, also when it could not be saved. */
         val fixedNote: String,
-        val isUsed: Boolean
+        val isInWorkout: Boolean
     ) : ExerciseState {
         /** The Exercise Types to choose from. Empty when the type is fixed, as it always is in a Superset. */
         val types: List<ExerciseType>
             get() {
                 val type = exercise.parts.singleOrNull()?.type ?: return emptyList()
-                return ExerciseType.entries.filter { !isUsed || type.canBecome(it) }
+                return ExerciseType.entries.filter { !isInWorkout || type.canBecome(it) }
                     .takeIf { it.size > 1 }.orEmpty()
             }
     }
@@ -78,13 +78,13 @@ class ExerciseViewModel @AssistedInject constructor(
     val state: StateFlow<ExerciseState> =
         combine(
             catalog.observeAll(),
-            catalog.observeIsUsed(id),
+            catalog.observeIsInWorkout(id),
             typedNote,
             mergingInto
-        ) { exercises, isUsed, note, into ->
+        ) { exercises, isInWorkout, note, into ->
             tags = (tags + exercises.flatMap { it.tags }).sortedTags()
             exercises.find { it.id == id }?.let {
-                ExerciseState.Shown(it, tags, note ?: it.fixedNote, isUsed)
+                ExerciseState.Shown(it, tags, note ?: it.fixedNote, isInWorkout)
             } ?: into?.let(ExerciseState::Merged) ?: ExerciseState.Deleted
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseState.Loading)
 

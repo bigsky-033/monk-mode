@@ -31,10 +31,10 @@ interface ExerciseDao {
 
     /** Whether a Workout has it. */
     @Query("SELECT EXISTS (SELECT 1 FROM workout_entry WHERE exercise_id = :id)")
-    suspend fun isUsed(id: String): Boolean
+    suspend fun isInWorkout(id: String): Boolean
 
     @Query("SELECT EXISTS (SELECT 1 FROM workout_entry WHERE exercise_id = :id)")
-    fun observeIsUsed(id: String): Flow<Boolean>
+    fun observeIsInWorkout(id: String): Flow<Boolean>
 
     @Insert
     suspend fun insert(exercise: ExerciseRow)

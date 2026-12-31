@@ -28,12 +28,13 @@ class CatalogStore @Inject constructor(
     }
 
     /** Whether a Workout uses the Exercise with this [id]. One that may still be saved counts, too. */
-    fun observeIsUsed(id: String): Flow<Boolean> =
-        combine(dao.observeIsUsed(id), writes.unsaved) { isSaved, unsaved ->
+    fun observeIsInWorkout(id: String): Flow<Boolean> =
+        combine(dao.observeIsInWorkout(id), writes.unsaved) { isSaved, unsaved ->
             isSaved || unsaved.isInWorkout(id)
         }
 
-    private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsaved.value.isInWorkout(id)
+    private suspend fun isInWorkout(id: String) =
+        dao.isInWorkout(id) || writes.unsaved.value.isInWorkout(id)
 
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run(log) {
@@ -55,7 +56,9 @@ class CatalogStore @Inject constructor(
                 val before = get(id)
                 val after = change(before).also { require(it.id == id) }
                 if (after == before) return@withWriteTransaction SaveResult.Saved
-                if (isUsed(id)) require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
+                if (isInWorkout(id)) {
+                    require(before.canBecomeWhileUsed(after)) { "Its Parts are fixed" }
+                }
                 unlessNameTaken(after) {
                     update(after)
                     database.workouts().addMissingUnits(exerciseId = id)
@@ -66,7 +69,7 @@ class CatalogStore @Inject constructor(
     /** Deletes the Exercise with this [id], unless a Workout uses it. Returns whether it is gone. */
     suspend fun delete(id: String): Result<Boolean> = writes.run(log) {
         database.withWriteTransaction {
-            val isUsed = isUsed(id)
+            val isUsed = isInWorkout(id)
             if (!isUsed) dao.delete(id)
             !isUsed
         }

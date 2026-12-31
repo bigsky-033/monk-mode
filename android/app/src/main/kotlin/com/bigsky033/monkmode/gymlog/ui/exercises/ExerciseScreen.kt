@@ -171,14 +171,14 @@ private fun Page(
             explanation = stringResource(R.string.exercise_merge_text),
             onClick = onMerge
         )
-        if (!state.isUsed) Delete(exercise.name, viewModel::delete)
+        if (!state.isInWorkout) Delete(exercise.name, viewModel::delete)
         if (exercise.hidden) {
             LastButton(
                 text = stringResource(R.string.exercise_show_again),
                 explanation = stringResource(R.string.exercise_hidden_text),
                 onClick = { viewModel.setHidden(false) }
             )
-        } else if (state.isUsed) {
+        } else if (state.isInWorkout) {
             LastButton(
                 text = stringResource(R.string.exercise_hide),
                 explanation = stringResource(R.string.exercise_hide_text),
@@ -206,7 +206,7 @@ private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewMod
         onSelect = {
             when {
                 it == type -> Unit
-                state.isUsed -> isAsking = true
+                state.isInWorkout -> isAsking = true
                 else -> viewModel.changeType(it)
             }
         }

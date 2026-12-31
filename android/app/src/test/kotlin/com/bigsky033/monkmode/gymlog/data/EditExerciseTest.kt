@@ -288,10 +288,10 @@ class EditExerciseTest {
         val asTime = catalog.edit(squat.id) { it.changeType(ExerciseType.Time, WeightUnit.Kg) }
         assertTrue(asTime.isFailure)
         assertEquals(listOf(squat), exercises())
-        assertTrue(catalog.observeIsUsed(squat.id).first())
+        assertTrue(catalog.observeIsInWorkout(squat.id).first())
 
         workouts.setUnsaved(null)
-        assertFalse(catalog.observeIsUsed(squat.id).first())
+        assertFalse(catalog.observeIsInWorkout(squat.id).first())
         assertEquals(Result.success(true), catalog.delete(squat.id))
     }
 

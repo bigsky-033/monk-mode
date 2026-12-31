@@ -251,13 +251,13 @@ class FinishViewModelTest {
     private fun assertFreeAfter(end: CalendarViewModel.() -> Unit) = onScreen(workout) {
         viewModel.finish()
         saved()
-        assertTrue(catalog.observeIsUsed(legCurl.id).first())
+        assertTrue(catalog.observeIsInWorkout(legCurl.id).first())
 
         viewModel.end()
 
         saved()
-        assertFalse(catalog.observeIsUsed(legCurl.id).first())
-        assertTrue(catalog.observeIsUsed(legPress.id).first())
+        assertFalse(catalog.observeIsInWorkout(legCurl.id).first())
+        assertTrue(catalog.observeIsInWorkout(legPress.id).first())
         assertEquals(Result.success(true), catalog.delete(legCurl.id))
     }
 
@@ -299,7 +299,7 @@ class FinishViewModelTest {
             assertEquals(workout.finish(), saved())
             assertEquals(workout.entries, logging().entries.map { it.entry })
             // Nobody can delete the Exercise that only the Workout on screen has
-            assertEquals(true, catalog.observeIsUsed(legCurl.id).first())
+            assertEquals(true, catalog.observeIsInWorkout(legCurl.id).first())
 
             saveAgain()
             viewModel.leave()
