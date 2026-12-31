@@ -147,7 +147,9 @@ class SeeHistoryTest {
         assertEquals(place, scrolled())
         // The number is saved, not only on screen
         app.onNode(hasText("Back squat") and hasText("0/1")).assertExists()
-        assertEquals("25", saved("SELECT reps FROM set_value WHERE set_id = 'Set of air squat'"))
+        app.waitUntil(WAIT_LIMIT) {
+            saved("SELECT reps FROM set_value WHERE set_id = 'Set of air squat'") == "25"
+        }
     }
 
     @Test
