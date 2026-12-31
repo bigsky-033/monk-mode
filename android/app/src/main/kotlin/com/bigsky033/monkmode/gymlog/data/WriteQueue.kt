@@ -33,7 +33,7 @@ class WriteQueue @Inject constructor() {
     val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
 
     /** [WorkoutStore] keeps them here for [CatalogStore]. In one value, so that nobody sees half of a change. */
-    internal val unsavedWorkouts = MutableStateFlow(UnsavedWorkouts())
+    internal val unsaved = MutableStateFlow(UnsavedChanges())
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: Throwable) {
@@ -66,7 +66,7 @@ class WriteQueue @Inject constructor() {
     }
 
     /** The gym log that is there now. It is another one after [replaceLog]. */
-    internal val currentLog: LogId get() = unsavedWorkouts.value.log
+    internal val currentLog: LogId get() = unsaved.value.log
 
     /**
      * Runs [replace], which puts another gym log in the place of this one. It waits for its turn, like a write. From then
@@ -79,7 +79,7 @@ class WriteQueue @Inject constructor() {
         return turn.withLock {
             // Nobody can cancel it halfway
             withContext(NonCancellable + InsideWrite) {
-                replace().also { unsavedWorkouts.value = UnsavedWorkouts(LogId()) }
+                replace().also { unsaved.value = UnsavedChanges(LogId()) }
             }
         }
     }
@@ -104,7 +104,7 @@ class WriteQueue @Inject constructor() {
  * What may still be saved, although the database does not have it. So its Exercises are used, but the database does not
  * know that.
  */
-internal data class UnsavedWorkouts(
+internal data class UnsavedChanges(
     /** The gym log that they belong to. */
     val log: LogId = LogId(),
     /** The Workout on screen. After a failed write, it can take a while until it is saved. */
@@ -112,7 +112,7 @@ internal data class UnsavedWorkouts(
     /** What Undo would bring back, as long as it is offered. */
     val forUndo: List<Workout> = emptyList()
 ) {
-    fun use(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
+    fun isInWorkout(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
         workout.entries.any { it.exerciseId == exerciseId }
     }
 }

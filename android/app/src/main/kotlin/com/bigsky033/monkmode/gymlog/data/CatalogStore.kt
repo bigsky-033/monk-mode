@@ -29,11 +29,11 @@ class CatalogStore @Inject constructor(
 
     /** Whether a Workout uses the Exercise with this [id]. One that may still be saved counts, too. */
     fun observeIsUsed(id: String): Flow<Boolean> =
-        combine(dao.observeIsUsed(id), writes.unsavedWorkouts) { isSaved, unsaved ->
-            isSaved || unsaved.use(id)
+        combine(dao.observeIsUsed(id), writes.unsaved) { isSaved, unsaved ->
+            isSaved || unsaved.isInWorkout(id)
         }
 
-    private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsavedWorkouts.value.use(id)
+    private suspend fun isUsed(id: String) = dao.isUsed(id) || writes.unsaved.value.isInWorkout(id)
 
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run(log) {
@@ -90,7 +90,7 @@ class CatalogStore @Inject constructor(
             val problem = removed.mergeProblem(remaining)
             if (problem != null) return@withWriteTransaction MergeResult.DoesNotFit(problem)
             // A Workout that only the screen has would still have the removed one, and could never be saved
-            if (writes.unsavedWorkouts.value.use(from)) {
+            if (writes.unsaved.value.isInWorkout(from)) {
                 return@withWriteTransaction MergeResult.WorkoutNotSaved
             }
             database.workouts().moveEntries(from, into)

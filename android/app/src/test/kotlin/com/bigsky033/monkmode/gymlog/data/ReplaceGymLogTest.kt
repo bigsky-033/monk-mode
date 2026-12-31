@@ -162,7 +162,7 @@ class ReplaceGymLogTest {
         workouts.setForUndo(listOf(workout(squat)))
 
         assertEquals(after, data.readAll())
-        assertEquals(emptyList(), writes.unsavedWorkouts.value.forUndo)
+        assertEquals(emptyList(), writes.unsaved.value.forUndo)
         // The change belongs to nothing that is still there, so the user has lost nothing
         assertNull(writes.failure.value)
         WorkoutStore(database, writes, clock).edit(date) { workout(wallSit) }.getOrThrow()

@@ -174,23 +174,23 @@ class WriteQueueTest {
     @Test
     fun `replacing the log forgets what was not saved`() = runTest {
         val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
-        writes.unsavedWorkouts.update { it.copy(onScreen = workout, forUndo = listOf(workout)) }
+        writes.unsaved.update { it.copy(onScreen = workout, forUndo = listOf(workout)) }
 
         writes.replaceLog { }
 
-        val unsaved = writes.unsavedWorkouts.value
+        val unsaved = writes.unsaved.value
         assertEquals(null to emptyList(), unsaved.onScreen to unsaved.forUndo)
     }
 
     @Test
     fun `when replacing the log fails, everything stays`() = runTest {
         val workout = Workout(LocalDate.of(2030, 5, 14), emptyList())
-        writes.unsavedWorkouts.update { it.copy(onScreen = workout) }
+        writes.unsaved.update { it.copy(onScreen = workout) }
         val log = writes.currentLog
 
         assertFailsWith<IllegalStateException> { writes.replaceLog { error("The disk is full") } }
 
-        assertEquals(workout, writes.unsavedWorkouts.value.onScreen)
+        assertEquals(workout, writes.unsaved.value.onScreen)
         assertEquals(Result.success("saved"), writes.run(log) { "saved" })
         // Whoever replaces it tells the user
         assertNull(writes.failure.value)

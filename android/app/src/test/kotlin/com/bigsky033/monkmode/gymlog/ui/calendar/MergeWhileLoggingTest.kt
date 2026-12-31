@@ -181,7 +181,7 @@ class MergeWhileLoggingTest {
 
     /** Not before the Calendar knows that its last change is saved. Nobody taps that fast. */
     private suspend fun assertMerged() {
-        writes.unsavedWorkouts.first { !it.use(duplicate.id) }
+        writes.unsaved.first { !it.isInWorkout(duplicate.id) }
         assertEquals(MergeResult.Merged, merge())
     }
 

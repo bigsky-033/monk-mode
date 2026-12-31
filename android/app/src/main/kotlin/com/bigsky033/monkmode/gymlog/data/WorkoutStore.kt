@@ -159,8 +159,8 @@ class WorkoutStore @Inject constructor(
         updateUnsaved { it.copy(forUndo = workouts) }
     }
 
-    private fun updateUnsaved(change: (UnsavedWorkouts) -> UnsavedWorkouts) =
-        writes.unsavedWorkouts.update { if (it.log == log) change(it) else it }
+    private fun updateUnsaved(change: (UnsavedChanges) -> UnsavedChanges) =
+        writes.unsaved.update { if (it.log == log) change(it) else it }
 
     private suspend fun insert(workout: Workout) {
         dao.insert(workout, changedAt = clock.millis())

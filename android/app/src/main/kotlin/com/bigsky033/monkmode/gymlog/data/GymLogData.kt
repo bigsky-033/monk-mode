@@ -91,7 +91,7 @@ class GymLogData @Inject constructor(
 
     private suspend fun readNow(): Backup = database.withReadTransaction {
         val saved = readSaved()
-        val unsaved = writes.unsavedWorkouts.value.onScreen
+        val unsaved = writes.unsaved.value.onScreen
         if (unsaved == null) saved else saved.with(unsaved)
     }
 
