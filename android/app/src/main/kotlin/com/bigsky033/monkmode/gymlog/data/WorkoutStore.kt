@@ -139,21 +139,25 @@ class WorkoutStore @Inject constructor(
     }
 
     /**
-     * Takes [finishForgotten] back, with the Workouts that it has returned. One that the user has changed since then
-     * stays, so that nothing newer is lost. Returns the others, which are back.
+     * Brings these Workouts back as they were [before] a change, such as [finishForgotten]. [after] says what the change has
+     * made of one. One that is something else by now stays, so that nothing newer is lost. Returns the others, which are
+     * back.
      *
      * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
      * chosen for it, and when it was deleted, all the others come back.
      */
-    suspend fun bringBack(forgotten: List<Workout>): Result<List<Workout>> = writes.run(log) {
+    suspend fun bringBack(
+        before: List<Workout>,
+        after: (Workout) -> Workout?
+    ): Result<List<Workout>> = writes.run(log) {
         database.withWriteTransaction {
-            forgotten.filter {
+            before.filter {
                 val now = dao.find(it.date.toString())?.toWorkout()
-                val before = if (now == null) it else it.withNewUnitsOf(now)
-                // So everything that is saved now is also in the one from before
-                val isUnchanged =
-                    now == before.finishForgotten()?.let(::withoutDeletedExercises)
-                if (isUnchanged) replace(it.date, withoutDeletedExercises(before))
+                fun Workout.asNow() =
+                    withoutDeletedExercises(if (now == null) this else withNewUnitsOf(now))
+                // Then nothing newer is saved, so nothing is lost when the one from before takes its place
+                val isUnchanged = now == after(it)?.asNow()
+                if (isUnchanged) replace(it.date, it.asNow())
                 isUnchanged
             }
         }

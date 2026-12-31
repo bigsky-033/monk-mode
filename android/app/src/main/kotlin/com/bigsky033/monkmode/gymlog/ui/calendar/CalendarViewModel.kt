@@ -294,7 +294,7 @@ class CalendarViewModel @Inject constructor(
         val undo: () -> Unit = {
             // Undispatched, so that it is in the queue before the app does anything else
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                workouts.bringBack(forgotten)
+                workouts.bringBack(forgotten, after = Workout::finishForgotten)
                     .onSuccess { broughtBack ->
                         // The user may have gone there to look
                         broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
