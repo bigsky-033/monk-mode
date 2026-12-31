@@ -202,9 +202,7 @@ class CalendarDateTest {
     @Config(qualifiers = "en")
     fun `the question to delete a Workout ends when another date is shown`() {
         assertShows("Monday, January 4")
-        viewModel.startEmpty()
-        waitFor("Finish")
-        viewModel.stopAdding()
+        startWithoutSearch()
         val question = "Delete the workout of Monday, January 4?"
         app.onNodeWithContentDescription("Menu").performClick()
         waitFor("Delete workout")
@@ -223,14 +221,10 @@ class CalendarDateTest {
     @Config(qualifiers = "en")
     fun `the menu at the top ends when another date is shown`() {
         assertShows("Monday, January 4")
-        viewModel.startEmpty()
-        waitFor("Finish")
-        viewModel.stopAdding()
+        startWithoutSearch()
         app.runOnIdle { viewModel.goTo(LocalDate.of(2027, 1, 3)) }
         waitFor("Sunday, January 3")
-        viewModel.startEmpty()
-        waitFor("Finish")
-        viewModel.stopAdding()
+        startWithoutSearch()
         app.onNodeWithContentDescription("Menu").performClick()
         waitFor("Delete workout")
 
@@ -263,6 +257,18 @@ class CalendarDateTest {
     }
 
     private val viewModel by lazy { newCalendarViewModel(inMemoryDatabase(), WriteQueue(), clock) }
+
+    /** Starts a Workout, and closes the search. That one can open a moment after the Workout is on screen. */
+    private fun startWithoutSearch() {
+        viewModel.startEmpty()
+        app.waitUntil(WAIT_LIMIT) {
+            // Only this lets the screen go on
+            app.waitForIdle()
+            (viewModel.state.value as? CalendarState.Logging)?.isAdding == true
+        }
+        viewModel.stopAdding()
+        waitFor("Finish")
+    }
 
     private fun assertShows(date: String) {
         show()

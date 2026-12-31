@@ -72,7 +72,7 @@ class ChosenDateTest {
 
         viewModel.startEmpty()
 
-        assertEquals(true, state<CalendarState.Logging>(sunday).isAdding)
+        waitForSearch(sunday)
         assertEquals(Workout(sunday), workouts.observe(sunday).first())
         assertNull(workouts.observe(monday).first())
     }
@@ -158,7 +158,7 @@ class ChosenDateTest {
     fun `after a restart, the search is only open on the date it was for`() = onScreen(workout) {
         goTo(sunday)
         viewModel.startEmpty()
-        assertEquals(true, state<CalendarState.Logging>(sunday).isAdding)
+        waitForSearch(sunday)
 
         suspend fun restart(minutesLater: Long, test: suspend (CalendarViewModel) -> Unit) {
             viewModel.leave()
@@ -286,6 +286,11 @@ class ChosenDateTest {
     /** Waits until the [date] is on screen. */
     private suspend inline fun <reified T : CalendarState.OfDate> state(date: LocalDate): T =
         viewModel.state.first { it is T && it.date == date } as T
+
+    /** Waits until the user can choose an Exercise for the [date]. A new Workout is on screen a moment before that. */
+    private suspend fun waitForSearch(date: LocalDate) {
+        viewModel.state.first { it is CalendarState.Logging && it.date == date && it.isAdding }
+    }
 
     private suspend fun execute(sql: String) {
         writes.run { }
