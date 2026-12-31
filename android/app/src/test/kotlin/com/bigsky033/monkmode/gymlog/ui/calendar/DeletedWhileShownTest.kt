@@ -13,25 +13,19 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.BusyScreen
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -109,25 +103,17 @@ class DeletedWhileShownTest {
 
     @Test
     fun `it does not come back with an answer of the database from before`() = onScreen(both) {
-        // The main thread of the screen, which takes up its work only when the test says so
-        val work = Channel<Runnable>(UNLIMITED)
-        val busy = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) {
-                work.trySend(block)
-            }
-        }
-        val screen = CoroutineScope(busy + Job())
-        val late = ShownWorkout(monday, workouts, screen)
+        val screen = BusyScreen()
+        val late = ShownWorkout(monday, workouts, screen.scope)
         // Another write is first. Otherwise the answer can be there before anybody has to wait for it.
         val before = CompletableDeferred<Unit>()
         launch(start = CoroutineStart.UNDISPATCHED) { writes.run { before.await() } }
-        screen.launch { late.load() }
-        work.receive().run()
+        screen.scope.launch(start = CoroutineStart.UNDISPATCHED) { late.load() }
         before.complete(Unit)
         writes.run { }
 
         deleteStretching()
-        while (screen.coroutineContext.job.children.any()) work.receive().run()
+        screen.catchUp()
 
         assertEquals(onlySquat, late.workout.value)
     }

@@ -16,24 +16,19 @@ import com.bigsky033.monkmode.gymlog.domain.addSet
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.ui.BusyScreen
 import java.time.LocalDate
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -226,21 +221,14 @@ class ShownWorkoutTest {
             newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
         val catalog = CatalogStore(database, writes)
         catalog.save(legExtension).getOrThrow()
-        // The main thread of the screen, which takes up its work only when the test says so
-        val work = Channel<Runnable>(UNLIMITED)
-        val busy = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) {
-                work.trySend(block)
-            }
-        }
-        val screen = CoroutineScope(busy + Job())
-        val late = ShownWorkout(monday, workouts, screen).apply { load() }
+        val screen = BusyScreen()
+        val late = ShownWorkout(monday, workouts, screen.scope).apply { load() }
 
         catalog.merge(from = legPress.id, into = legExtension.id).getOrThrow()
         late.typeReps(8)
         // This waits until the change is saved, but the screen has not heard of that yet
         late.load()
-        while (screen.coroutineContext.job.children.any()) work.receive().run()
+        screen.catchUp()
 
         assertEquals(legExtension.id, late.workout.value?.entries?.single()?.exerciseId)
         assertEquals(saved(), late.workout.value)
