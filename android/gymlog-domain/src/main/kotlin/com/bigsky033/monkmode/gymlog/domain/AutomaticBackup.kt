@@ -11,3 +11,18 @@ fun automaticBackupName(time: LocalDateTime, taken: Collection<String>): String 
     generateSequence(time) { it.plusSeconds(1) }
         .map { "gym-log-auto-${FileTime.format(it)}.json" }
         .first { name -> taken.none { it.equals(name, ignoreCase = true) } }
+
+/** The new one included. */
+private const val KEPT_BACKUPS = 10
+
+/** Without `\d`, because on Android that also stands for the digits of other scripts. */
+private val AutomaticName = Regex("gym-log-auto-[0-9]{8}-[0-9]{6}\\.json")
+
+/** Whether an Automatic Backup can have this [name]. No file with another one is ever touched. */
+fun isAutomaticBackup(name: String): Boolean = AutomaticName.matches(name)
+
+/**
+ * Which of the [saved] ones are too old. They are in the order in which the app has saved them, and the new one is the
+ * last. The time in a name does not say that, because the clock can have been wrong.
+ */
+fun <T> outdatedBackups(saved: List<T>): List<T> = saved.dropLast(KEPT_BACKUPS)
