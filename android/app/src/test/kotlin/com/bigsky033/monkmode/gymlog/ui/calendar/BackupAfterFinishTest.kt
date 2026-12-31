@@ -5,14 +5,17 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
@@ -22,6 +25,7 @@ import com.bigsky033.monkmode.gymlog.ui.endAndRestart
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -135,6 +139,27 @@ class BackupAfterFinishTest {
         answer(nextStarted(), documents.createFolder("Backups"))
         app.waitUntilDoesNotExist(hasText(LOST, substring = true), WAIT_LIMIT)
         waitForBackups(1)
+    }
+
+    @Test
+    fun `a double tap on Turn off opens nothing else, and no Finish saves anything any more`() {
+        tap(hasText("Choose folder"))
+        answer(nextStarted(), documents.createFolder("Backups"))
+        waitForFirstBackup()
+        // The button can be there only just now. Until the user can have seen it, a tap does not count.
+        app.mainClock.advanceTimeBy(1_000)
+        val place = node(hasText("Turn off")).fetchSemanticsNode().boundsInRoot.center
+
+        repeat(2) {
+            app.onRoot().performTouchInput { click(place) }
+            waitFor(hasText("Choose a folder, and the app saves", substring = true))
+        }
+
+        assertNull(shadowOf(activity.get()).nextStartedActivityForResult)
+        tap(hasText("Calendar") and isSelectable())
+        finishAgain()
+        assertNoFolder()
+        assertEquals(1, backups().size)
     }
 
     /** Leads to another Backup, as if it were a new Workout. */

@@ -253,6 +253,7 @@
     <string name="backup_folder_none">폴더를 선택해 두면 운동을 완료할 때마다 백업을 저장합니다.</string>
     <string name="backup_last_saved">마지막 백업: %1$s</string>
     <string name="backup_never_saved">아직 저장한 백업이 없습니다</string>
+    <string name="backup_turn_off">끄기</string>
     <string name="backup_choose_folder">폴더 선택</string>
     <string name="backup_not_now">나중에</string>
     <string name="backup_failed">백업하지 못했습니다</string>

@@ -242,6 +242,73 @@ class AutomaticBackupsTest {
         assertFalse(phone.folder.hasAccess)
     }
 
+    @Test
+    fun `after turning them off, everything in the folder stays, and nothing new comes`() =
+        runTest {
+            phone.chooseFolder()
+            val before = phone.addBackups(12)
+            phone.finish("Back squat")
+            waitFor { it.lastSaved != null && it.files.size == 10 }
+            phone.documents.isFull = true
+            phone.finish("Wall sit")
+            backups.failure.first { it != null }
+            phone.documents.isFull = false
+
+            backups.turnOff().join()
+
+            assertEquals(BackupStatus(), phone.status())
+            assertNull(backups.failure.value)
+            assertFalse(phone.folder.hasAccess)
+            phone.finish("Elliptical")
+            backups.tryAgain().join()
+            withContext(Dispatchers.IO) { delay(200) }
+            assertFalse(backups.isOffering.value)
+            assertEquals(before.takeLast(9) + NEW, phone.backups())
+
+            choose(phone.address)
+            assertEquals(before.takeLast(9) + NEW + NEXT, phone.backups())
+            assertEquals(listOf(phone.addressOf(NEXT)), phone.status().files)
+        }
+
+    @Test
+    fun `one that fails after turning them off says nothing`() = runTest {
+        phone.phone.edit("Back squat")
+        val hold = holdNextBackup()
+        val running = backups.choose(phone.address)
+        hold.isReached.await()
+
+        val turnOff = backups.turnOff()
+        waitFor { it.folder == null }
+        assertTrue(phone.folder.hasAccess)
+        phone.documents.file("Backups/$NEW").writeText("Broken by the test")
+        hold.mayGoOn.countDown()
+        joinAll(running, turnOff)
+
+        assertEquals(BackupStatus(), phone.status())
+        assertNull(backups.failure.value)
+        assertFalse(phone.folder.hasAccess)
+        assertEquals(emptyList(), phone.backups())
+    }
+
+    @Test
+    fun `whoever turns them off and chooses the folder again at once still has it`() = runTest {
+        phone.phone.edit("Back squat")
+        val hold = holdNextBackup()
+        val running = backups.choose(phone.address)
+        hold.isReached.await()
+
+        val turnOff = backups.turnOff()
+        waitFor { it.folder == null }
+        val again = backups.choose(phone.address)
+        waitFor { it.folder != null }
+        hold.mayGoOn.countDown()
+        joinAll(running, turnOff, again)
+
+        assertTrue(phone.folder.hasAccess)
+        assertEquals(phone.clock.instant(), phone.status().lastSaved)
+        assertNull(phone.status().trouble)
+    }
+
     private class Hold {
         val isReached = CountDownLatch(1)
         val mayGoOn = CountDownLatch(1)

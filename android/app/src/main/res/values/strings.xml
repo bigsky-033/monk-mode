@@ -288,6 +288,8 @@
     <string name="backup_folder_none">Choose a folder, and the app saves a backup there after every workout.</string>
     <string name="backup_last_saved">Last backup: %1$s</string>
     <string name="backup_never_saved">No backup saved yet</string>
+    <!-- A button. The app then saves no more automatic backups. -->
+    <string name="backup_turn_off">Turn off</string>
     <string name="backup_choose_folder">Choose folder</string>
     <string name="backup_not_now">Not now</string>
     <string name="backup_failed">Backup not saved</string>

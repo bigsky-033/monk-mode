@@ -1,10 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.BackupStatus
 import com.bigsky033.monkmode.gymlog.ui.timeText
@@ -12,13 +9,16 @@ import java.time.ZoneId
 
 /** Shows the folder, when the last Automatic Backup was saved, and what is wrong. A tap leads to another folder. */
 @Composable
-fun AutomaticBackupRow(viewModel: AutomaticBackupViewModel = hiltViewModel()) {
-    val status by viewModel.status.collectAsStateWithLifecycle()
+fun AutomaticBackupRow(status: BackupStatus?, viewModel: AutomaticBackupViewModel) {
+    val label = stringResource(R.string.backup_folder)
     LinkRow(
-        label = stringResource(R.string.backup_folder),
+        label = label,
         onClick = rememberFolderPicker(viewModel),
         description = status?.let { description(it) },
-        problem = status?.trouble?.let { stringResource(it.text) }
+        problem = status?.trouble?.let { stringResource(it.text) },
+        button = status?.folder?.let {
+            { RowButton(stringResource(R.string.backup_turn_off), label, viewModel::turnOff) }
+        }
     )
 }
 

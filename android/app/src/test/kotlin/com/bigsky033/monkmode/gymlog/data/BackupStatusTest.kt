@@ -85,6 +85,17 @@ class BackupStatusTest {
     }
 
     @Test
+    fun `without a folder nothing is left, and it is not offered again`() = runTest {
+        val settings = SettingsStore(openFile(), WriteQueue())
+        settings.changeBackup { full }.getOrThrow()
+
+        settings.forgetBackupFolder().getOrThrow()
+
+        assertEquals(BackupStatus(), settings.backup.first())
+        assertFalse(settings.offerBackupFolder())
+    }
+
+    @Test
     fun `a trouble that this version of the app does not know stays a trouble`() = runTest {
         val file = openFile()
         file.edit { it[stringPreferencesKey("backupTrouble")] = "Sunburn" }

@@ -111,6 +111,19 @@ class AutomaticBackups @Inject constructor(
         save(isQuiet = false)
     }
 
+    /** The user wants no more of them. What is in the folder stays there. */
+    fun turnOff(): Job = scope.launch { safely { turnOffNow() } }
+
+    private suspend fun turnOffNow() {
+        val before = choice.withLock {
+            settings.backup.first().folder.also {
+                settings.forgetBackupFolder().onFailure { return }
+            }
+        }
+        clearFailure()
+        if (before != null) giveAccessBack(before.address)
+    }
+
     /** Only after a running Backup, which still needs it, and not when the user has chosen the same folder again. */
     private suspend fun giveAccessBack(address: String) = turn.withLock {
         choice.withLock {

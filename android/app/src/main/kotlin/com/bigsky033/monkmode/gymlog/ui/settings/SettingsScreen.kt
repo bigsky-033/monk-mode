@@ -17,6 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,16 +33,23 @@ import com.bigsky033.monkmode.gymlog.data.Theme
 import com.bigsky033.monkmode.gymlog.ui.ChoiceOptions
 import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
+import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
+import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 
 @Composable
 fun SettingsScreen(
     onOpenLicenses: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
-    backupViewModel: BackupViewModel = hiltViewModel()
+    backupViewModel: BackupViewModel = hiltViewModel(),
+    automaticBackupViewModel: AutomaticBackupViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backup by backupViewModel.state.collectAsStateWithLifecycle()
+    val automaticBackup by automaticBackupViewModel.status.collectAsStateWithLifecycle()
+    // Without the button in that row, the ones below move up, to where the second tap of a double tap lands. The key is for
+    // the moment when the settings are read, because then nobody has tapped yet.
+    val hasMoved = key(automaticBackup == null) { hasJustChanged(automaticBackup?.folder == null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.readLanguage() }
 
     Box(Modifier.fillMaxSize()) {
@@ -49,6 +57,7 @@ fun SettingsScreen(
             ScreenTitle(stringResource(R.string.tab_settings))
             Column(
                 Modifier
+                    .ignoreTaps(hasMoved)
                     .verticalScroll(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, bottom = 24.dp + spaceForMessage())
             ) {
@@ -67,7 +76,7 @@ fun SettingsScreen(
                     onSelect = viewModel::changeTheme
                 )
                 BackupRow(backup, backupViewModel)
-                AutomaticBackupRow()
+                AutomaticBackupRow(automaticBackup, automaticBackupViewModel)
                 ImportRows(backup.previousData, backupViewModel)
                 LinkRow(stringResource(R.string.licenses), onOpenLicenses)
             }

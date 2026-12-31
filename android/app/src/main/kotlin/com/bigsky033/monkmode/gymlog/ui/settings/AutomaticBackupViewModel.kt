@@ -48,6 +48,11 @@ class AutomaticBackupViewModel @Inject constructor(private val backups: Automati
         if (folder != null) backups.choose(folder)
     }
 
+    /** Without a question before, because no file goes away, and the folder is easy to choose again. */
+    fun turnOff() {
+        backups.turnOff()
+    }
+
     fun cannotChoose() = backups.report(BackupTrouble.NoFolderPicker).also { isChoosing = false }
 
     /** The user has read the question or the message. */

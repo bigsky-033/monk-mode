@@ -643,7 +643,7 @@ class ScreenContrastTest {
         runBlocking { phone.settings.changeBackup { lost }.getOrThrow() }
         val backups = phone.start()
         val viewModel = AutomaticBackupViewModel(backups)
-        show(darkTheme) { Surface { AutomaticBackupRow(viewModel) } }
+        show(darkTheme) { Surface { AutomaticBackupRow(lost, viewModel) } }
         waitFor(hasText(text(R.string.backup_folder_lost)))
         assertEasyToRead()
 

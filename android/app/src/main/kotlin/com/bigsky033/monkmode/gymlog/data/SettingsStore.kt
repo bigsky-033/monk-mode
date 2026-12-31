@@ -95,6 +95,14 @@ class SettingsStore @Inject constructor(
         }
     }
 
+    /** The user wants no Automatic Backups. So the app does not offer them again either. */
+    suspend fun forgetBackupFolder(): Result<Unit> = writes.run {
+        change {
+            it.store(BackupStatus())
+            it[backupOfferedKey] = true
+        }
+    }
+
     /** The user has not asked for this, so they do not hear of it when it fails. */
     suspend fun changeBackup(change: (BackupStatus) -> BackupStatus): Result<Unit> = runCatching {
         writes.read { change { it.store(change(it.toBackupStatus())) } }
