@@ -454,6 +454,29 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun `a Forgotten Workout does not ask for a folder, and the next Finish does`() = runTest {
+        phone.finished.addForgotten()
+        // Long enough to look into the settings many times
+        withContext(Dispatchers.IO) { delay(200) }
+        assertFalse(backups.isOffering.value)
+
+        phone.finished.add()
+        backups.isOffering.first { it }
+    }
+
+    @Test
+    fun `a Backup is saved after a Forgotten Workout, too`() = runTest {
+        choose(phone.address)
+        phone.clock.time = phone.clock.time.plusSeconds(1)
+
+        phone.phone.edit("Back squat")
+        phone.finished.addForgotten()
+
+        waitFor { it.lastSaved == phone.clock.instant() }
+        phone.assertHasLog(NEXT)
+    }
+
+    @Test
     fun `the folder is not offered to somebody who has one`() = runTest {
         choose(phone.address)
         phone.finish("Back squat")

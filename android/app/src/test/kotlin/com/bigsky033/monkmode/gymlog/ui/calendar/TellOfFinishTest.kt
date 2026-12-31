@@ -75,6 +75,7 @@ class TellOfFinishTest {
             viewModel.delete(monday)
             viewModel.undo(viewModel.message.value!!)
             assertEquals(3, finished.count.value)
+            assertEquals(3, finished.countByUser.value)
         }
 
     @Test
@@ -114,6 +115,7 @@ class TellOfFinishTest {
             openLater()
             assertEquals(true, workouts.observe(tuesday).first()?.finished)
             assertEquals(1, finished.count.value)
+            assertEquals(0, finished.countByUser.value)
         }
 
     private suspend fun openLater() {

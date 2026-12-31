@@ -63,22 +63,22 @@ class AutomaticBackups @Inject constructor(
 
     private val mutableIsOffering = MutableStateFlow(false)
 
-    /** Whether to ask the user for a folder. It happens once, after the first Finish without one. */
+    /**
+     * Whether to ask the user for a folder. It happens once, after the first time that they press Finish without one. Not
+     * after a Forgotten Workout, because the question would cover the Undo for it.
+     */
     val isOffering: StateFlow<Boolean> = mutableIsOffering.asStateFlow()
 
     init {
         scope.launch {
             // What is finished during a Backup leads to only one more, because this skips all numbers but the last
-            finished.count.collect { if (it > 0) safely { afterFinish() } }
+            finished.count.collect { if (it > 0) safely { save(isQuiet = false) } }
         }
+        scope.launch { finished.countByUser.collect { if (it > 0) safely { offer() } } }
     }
 
-    private suspend fun afterFinish() {
-        if (settings.backup.first().folder != null) {
-            save(isQuiet = false)
-        } else if (settings.offerBackupFolder()) {
-            mutableIsOffering.value = true
-        }
+    private suspend fun offer() {
+        if (settings.offerBackupFolder()) mutableIsOffering.value = true
     }
 
     /** The user has answered, whatever the answer is. */

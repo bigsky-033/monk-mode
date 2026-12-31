@@ -277,7 +277,7 @@ class CalendarViewModel @Inject constructor(
             // ended the app.
             val rest = stopRestTimerWhenOver()
             // Those with nothing ticked are deleted, and not finished
-            if (it.any { workout -> workout.finishForgotten() != null }) finished.add()
+            if (it.any { workout -> workout.finishForgotten() != null }) finished.addForgotten()
             if (it.isNotEmpty()) {
                 offerToBringBack(forgottenText(it), it, rest, after = Workout::finishForgotten)
             }
