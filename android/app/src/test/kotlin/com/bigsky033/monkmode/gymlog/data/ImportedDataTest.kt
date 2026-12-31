@@ -34,6 +34,7 @@ class ImportedDataTest {
 
     private fun log(vararg workouts: Workout?, time: Long = 0) = Backup(
         listOf(squat),
+        emptyList(),
         workouts.filterNotNull().map { SavedWorkout(it, Instant.ofEpochSecond(time)) }
     )
 

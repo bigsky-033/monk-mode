@@ -9,6 +9,8 @@ import java.util.Locale
 data class Backup(
     /** Also the hidden ones. */
     val exercises: List<Exercise>,
+    /** In the order of the user. */
+    val routines: List<Routine>,
     /** Also those in progress. */
     val workouts: List<SavedWorkout>
 )
@@ -20,10 +22,13 @@ data class SavedWorkout(
 )
 
 /**
- * What of it a file has. The IDs of entries and Sets are empty, and there is no Original Weight. So this is equal for two
- * Backups when they lead to the same file.
+ * What of it a file has. The IDs of all entries and Sets are empty, also those of Routine Entries, and there is no
+ * Original Weight. So this is equal for two Backups when they lead to the same file.
  */
 fun Backup.asInFile(): Backup = copy(
+    routines = routines.map { routine ->
+        routine.copy(entries = routine.entries.map { it.copy(id = "") })
+    },
     workouts = workouts.map { saved ->
         val entries = saved.workout.entries.map { entry ->
             entry.copy(id = "", sets = entry.sets.map { it.asInFile() })

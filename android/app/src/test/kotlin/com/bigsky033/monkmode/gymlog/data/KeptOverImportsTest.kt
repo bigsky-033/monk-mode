@@ -97,7 +97,7 @@ class KeptOverImportsTest {
 
         assertEquals(Kept.NowInsteadOfOlder, question.kept)
         // So the user knows what goes away
-        val older = BackupSummary(exercises = 1, workouts = 0, dates = null)
+        val older = BackupSummary(exercises = 1, routines = 0, workouts = 0, dates = null)
         assertEquals(older, question.previousData?.content)
         imports.replace(question)
         imports.end()
@@ -132,7 +132,10 @@ class KeptOverImportsTest {
         assertNull(imports.previousData.value)
 
         val before = phone.content()
-        assertEquals(Kept.Now, imports.import(phone.file(Backup(emptyList(), emptyList()))))
+        assertEquals(
+            Kept.Now,
+            imports.import(phone.file(Backup(emptyList(), emptyList(), emptyList())))
+        )
         assertEquals(Kept.Nothing, imports.import(phone.file(phone.log("Elliptical"))))
 
         imports.restore()

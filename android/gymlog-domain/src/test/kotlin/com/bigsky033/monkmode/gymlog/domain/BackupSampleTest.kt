@@ -69,7 +69,7 @@ class BackupSampleTest {
         )
 
         val text = encodeBackup(
-            Backup(exercises, workouts),
+            Backup(exercises, emptyList(), workouts),
             exportedAt = OffsetDateTime.parse("2030-05-14T19:32:00.123+09:00")
         )
 

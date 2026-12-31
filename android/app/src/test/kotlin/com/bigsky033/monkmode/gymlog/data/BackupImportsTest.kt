@@ -50,7 +50,10 @@ class BackupImportsTest {
 
         assertEquals(Replacement.Import, question.replacement)
         assertEquals(new.summary(), question.new)
-        assertEquals(BackupSummary(exercises = 1, workouts = 0, dates = null), question.now)
+        assertEquals(
+            BackupSummary(exercises = 1, routines = 0, workouts = 0, dates = null),
+            question.now
+        )
         assertEquals(OffsetDateTime.parse("2030-05-14T19:00:00Z"), question.madeAt)
         assertEquals(before, phone.content())
         assertNull(imports.previousData.value)

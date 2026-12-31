@@ -60,6 +60,7 @@ class ReplaceGymLogTest {
     /** Neither the names nor the dates are in order. */
     private val new = Backup(
         exercises = listOf(wallSit, elliptical),
+        routines = emptyList(),
         workouts = listOf(
             SavedWorkout(Workout(date, emptyList()), Instant.parse("2030-05-14T10:31:40.250Z")),
             SavedWorkout(
@@ -76,7 +77,7 @@ class ReplaceGymLogTest {
 
         data.replaceAll(new) { _, _ -> }
 
-        val expected = Backup(new.exercises.reversed(), new.workouts.reversed())
+        val expected = Backup(new.exercises.reversed(), new.routines, new.workouts.reversed())
         assertEquals(expected, data.readAll())
     }
 
@@ -94,7 +95,10 @@ class ReplaceGymLogTest {
             assertEquals(listOf(squat.id), database.exercises().findAll().map { it.exercise.id })
         }
 
-        assertEquals(Backup(listOf(squat), listOf(SavedWorkout(unsaved, clock.instant()))), before)
+        assertEquals(
+            Backup(listOf(squat), emptyList(), listOf(SavedWorkout(unsaved, clock.instant()))),
+            before
+        )
     }
 
     @Test
@@ -139,7 +143,7 @@ class ReplaceGymLogTest {
         val halfLetter = wallSit.copy(fixedNote = "\uD83D")
 
         val failure = assertFailsWith<IllegalStateException> {
-            data.replaceAll(Backup(listOf(halfLetter), emptyList())) { _, _ -> }
+            data.replaceAll(Backup(listOf(halfLetter), emptyList(), emptyList())) { _, _ -> }
         }
 
         assertEquals("The database has something else", failure.message)

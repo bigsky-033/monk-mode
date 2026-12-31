@@ -135,7 +135,7 @@ class EncodeBackupTest {
 
     private fun encode(exercises: List<Exercise>, vararg workouts: Workout): JsonElement {
         val changedAt = Instant.parse("2030-05-14T10:31:40.250Z")
-        val backup = Backup(exercises, workouts.map { SavedWorkout(it, changedAt) })
+        val backup = Backup(exercises, emptyList(), workouts.map { SavedWorkout(it, changedAt) })
         return Json.parseToJsonElement(encodeBackup(backup, time))
     }
 

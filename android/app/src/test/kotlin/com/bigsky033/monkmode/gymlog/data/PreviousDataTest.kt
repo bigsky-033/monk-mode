@@ -121,5 +121,5 @@ class PreviousDataTest {
         assertNull(files.find(last = 1))
     }
 
-    private val empty = Backup(emptyList(), emptyList())
+    private val empty = Backup(emptyList(), emptyList(), emptyList())
 }

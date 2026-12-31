@@ -20,7 +20,7 @@ class InterruptedAnywhereTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val empty = Backup(emptyList(), emptyList())
+    private val empty = Backup(emptyList(), emptyList(), emptyList())
 
     /** The gym log and the Previous Data that the user has. */
     private data class Data(val log: Backup, val previous: Backup?)

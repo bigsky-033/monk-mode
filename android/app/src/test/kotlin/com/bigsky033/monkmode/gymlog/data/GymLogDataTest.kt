@@ -99,6 +99,7 @@ class GymLogDataTest {
         assertEquals(
             Backup(
                 exercises = listOf(squat, curls, elliptical, wallSit),
+                routines = emptyList(),
                 workouts = listOf(
                     SavedWorkout(finished, clock.instant()),
                     SavedWorkout(inProgress, firstChange)

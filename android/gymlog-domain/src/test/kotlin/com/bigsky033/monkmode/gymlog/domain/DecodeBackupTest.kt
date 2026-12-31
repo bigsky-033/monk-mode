@@ -20,8 +20,9 @@ class DecodeBackupTest {
 
         assertEquals(OffsetDateTime.parse("2030-05-14T19:32:00+09:00"), decoded.madeAt)
         assertEquals(sample, encodeBackup(decoded.backup, decoded.madeAt))
-        val (exercises, workouts) = decoded.backup
+        val (exercises, routines, workouts) = decoded.backup
         assertEquals(7, exercises.size)
+        assertEquals(emptyList(), routines)
         assertEquals(setOf("하체", "바벨"), exercises[1].tags)
         assertEquals(LocalDate.of(2030, 5, 12), workouts.first().workout.date)
         val squat = workouts.first().workout.entries[1]
@@ -95,7 +96,11 @@ class DecodeBackupTest {
 
     private fun decodeAgain(workout: Workout, vararg exercises: Exercise): Workout {
         val saved = SavedWorkout(workout, decode(sample).backup.workouts.first().changedAt)
-        val text = encodeBackup(Backup(exercises.toList(), listOf(saved)), decode(sample).madeAt)
+        val text =
+            encodeBackup(
+                Backup(exercises.toList(), emptyList(), listOf(saved)),
+                decode(sample).madeAt
+            )
         return decode(text).backup.workouts.single().workout
     }
 

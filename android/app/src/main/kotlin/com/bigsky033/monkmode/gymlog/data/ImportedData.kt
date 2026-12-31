@@ -46,7 +46,7 @@ private fun Backup.only(filter: (Workout) -> Boolean) =
 
 private fun fingerprint(workout: Workout?): String {
     val saved = workout?.let { SavedWorkout(it, NoTime.toInstant()) }
-    return Backup(emptyList(), listOfNotNull(saved)).fingerprint()
+    return Backup(emptyList(), emptyList(), listOfNotNull(saved)).fingerprint()
 }
 
 /** The same for the same content, whenever it was changed. */

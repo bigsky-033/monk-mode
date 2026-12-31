@@ -211,6 +211,7 @@ private class Notes(
     @Transient
     val content = BackupSummary(
         exercises = exercises,
+        routines = 0,
         workouts = workouts,
         dates = firstDate?.let { LocalDate.parse(it)..LocalDate.parse(lastDate) }
     )

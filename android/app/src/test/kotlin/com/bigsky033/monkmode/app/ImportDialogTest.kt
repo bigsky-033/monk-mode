@@ -120,7 +120,13 @@ class ImportDialogTest {
         phone.clock.time = phone.clock.time.plusMonths(1)
         val other = phone.log("Wall sit")
 
-        import(Backup(one.exercises + other.exercises, one.workouts + other.workouts))
+        import(
+            Backup(
+                one.exercises + other.exercises,
+                emptyList(),
+                one.workouts + other.workouts
+            )
+        )
 
         waitFor("2 exercises, 2 workouts")
         waitFor("May 14, 2030 – Jun 14, 2030")

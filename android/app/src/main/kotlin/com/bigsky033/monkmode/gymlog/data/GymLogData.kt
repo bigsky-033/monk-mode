@@ -97,6 +97,7 @@ class GymLogData @Inject constructor(
 
     private suspend fun readSaved() = Backup(
         exercises = database.exercises().findAll().map { it.toExercise() },
+        routines = emptyList(),
         workouts = database.workouts().findAll().map {
             SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
         }
@@ -134,9 +135,11 @@ class GymLogData @Inject constructor(
     }
 }
 
-/** The Exercises by name, and the oldest Workout first. */
-internal fun Backup.inOrder() =
-    Backup(exercises.sortedBy { nameKey(it.name) }, workouts.sortedBy { it.workout.date })
+/** The Exercises by name, and the oldest Workout first. The Routines are in the order of the user. */
+internal fun Backup.inOrder() = copy(
+    exercises = exercises.sortedBy { nameKey(it.name) },
+    workouts = workouts.sortedBy { it.workout.date }
+)
 
 /**
  * SQLite reserves this number in the first bytes of a database for the app, and never looks at it itself. A change to it

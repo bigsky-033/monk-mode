@@ -6,11 +6,12 @@ import java.time.LocalDate
 data class BackupSummary(
     /** Also the hidden ones. */
     val exercises: Int,
+    val routines: Int,
     val workouts: Int,
     /** The date of the first Workout, and of the last one. Null without any. */
     val dates: ClosedRange<LocalDate>?
 ) {
-    val isEmpty get() = exercises == 0 && workouts == 0
+    val isEmpty get() = exercises == 0 && routines == 0 && workouts == 0
 }
 
 fun Backup.summary(): BackupSummary {
@@ -19,6 +20,7 @@ fun Backup.summary(): BackupSummary {
     val last = dates.maxOrNull()
     return BackupSummary(
         exercises = exercises.size,
+        routines = routines.size,
         workouts = workouts.size,
         dates = if (first != null && last != null) first..last else null
     )

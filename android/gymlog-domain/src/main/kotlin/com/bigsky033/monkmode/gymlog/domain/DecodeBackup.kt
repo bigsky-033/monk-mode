@@ -147,7 +147,7 @@ private fun BackupFile.toBackup(): Backup {
     val byId = exercises.associateBy { it.id }
     val workouts = workouts.map { it.toWorkout(byId) }
     if (workouts.map { it.workout.date }.hasRepeated()) refuse(BackupProblem.DuplicateDate)
-    return Backup(exercises, workouts)
+    return Backup(exercises, routines = emptyList(), workouts)
 }
 
 private fun List<Any>.hasRepeated() = toSet().size < size

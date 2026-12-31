@@ -116,7 +116,7 @@ class LostDatabaseTest {
     fun `an unfinished import does not take the place of data that counts`() = runTest {
         phone.edit("Back squat")
         val before = phone.content()
-        phone.start().import(phone.file(Backup(emptyList(), emptyList())))
+        phone.start().import(phone.file(Backup(emptyList(), emptyList(), emptyList())))
         // The database is empty, but it is not lost
         val workout = Workout(phone.clock.time.toLocalDate(), emptyList(), note = "천천히")
         phone.workouts.setUnsaved(workout)

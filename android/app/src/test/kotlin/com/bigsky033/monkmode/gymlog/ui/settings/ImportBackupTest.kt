@@ -247,7 +247,11 @@ class ImportBackupTest {
         val set = WorkoutSet("s", listOf(values), performed = isFinished)
         val entry = WorkoutEntry("e", exercise.id, listOf(set))
         val workout = SavedWorkout(Workout(date, listOf(entry), isFinished), Instant.now())
-        val text = encodeBackup(Backup(listOf(exercise), listOf(workout)), OffsetDateTime.now())
+        val text =
+            encodeBackup(
+                Backup(listOf(exercise), emptyList(), listOf(workout)),
+                OffsetDateTime.now()
+            )
         return documents.create("b.json").also { documents.file("b.json").writeText(text) }
     }
 

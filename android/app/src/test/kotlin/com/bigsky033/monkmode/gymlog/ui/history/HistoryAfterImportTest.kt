@@ -121,7 +121,8 @@ class HistoryAfterImportTest {
         }
         val entry = WorkoutEntry("entry", exercise.id, sets)
         val workout = Workout(LocalDate.now(), listOf(entry)).finish()
-        val backup = Backup(listOf(exercise), listOf(SavedWorkout(workout, Instant.now())))
+        val backup =
+            Backup(listOf(exercise), emptyList(), listOf(SavedWorkout(workout, Instant.now())))
         return documents.create("a.json").also {
             documents.file("a.json").writeText(encodeBackup(backup, OffsetDateTime.now()))
         }

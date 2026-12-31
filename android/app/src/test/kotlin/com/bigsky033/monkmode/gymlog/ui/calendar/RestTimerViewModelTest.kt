@@ -259,7 +259,8 @@ class RestTimerViewModelTest {
         }
 
     private suspend fun import(workout: Workout) {
-        val backup = Backup(listOf(legPress), listOf(SavedWorkout(workout, clock.instant())))
+        val backup =
+            Backup(listOf(legPress), emptyList(), listOf(SavedWorkout(workout, clock.instant())))
         GymLogData(database, writes, clock).replaceAll(backup) { _, _ -> }
     }
 

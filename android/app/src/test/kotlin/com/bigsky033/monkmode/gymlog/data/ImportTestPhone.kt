@@ -53,7 +53,7 @@ class ImportTestPhone(folder: File) : AutoCloseable {
             note = if (isDone) "" else name
         )
         val changedAt = clock.instant().minus(Duration.ofDays(daysAgo))
-        return Backup(listOf(exercise), listOf(SavedWorkout(workout, changedAt)))
+        return Backup(listOf(exercise), emptyList(), listOf(SavedWorkout(workout, changedAt)))
     }
 
     /** What the user does in the app, without an import. */
