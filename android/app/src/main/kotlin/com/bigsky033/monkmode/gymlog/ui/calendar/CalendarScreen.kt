@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -67,19 +68,23 @@ fun CalendarScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Above the keyboard of a phone on its side, there is only room for one field
         val isLow = maxHeight < 200.dp
-        (state as? CalendarState.OfDate)?.let {
-            CalendarAboveWorkout(
-                height = maxHeight,
-                calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
-                workout = { SelectedDate(it, viewModel, onHistory) }
-            )
+        Column {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                (state as? CalendarState.OfDate)?.let {
+                    CalendarAboveWorkout(
+                        height = maxHeight,
+                        calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
+                        workout = { SelectedDate(it, viewModel, onHistory) }
+                    )
+                }
+                MessageBar(
+                    message = message,
+                    onUndo = viewModel::undo,
+                    onTimeout = viewModel::closeMessage,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
-        MessageBar(
-            message = message,
-            onUndo = viewModel::undo,
-            onTimeout = viewModel::closeMessage,
-            modifier = Modifier.align(Alignment.BottomCenter)
-        )
     }
 }
 
