@@ -71,7 +71,8 @@ enum class ExerciseType(vararg values: ValueType) {
      * Whether a Part can change from this type to [other] while a Workout uses it. Its Sets have the values of this
      * type, so none of them may lose its place. A weight can still be added, and is empty in the old Sets.
      */
-    fun canBecome(other: ExerciseType) = other == this || (this == Reps && other == WeightAndReps)
+    fun canBecome(other: ExerciseType) =
+        other == this || other.values == listOf(ValueType.Weight) + values
 }
 
 enum class WeightUnit(val symbol: String) {

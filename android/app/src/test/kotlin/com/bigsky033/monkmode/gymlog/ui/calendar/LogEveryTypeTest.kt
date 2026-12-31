@@ -445,6 +445,46 @@ class LogEveryTypeTest {
         )
     }
 
+    @Test
+    @Config(qualifiers = "+en")
+    fun `a time stays when its Exercise gets a weight, which Edit can fill in, in English`() =
+        assertWeightAdded("45 sec", "7.5 × 45 sec")
+
+    @Test
+    @Config(qualifiers = "+ko")
+    fun `a time stays when its Exercise gets a weight, which Edit can fill in, in Korean`() =
+        assertWeightAdded("45초", "7.5 × 45초")
+
+    private fun assertWeightAdded(before: String, after: String) {
+        startWith("Wall sit", ExerciseType.Time)
+        field(R.string.logging_seconds_of_set).performTextInput("45")
+        tick.performClick()
+        tap(hasText(text(R.string.finish)))
+        waitFor(hasText(before))
+
+        tap(isSelectable() and hasText(text(R.string.tab_exercises)))
+        tapLater(hasText("Wall sit") and hasText(text(R.string.exercise_type_time)))
+        tap(isSelectable() and hasText(text(R.string.exercise_type_weight_and_time)))
+        tap(hasText(text(R.string.exercise_change)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.exercise_change)), WAIT_LIMIT)
+        tap(isSelectable() and hasText(text(R.string.tab_calendar)))
+        waitFor(hasText(before))
+
+        tap(hasText(text(R.string.workout_edit)))
+        waitFor(hasContentDescription(text(R.string.logging_weight_unit)) and hasText("kg"))
+        tick.assertIsOn()
+        assertFields(R.string.logging_weight_of_set to "", R.string.logging_seconds_of_set to "45")
+        field(R.string.logging_weight_of_set).performTextInput("7.5")
+        tapLater(hasText(text(R.string.finish)))
+        waitFor(hasText(after))
+    }
+
+    /** Longer after the last tap than a double tap, of which the app ignores the second one. */
+    private fun tapLater(matcher: SemanticsMatcher) {
+        app.mainClock.advanceTimeBy(1_000)
+        tap(matcher)
+    }
+
     private val speed = R.string.logging_speed_of_set
     private val minutes = R.string.logging_minutes_of_set
     private val incline = R.string.logging_incline_of_set

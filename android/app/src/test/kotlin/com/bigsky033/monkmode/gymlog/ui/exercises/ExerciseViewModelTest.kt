@@ -185,6 +185,20 @@ class ExerciseViewModelTest {
     }
 
     @Test
+    fun `a time can still get a weight, but not lose it again`() = runTest {
+        val wallSit = legPress.changeType(ExerciseType.Time, WeightUnit.Kg)
+        catalog.save(wallSit)
+        use(wallSit)
+        val types = listOf(ExerciseType.WeightAndTime, ExerciseType.Time)
+        assertEquals(types, shown { it.isInWorkout }.types)
+
+        viewModel.changeType(ExerciseType.WeightAndTime, WeightUnit.Lb)
+
+        val part = Part(ExerciseType.WeightAndTime, WeightUnit.Lb)
+        assertEquals(emptyList(), shown { it.exercise.parts == listOf(part) }.types)
+    }
+
+    @Test
     fun `saves each change of the Fixed Note at once`() = runTest {
         catalog.save(legPress)
 

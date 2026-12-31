@@ -178,7 +178,7 @@
     <string name="exercise_tag">태그</string>
     <string name="exercise_new_tag">새 태그</string>
     <string name="exercise_record_weight">무게도 기록할까요?</string>
-    <string name="exercise_record_weight_text">지금까지 기록한 세트는 무게 없이 그대로 남습니다. 바꾼 뒤에는 횟수만 기록하는 방식으로 되돌릴 수 없습니다.</string>
+    <string name="exercise_record_weight_text">지금까지 기록한 세트는 무게 없이 그대로 남습니다. 바꾼 뒤에는 이전 기록 방식으로 되돌릴 수 없습니다.</string>
     <string name="exercise_change">바꾸기</string>
     <string name="exercise_fixed_note">고정 메모</string>
     <string name="exercise_hide">숨기기</string>

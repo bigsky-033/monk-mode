@@ -57,23 +57,30 @@ class ExercisePageTest {
     private val workouts = WorkoutStore(database, writes, TestClock())
 
     @Test
-    fun `asks before it changes a used Exercise from reps only to weight and reps`() {
-        val pullUp = newExercise("Pull-up", ExerciseType.Reps, WeightUnit.Kg)
-        showUsed(pullUp)
+    fun `asks before it changes a used Exercise from reps only to weight and reps`() =
+        assertAsks("Pull-up", ExerciseType.Reps, ExerciseType.WeightAndReps)
 
-        tap(text(R.string.exercise_type_weight_and_reps))
+    @Test
+    fun `asks before it changes a used Exercise from time to weight and time`() =
+        assertAsks("Plank", ExerciseType.Time, ExerciseType.WeightAndTime)
+
+    private fun assertAsks(name: String, type: ExerciseType, withWeight: ExerciseType) {
+        val exercise = newExercise(name, type, WeightUnit.Kg)
+        showUsed(exercise)
+
+        tap(text(withWeight.label))
         tap(text(R.string.cancel))
         app.waitUntilDoesNotExist(hasText(text(R.string.cancel)), WAIT_LIMIT)
-        assertEquals(pullUp, saved())
-        app.onNodeWithText(text(R.string.exercise_type_reps)).assertIsSelected()
+        assertEquals(exercise, saved())
+        app.onNodeWithText(text(type.label)).assertIsSelected()
 
-        tap(text(R.string.exercise_type_weight_and_reps))
+        tap(text(withWeight.label))
         tap("lb")
         tap(text(R.string.exercise_change))
 
-        app.waitUntilDoesNotExist(hasText(text(R.string.exercise_type_reps)), WAIT_LIMIT)
+        app.waitUntilDoesNotExist(hasText(text(type.label)), WAIT_LIMIT)
         app.waitUntilExactlyOneExists(hasText("lb") and isSelected(), WAIT_LIMIT)
-        assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)), saved().parts)
+        assertEquals(listOf(Part(withWeight, WeightUnit.Lb)), saved().parts)
     }
 
     @Test

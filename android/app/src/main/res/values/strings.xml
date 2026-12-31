@@ -201,7 +201,7 @@
     <string name="exercise_tag">Tag</string>
     <string name="exercise_new_tag">New tag</string>
     <string name="exercise_record_weight">Record the weight too?</string>
-    <string name="exercise_record_weight_text">The sets so far stay as they are, without a weight. You cannot change back to reps only.</string>
+    <string name="exercise_record_weight_text">The sets so far stay as they are, without a weight. You cannot change back to the old type.</string>
     <string name="exercise_change">Change</string>
     <string name="exercise_fixed_note">Fixed note</string>
     <string name="exercise_hide">Hide</string>

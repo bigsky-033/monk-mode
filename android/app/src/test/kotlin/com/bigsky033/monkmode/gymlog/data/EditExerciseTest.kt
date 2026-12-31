@@ -6,12 +6,18 @@ import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.changeType
+import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
@@ -166,6 +172,35 @@ class EditExerciseTest {
         // The Workout from before comes back, for example with an undo
         workouts.edit(monday) { before }
         assertEquals(before.mapValues { it.copy(unit = WeightUnit.Kg) }, workout())
+    }
+
+    @Test
+    fun `time can become weight and time, and a finished Workout keeps everything`() = runTest {
+        val plank = newExercise("플랭크", ExerciseType.Time, WeightUnit.Kg)
+        catalog.save(plank)
+        val values = listOf(PartValues(seconds = 45))
+        val set = WorkoutSet("1", values, performed = true, label = "와이드", note = "벨트 없이")
+        val warmUp = WorkoutSet("2", values, performed = true, warmUp = true)
+        val entry = WorkoutEntry("a", plank.id, listOf(warmUp, set), note = "천천히 내려가기")
+        val before = Workout(monday, listOf(entry), finished = true, note = "출장지 헬스장")
+        workouts.edit(monday) { before }.getOrThrow()
+
+        catalog.edit(plank.id) { it.changeType(ExerciseType.WeightAndTime, WeightUnit.Lb) }
+
+        val part = Part(ExerciseType.WeightAndTime, WeightUnit.Lb)
+        assertEquals(listOf(part), exercises().single().parts)
+        // Only the unit for a weight that comes later is new
+        assertEquals(before.mapValues { it.copy(unit = WeightUnit.Lb) }, workout())
+
+        val weight = exercises().single().columns.first()
+        workouts.edit(monday) { it!!.reopen().changeValue("1", weight, 1_000).finish() }
+        assertEquals(
+            listOf(
+                PartValues(null, WeightUnit.Lb, seconds = 45),
+                PartValues(1_000, WeightUnit.Lb, seconds = 45)
+            ),
+            workout()!!.entries.single().sets.map { it.values.single() }
+        )
     }
 
     @Test

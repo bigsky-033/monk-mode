@@ -50,12 +50,16 @@ class ExerciseTest {
     }
 
     @Test
-    fun `once used, only reps can become something else, and only weight and reps`() {
+    fun `once used, only a weight can be added, to reps and to a time`() {
         val changes = ExerciseType.entries.flatMap { old ->
             ExerciseType.entries.filter { it != old && old.canBecome(it) }.map { old to it }
         }
 
-        assertEquals(listOf(ExerciseType.Reps to ExerciseType.WeightAndReps), changes)
+        val expected = listOf(
+            ExerciseType.Reps to ExerciseType.WeightAndReps,
+            ExerciseType.Time to ExerciseType.WeightAndTime
+        )
+        assertEquals(expected, changes)
     }
 
     @Test

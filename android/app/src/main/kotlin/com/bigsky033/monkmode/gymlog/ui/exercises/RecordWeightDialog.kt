@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 
-/** Asks before an Exercise with reps only gets a weight, because there is no way back once a Workout uses it. */
+/** Asks before a used Exercise gets a weight, next to its reps or its time, because there is no way back. */
 @Composable
 fun RecordWeightDialog(onConfirm: (WeightUnit) -> Unit, onClose: () -> Unit) {
     var unit by rememberSaveable { mutableStateOf(WeightUnit.Kg) }
