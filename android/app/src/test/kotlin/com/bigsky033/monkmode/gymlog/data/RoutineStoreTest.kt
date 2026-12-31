@@ -218,6 +218,24 @@ class RoutineStoreTest {
         assertEquals(Result.success(true), catalog.delete(airSquat.id))
     }
 
+    /** Such as a letter that was typed before the screen knew of the merge. */
+    @Test
+    fun `an entry keeps the Exercise that a merge has given it`() = runTest {
+        save(bodyweight)
+        val squats = newExercise("맨몸 스쿼트", ExerciseType.Reps, WeightUnit.Kg)
+        catalog.save(squats).getOrThrow()
+        assertEquals(MergeResult.Merged, catalog.merge(airSquat.id, squats.id).getOrThrow())
+
+        routines.edit("1") { bodyweight.rename("데드리프트 데이") }.getOrThrow()
+
+        val saved = all().single()
+        assertEquals("데드리프트 데이", saved.name)
+        assertEquals(
+            listOf(wallSit.id, squats.id, wallSit.id),
+            saved.entries.map { it.exerciseId }
+        )
+    }
+
     private suspend fun save(vararg all: Routine) {
         listOf(airSquat, wallSit).forEach { catalog.save(it).getOrThrow() }
         all.forEach { routines.add(it).getOrThrow() }

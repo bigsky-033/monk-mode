@@ -85,8 +85,8 @@ class CatalogStore @Inject constructor(
     }
 
     /**
-     * Merges the Exercise [from] into the one with the ID [into], and deletes it. All its entries then belong to that one,
-     * and nothing else about them changes. It does all of this or nothing.
+     * Merges the Exercise [from] into the one with the ID [into], and deletes it. All its entries, in Workouts and in
+     * Routines, then belong to that one, and nothing else about them changes. It does all of this or nothing.
      *
      * [change] is a last change to [from] that may not be saved yet. So it cannot get lost while the merge succeeds.
      */
@@ -105,7 +105,11 @@ class CatalogStore @Inject constructor(
             if (writes.unsaved.value.isInWorkout(from)) {
                 return@withWriteTransaction MergeResult.WorkoutNotSaved
             }
+            if (writes.unsaved.value.isInRoutine(from)) {
+                return@withWriteTransaction MergeResult.RoutineNotSaved
+            }
             database.workouts().moveEntries(from, into)
+            database.routines().moveEntries(from, into)
             // Before the other one gets its names. The database refuses it if anything still uses the Exercise.
             dao.delete(from)
             update(remaining.mergeWith(removed))
@@ -169,6 +173,9 @@ sealed interface MergeResult {
 
     /** A Workout with the Exercise may still be saved. */
     data object WorkoutNotSaved : Refused
+
+    /** The same for a Routine. */
+    data object RoutineNotSaved : Refused
 }
 
 internal fun ExerciseRows.toExercise() = Exercise(

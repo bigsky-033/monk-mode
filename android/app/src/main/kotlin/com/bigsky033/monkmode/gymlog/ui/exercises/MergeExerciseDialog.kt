@@ -78,7 +78,11 @@ fun MergeRefusedDialog(refusal: MergeResult.Refused, exercise: Exercise, onClose
             Text(
                 when (refusal) {
                     is MergeResult.DoesNotFit -> refusal.problem.text(exercise)
+
                     MergeResult.WorkoutNotSaved -> stringResource(R.string.merge_not_saved)
+
+                    MergeResult.RoutineNotSaved ->
+                        stringResource(R.string.merge_routine_not_saved)
                 }
             )
         },

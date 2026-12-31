@@ -42,7 +42,8 @@ class MergeExerciseDialogTest {
 
         app.onNodeWithText("Merge “Barbell squat” into “Back squat”?").assertIsDisplayed()
         app.onNodeWithText(
-            "All sets, names, tags and the fixed note of “Barbell squat” move to “Back squat”, " +
+            "All sets, routine entries, names, tags and the fixed note of “Barbell squat” " +
+                "move to “Back squat”, " +
                 "and you cannot undo this."
         ).assertIsDisplayed()
         app.onNodeWithText("The parts stay in their order:").assertDoesNotExist()
@@ -89,7 +90,9 @@ class MergeExerciseDialogTest {
         "Can’t be merged: only one of the two uses the same weight for all parts.",
         "Can’t be merged: parts with the same name are in a different order.",
         "A workout with this exercise has a change that is not final yet. " +
-            "Check the calendar, then try again."
+            "Check the calendar, then try again.",
+        "A change to a routine with this exercise could not be saved. " +
+            "Open the routine, then try again."
     )
 
     @Test
@@ -101,7 +104,9 @@ class MergeExerciseDialogTest {
         "한쪽만 모든 동작에 같은 무게를 쓰기 때문에 합칠 수 없습니다.",
         "이름이 같은 동작의 순서가 달라 합칠 수 없습니다.",
         "이 운동이 들어 있는 기록에 아직 확정되지 않은 변경 내용이 있습니다. " +
-            "캘린더를 확인한 뒤 다시 시도해 주세요."
+            "캘린더를 확인한 뒤 다시 시도해 주세요.",
+        "이 운동이 들어 있는 루틴에 저장하지 못한 변경 내용이 있습니다. " +
+            "루틴을 연 뒤 다시 시도해 주세요."
     )
 
     private fun assertReasons(vararg reasons: String) {
@@ -113,7 +118,8 @@ class MergeExerciseDialogTest {
             MergeResult.DoesNotFit(MergeProblem.PartCount) to curls,
             MergeResult.DoesNotFit(MergeProblem.SharedWeight) to curls,
             MergeResult.DoesNotFit(MergeProblem.PartOrder) to curls,
-            MergeResult.WorkoutNotSaved to squat
+            MergeResult.WorkoutNotSaved to squat,
+            MergeResult.RoutineNotSaved to squat
         )
         assertEquals(refusals.size, reasons.size)
         refusals.zip(reasons.toList()) { (refusal, exercise), reason ->

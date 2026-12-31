@@ -194,11 +194,12 @@
     <string name="merge_other_shared_weight">한쪽만 모든 동작에 같은 무게를 쓰기 때문에 합칠 수 없습니다.</string>
     <string name="merge_other_part_order">이름이 같은 동작의 순서가 달라 합칠 수 없습니다.</string>
     <string name="merge_question">“%1$s” 운동을 “%2$s” 운동에 합칠까요?</string>
-    <string name="merge_question_text">“%1$s” 운동의 모든 기록과 이름, 별칭, 태그, 고정 메모가 “%2$s” 운동으로 옮겨지며, 되돌릴 수 없습니다.</string>
+    <string name="merge_question_text">“%1$s” 운동의 모든 기록과 이름, 별칭, 태그, 고정 메모가 “%2$s” 운동으로 옮겨지고, 루틴에서도 “%2$s” 운동으로 바뀝니다. 되돌릴 수 없습니다.</string>
     <string name="merge_parts">동작은 순서대로 이어집니다.</string>
     <string name="merge_confirm">합치기</string>
     <string name="merge_refused">합치지 못했습니다</string>
     <string name="merge_not_saved">이 운동이 들어 있는 기록에 아직 확정되지 않은 변경 내용이 있습니다. 캘린더를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="merge_routine_not_saved">이 운동이 들어 있는 루틴에 저장하지 못한 변경 내용이 있습니다. 루틴을 연 뒤 다시 시도해 주세요.</string>
 
     <string name="settings_language">언어</string>
     <string name="settings_theme">테마</string>
