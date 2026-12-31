@@ -29,7 +29,10 @@ enum class Theme { Light, Dark, SameAsPhone }
 /** With the tag that Android knows the language by. */
 enum class Language(val tag: String) { SameAsPhone(""), Korean("ko"), English("en") }
 
-/** What the user chose on the Settings tab, and when the Rest Timer was started. None of it is part of a Backup. */
+/**
+ * What the user chose on the Settings tab, when the Rest Timer was started, and how the last Automatic Backup went. None of
+ * it is part of a Backup.
+ */
 @Singleton
 class SettingsStore @Inject constructor(
     private val file: DataStore<Preferences>,
@@ -72,6 +75,22 @@ class SettingsStore @Inject constructor(
                 else -> change { it[restStartKey] = after.toEpochMilli() }
             }
         }
+
+    val backup: Flow<BackupStatus> = content.map { it.toBackupStatus() }.distinctUntilChanged()
+
+    /** Another folder starts without the past of the one before. The same one again keeps it. */
+    suspend fun saveBackupFolder(folder: ChosenFolder): Result<Unit> = writes.run {
+        change {
+            val before = it.toBackupStatus()
+            val isSame = before.folder?.address == folder.address
+            it.store(if (isSame) before.copy(folder = folder) else BackupStatus(folder))
+        }
+    }
+
+    /** The user has not asked for this, so they do not hear of it when it fails. */
+    suspend fun changeBackup(change: (BackupStatus) -> BackupStatus): Result<Unit> = runCatching {
+        writes.read { change { it.store(change(it.toBackupStatus())) } }
+    }
 
     private suspend fun change(change: (MutablePreferences) -> Unit) {
         file.edit { change(it) }
