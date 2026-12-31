@@ -5,6 +5,8 @@ import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -15,9 +17,12 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * It is already open. A test can cancel its first query, and if that one had to open the database, Room would lose the only
  * connection, and with it all tables. In the app, they are in a file, which the next connection opens again.
+ *
+ * Its queries run on [queries], as they do in the app, unless a test needs something else.
  */
-fun inMemoryDatabase(): GymLogDatabase = Room.inMemoryDatabaseBuilder<GymLogDatabase>().open()
-    .also { runBlocking { it.useReaderConnection { } } }
+fun inMemoryDatabase(queries: CoroutineDispatcher = Dispatchers.IO): GymLogDatabase =
+    Room.inMemoryDatabaseBuilder<GymLogDatabase>().setQueryCoroutineContext(queries).open()
+        .also { runBlocking { it.useReaderConnection { } } }
 
 fun openDatabase(file: File): GymLogDatabase =
     Room.databaseBuilder<GymLogDatabase>(file.path).open()

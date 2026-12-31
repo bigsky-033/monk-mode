@@ -2,17 +2,14 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.room3.Room
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
-import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
-import com.bigsky033.monkmode.gymlog.data.open
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
@@ -218,8 +215,7 @@ class ForgottenViewModelTest {
     @Test
     fun `an Undo that fails at once is offered again, too`() = runTest {
         // Here, everything is done before undo() goes on. On a phone, that is only bad luck.
-        val database = Room.inMemoryDatabaseBuilder<GymLogDatabase>()
-            .setQueryCoroutineContext(Dispatchers.Unconfined).open()
+        val database = inMemoryDatabase(Dispatchers.Unconfined)
         val workouts = WorkoutStore(database, writes, clock)
         val catalog = CatalogStore(database, writes)
         listOf(legPress, legCurl).forEach { catalog.save(it).getOrThrow() }
