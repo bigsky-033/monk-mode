@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -94,11 +95,33 @@ class BackupStatusTest {
     }
 
     @Test
+    fun `the folder is offered only once, also after a restart`() = runTest {
+        val beforeRestart = CoroutineScope(coroutineContext + Job())
+        with(SettingsStore(openFile(beforeRestart), WriteQueue())) {
+            assertTrue(offerBackupFolder())
+            assertFalse(offerBackupFolder())
+        }
+        beforeRestart.coroutineContext.job.cancelAndJoin()
+
+        assertFalse(SettingsStore(openFile(), WriteQueue()).offerBackupFolder())
+    }
+
+    @Test
+    fun `the folder is not offered to somebody who has chosen one`() = runTest {
+        val settings = SettingsStore(openFile(), WriteQueue())
+        settings.saveBackupFolder(chosen).getOrThrow()
+
+        assertFalse(settings.offerBackupFolder())
+    }
+
+    @Test
     fun `only the choice of the user says that it was not saved`() = runTest {
         path.mkdir()
         val writes = WriteQueue()
         val settings = SettingsStore(openFile(), writes)
 
+        // Otherwise it would come again after each Finish
+        assertFalse(settings.offerBackupFolder())
         assertTrue(settings.changeBackup { full }.isFailure)
         assertNull(writes.failure.value)
 

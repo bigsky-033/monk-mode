@@ -5,6 +5,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -99,6 +100,19 @@ class SettingsStore @Inject constructor(
         writes.read { change { it.store(change(it.toBackupStatus())) } }
     }
 
+    /**
+     * Returns whether to offer a choice of the folder now. This happens only once, whatever becomes of the question. So it
+     * has to be stored before the user sees it. If that fails, the next time counts.
+     */
+    suspend fun offerBackupFolder(): Boolean = runCatching {
+        writes.read {
+            val saved = content.first()
+            val isNew = saved[backupOfferedKey] != true && saved.toBackupStatus().folder == null
+            if (isNew) change { it[backupOfferedKey] = true }
+            isNew
+        }
+    }.getOrDefault(false)
+
     private suspend fun change(change: (MutablePreferences) -> Unit) {
         file.edit { change(it) }
         saves.update { it + 1 }
@@ -122,3 +136,6 @@ private val themeKey = stringPreferencesKey("theme")
 
 /** In milliseconds since 1970. */
 private val restStartKey = longPreferencesKey("restStart")
+
+/** Whether the app has already offered to choose a folder for Automatic Backups. */
+private val backupOfferedKey = booleanPreferencesKey("backupOffered")

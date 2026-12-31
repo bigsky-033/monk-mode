@@ -327,6 +327,36 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun `without a folder, only the first Finish asks for one, also after a restart`() = runTest {
+        assertFalse(backups.isOffering.value)
+        phone.finish("Back squat")
+        backups.isOffering.first { it }
+        backups.closeOffer()
+
+        val finished = FinishedWorkouts()
+        val restarted = phone.start(finished = finished)
+        listOf(phone.finished to backups, finished to restarted).forEach { (finish, backups) ->
+            finish.add()
+            // Long enough to look into the settings many times
+            withContext(Dispatchers.IO) { delay(200) }
+            assertFalse(backups.isOffering.value)
+        }
+
+        assertEquals(BackupStatus(), phone.status())
+        assertEquals(emptyList(), phone.backups())
+        assertNull(backups.failure.value)
+    }
+
+    @Test
+    fun `the folder is not offered to somebody who has one`() = runTest {
+        choose(phone.address)
+        phone.finish("Back squat")
+        waitFor { it.lastSaved != null }
+
+        assertFalse(backups.isOffering.value)
+    }
+
+    @Test
     fun `a trouble that cannot be stored is known as long as the app runs`() = runTest {
         val settings = SettingsStore(FullStorage(phone.settingsFile), phone.phone.writes)
         choose(phone.address)
@@ -341,16 +371,6 @@ class AutomaticBackupsTest {
         assertNull(phone.status().trouble)
         assertEquals(BackupTrouble.NotSaved, backups.status.first().trouble)
         assertNull(phone.phone.writes.failure.value)
-    }
-
-    @Test
-    fun `nothing happens without a folder`() = runTest {
-        phone.finish("Back squat")
-        phone.phone.writes.run { }
-
-        assertEquals(BackupStatus(), phone.status())
-        assertEquals(emptyList(), phone.backups())
-        assertNull(backups.failure.value)
     }
 
     @Test

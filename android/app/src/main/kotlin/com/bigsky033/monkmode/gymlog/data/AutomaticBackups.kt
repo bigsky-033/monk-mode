@@ -61,11 +61,29 @@ class AutomaticBackups @Inject constructor(
     /** Why the last one has failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<BackupTrouble?> = mutableFailure.asStateFlow()
 
+    private val mutableIsOffering = MutableStateFlow(false)
+
+    /** Whether to ask the user for a folder. It happens once, after the first Finish without one. */
+    val isOffering: StateFlow<Boolean> = mutableIsOffering.asStateFlow()
+
     init {
         scope.launch {
             // What is finished during a Backup leads to only one more, because this skips all numbers but the last
-            finished.count.collect { if (it > 0) safely { save(isQuiet = false) } }
+            finished.count.collect { if (it > 0) safely { afterFinish() } }
         }
+    }
+
+    private suspend fun afterFinish() {
+        if (settings.backup.first().folder != null) {
+            save(isQuiet = false)
+        } else if (settings.offerBackupFolder()) {
+            mutableIsOffering.value = true
+        }
+    }
+
+    /** The user has answered, whatever the answer is. */
+    fun closeOffer() {
+        mutableIsOffering.value = false
     }
 
     /** The user has chosen the folder with this [address]. A first Backup shows at once whether it works. */
