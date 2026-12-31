@@ -106,6 +106,7 @@
     <string name="forgotten_deleted">완료한 세트가 없는 지난 기록을 삭제했습니다</string>
     <string name="forgotten_deleted_several">완료한 세트가 없는 지난 기록을 삭제했습니다</string>
     <string name="forgotten_finished_and_deleted">지난 운동을 완료하고, 완료한 세트가 없는 기록은 삭제했습니다</string>
+    <string name="forgotten_changed">그사이 수정한 기록은 되돌리지 못했습니다</string>
     <string name="workout_edit">수정</string>
     <string name="workout_delete">삭제</string>
     <string name="workout_menu_delete">기록 삭제</string>

@@ -182,6 +182,25 @@ class ForgottenViewModelTest {
     }
 
     @Test
+    fun `Undo leaves one that was changed meanwhile, says so, and brings back the others`() {
+        val nothingTicked = Workout(tuesday).add(legCurl)
+        test(ticked(monday), nothingTicked) {
+            clock.time = wednesday.atTime(10, 0)
+            open()
+            workouts.edit(monday) { it?.reopen() }.getOrThrow()
+
+            val undo = offered()
+            viewModel.undo(undo)
+
+            assertEquals(nothingTicked, saved(tuesday))
+            assertEquals(ticked(monday).finish().reopen(), saved(monday))
+            val said = viewModel.message.filterNotNull().first { it != undo }
+            assertEquals(R.string.forgotten_changed, said.text)
+            assertNull(said.undo)
+        }
+    }
+
+    @Test
     fun `an Undo that could not be saved is offered again`() = test(ticked(monday)) {
         open()
         val undo = offered()

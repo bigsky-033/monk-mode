@@ -17,13 +17,17 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -85,6 +89,22 @@ class ForgottenMessageTest {
         finish = "완료"
     )
 
+    @Test
+    @Config(qualifiers = "en")
+    fun `says in English that a changed one stays as it is`() = assertStays(
+        message = "Earlier workout finished automatically",
+        undo = "Undo",
+        answer = "Can’t undo edited workouts"
+    )
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `says in Korean that a changed one stays as it is`() = assertStays(
+        message = "지난 운동을 자동으로 완료했습니다",
+        undo = "되돌리기",
+        answer = "그사이 수정한 기록은 되돌리지 못했습니다"
+    )
+
     private fun assertUndo(workout: Workout, message: String, undo: String, finish: String) {
         openWith(workout)
 
@@ -95,6 +115,19 @@ class ForgottenMessageTest {
         tap(app.activity.isDay(monday))
         waitFor(hasText(finish))
         waitFor(hasText("Plank"))
+    }
+
+    private fun assertStays(message: String, undo: String, answer: String) {
+        openWith(ticked)
+        waitFor(hasText(message))
+        val changed = ticked.finish().changeNote("출장지 헬스장")
+        runBlocking { workouts.edit(monday) { changed }.getOrThrow() }
+
+        tap(hasText(undo))
+
+        waitFor(hasText(answer))
+        app.onNode(hasText(undo)).assertDoesNotExist()
+        assertEquals(changed, runBlocking { workouts.observe(monday).first() })
     }
 
     /** Opens the app on Tuesday, with the [workout] from Monday. */

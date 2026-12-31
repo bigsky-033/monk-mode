@@ -287,16 +287,18 @@ class CalendarViewModel @Inject constructor(
 
     /**
      * Says what has become of the [forgotten] Workouts. Undo brings them back, and also the [rest] that has ended with
-     * them. When it cannot be saved, it is offered again.
+     * them. When it cannot be saved, it is offered again. When one was changed meanwhile, that one stays, and the user is
+     * told.
      */
     private fun offerToBringBack(forgotten: List<Workout>, rest: EndedRest) {
         val undo: () -> Unit = {
             // Undispatched, so that it is in the queue before the app does anything else
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 workouts.bringBack(forgotten)
-                    .onSuccess {
+                    .onSuccess { broughtBack ->
                         // The user may have gone there to look
-                        forgotten.find { it.date == shown?.date }?.let(::openAnEntry)
+                        broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
+                        if (broughtBack != forgotten) say(Message(R.string.forgotten_changed))
                     }
                     .onFailure { offerToBringBack(forgotten, rest) }
             }
