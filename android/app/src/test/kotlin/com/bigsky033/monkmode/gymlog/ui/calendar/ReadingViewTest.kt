@@ -354,7 +354,7 @@ class ReadingViewTest {
         app.runOnUiThread {
             app.activity.setContent {
                 Box(Modifier.fillMaxSize()) {
-                    ReadingView(entries + entries, note = "", { }, { }, { })
+                    ReadingView(entries + entries, note = "", { }, { }, { }, { })
                     // Two lines
                     MessageBar(
                         message = Message(R.string.finish_number_missing),
@@ -367,10 +367,10 @@ class ReadingViewTest {
         }
         repeat(5) { app.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
 
-        val edit = app.onNodeWithText(app.activity.getString(R.string.workout_edit))
+        val last = app.onNodeWithText(app.activity.getString(R.string.workout_delete))
         val message = app.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
         val top = message.fetchSemanticsNode().boundsInRoot.top
-        val bottom = edit.fetchSemanticsNode().boundsInRoot.bottom
+        val bottom = last.fetchSemanticsNode().boundsInRoot.bottom
         assertTrue(bottom <= top, "The button ends at $bottom, and the message starts at $top")
     }
 
@@ -391,12 +391,25 @@ class ReadingViewTest {
         assertEquals(lines.first(), lines.last(), absoluteTolerance = 1f)
     }
 
+    @Test
+    @Config(qualifiers = "en")
+    fun `only a Workout with entries can become a Routine`() {
+        show(entries)
+        app.onNodeWithText("Save as new routine").assertExists()
+
+        show(emptyList(), note = "출장지 헬스장")
+        app.onNodeWithText("Save as new routine").assertDoesNotExist()
+        app.onNodeWithText("Edit").assertExists()
+    }
+
     private val hasText = SemanticsMatcher("has a text") {
         it.config.getOrNull(SemanticsProperties.Text) != null
     }
 
     private fun show(entries: List<EntryState>, note: String = "") {
-        app.runOnUiThread { app.activity.setContent { ReadingView(entries, note, { }, { }, { }) } }
+        app.runOnUiThread {
+            app.activity.setContent { ReadingView(entries, note, { }, { }, { }, { }) }
+        }
         app.waitForIdle()
     }
 

@@ -472,6 +472,13 @@ class ScreenContrastTest {
         waitFor(hasText(text(R.string.undo)))
         waitFor(hasText(text(R.string.workout_edit)))
         assertEasyToRead()
+
+        val save = hasText(text(R.string.exercise_save))
+        click(hasText(text(R.string.workout_save_as_routine)))
+        waitFor(save)
+        assertEasyToRead()
+        click(save)
+        app.waitUntilDoesNotExist(save, WAIT_LIMIT)
     }
 
     /** After the first Finish. */

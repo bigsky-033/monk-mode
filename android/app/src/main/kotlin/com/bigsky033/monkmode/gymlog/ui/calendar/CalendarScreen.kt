@@ -109,6 +109,9 @@ private fun SelectedDate(
     val isLogging = state is CalendarState.Logging
     var routineFor by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     if (routineFor != state.date || !isLogging) routineFor = null
+    var newRoutineFrom by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    if (newRoutineFrom != state.date || state !is CalendarState.Reading) newRoutineFrom = null
+    val routineName = dateText(state.date, R.string.workout_routine_date_pattern)
     Column(
         // An accident between two Sets would be worse than no swipe at all
         if (isLogging) {
@@ -132,6 +135,10 @@ private fun SelectedDate(
                 onMenu = { menuOf = it },
                 onAddRoutine = { routineFor = state.date },
                 onHistory = onHistory,
+                onSaveAsRoutine = {
+                    viewModel.newRoutine.start(routineName)
+                    newRoutineFrom = state.date
+                },
                 onDelete = { askedDate = state.date }
             )
         }
@@ -154,6 +161,7 @@ private fun SelectedDate(
             onClose = { routineFor = null }
         )
     }
+    if (newRoutineFrom != null) SaveAsRoutineSheet(state.date, routineName, viewModel)
     if (askedDate != null) {
         DeleteWorkoutDialog(
             date = dateText(state.date),
@@ -203,6 +211,7 @@ private fun Workout(
     onMenu: (id: String) -> Unit,
     onAddRoutine: () -> Unit,
     onHistory: (exerciseId: String) -> Unit,
+    onSaveAsRoutine: () -> Unit,
     onDelete: () -> Unit
 ) {
     when (state) {
@@ -235,6 +244,7 @@ private fun Workout(
                 note = state.note,
                 onHistory = onHistory,
                 onEdit = viewModel::edit,
+                onSaveAsRoutine = onSaveAsRoutine,
                 onDelete = onDelete
             )
         }

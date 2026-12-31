@@ -49,6 +49,7 @@ fun ReadingView(
     note: String,
     onHistory: (exerciseId: String) -> Unit,
     onEdit: () -> Unit,
+    onSaveAsRoutine: () -> Unit,
     onDelete: () -> Unit
 ) {
     Column(
@@ -60,9 +61,16 @@ fun ReadingView(
         if (note.isNotEmpty()) Text(note, Modifier.padding(vertical = 12.dp))
         FlowRow(
             modifier = Modifier.padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(onEdit) { Text(stringResource(R.string.workout_edit)) }
+            // With only a note, there is nothing to put into a Routine
+            if (entries.isNotEmpty()) {
+                OutlinedButton(onSaveAsRoutine) {
+                    Text(stringResource(R.string.workout_save_as_routine))
+                }
+            }
             OutlinedButton(onDelete) { Text(stringResource(R.string.workout_delete)) }
         }
     }

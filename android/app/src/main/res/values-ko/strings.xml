@@ -118,6 +118,8 @@
     <string name="forgotten_finished_and_deleted">지난 운동을 완료하고, 완료한 세트가 없는 기록은 삭제했습니다</string>
     <string name="forgotten_changed">그사이 수정한 기록은 되돌리지 못했습니다</string>
     <string name="workout_edit">수정</string>
+    <string name="workout_save_as_routine">새 루틴으로 저장</string>
+    <string name="workout_routine_date_pattern">M월 d일</string>
     <string name="workout_saved_as_routine">새 루틴으로 저장했습니다</string>
     <string name="workout_delete">삭제</string>
     <string name="workout_menu_delete">기록 삭제</string>
