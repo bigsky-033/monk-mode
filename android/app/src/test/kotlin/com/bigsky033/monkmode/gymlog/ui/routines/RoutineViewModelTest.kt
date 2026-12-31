@@ -2,6 +2,8 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -15,6 +17,7 @@ import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -91,14 +94,68 @@ class RoutineViewModelTest {
         page.newName.change("데드리프트 데이")
         repeat(2) { page.rename() }
         assertEquals("1", page.newName.state.value?.savedAs)
+        page.changeTargetSets("a", "")
+        page.changeTargetSets("b", "3")
+        page.changeTargetReps("b", "45–60")
+        page.changeNote("b", "출장지 헬스장")
         page.add(airSquat)
         writes.run { }
 
         val saved = saved()
         assertEquals("데드리프트 데이", saved.name)
         val added = saved.entries.last()
-        val new = RoutineEntry(added.id, airSquat.id)
-        assertEquals(listOf(first, second, new), saved.entries)
+        val expected = listOf(
+            first.copy(targetSets = null),
+            RoutineEntry("b", wallSit.id, 3, "45–60", "출장지 헬스장"),
+            RoutineEntry(added.id, airSquat.id)
+        )
+        assertEquals(expected, saved.entries)
+    }
+
+    @Test
+    fun `what could not be saved is there again on the next page, which saves it`() = runTest {
+        saveAll()
+        val page = page()
+        page.shown()
+        execute(REFUSE_ENTRIES)
+        page.changeTargetReps("b", "45–60")
+        page.changeNote("a", "")
+        page.leave()
+        writes.run { }
+        assertEquals(routine, saved())
+        end(page)
+
+        // Still not possible
+        val second = page()
+        val shown = second.shown()
+        assertEquals(listOf("20–25", "45–60"), shown.entries.map { it.entry.targetReps })
+        assertEquals("", shown.entries.first().entry.note)
+        writes.run { }
+        assertEquals(routine, saved())
+        end(second)
+
+        execute("DROP TRIGGER refuse")
+        page().shown()
+        writes.run { }
+        assertEquals(listOf("20–25", "45–60"), saved().entries.map { it.targetReps })
+        assertEquals("", saved().entries.first().note)
+        assertNull(routines.findUnsaved("1"))
+    }
+
+    @Test
+    fun `a change that could not be saved is saved with the next one`() = runTest {
+        saveAll()
+        val page = page()
+        page.shown()
+        execute(REFUSE_ENTRIES)
+        page.changeTargetSets("b", "3")
+        writes.run { }
+        execute("DROP TRIGGER refuse")
+
+        page.changeTargetReps("b", "45–60")
+
+        writes.run { }
+        assertEquals(second.copy(targetSets = 3, targetReps = "45–60"), saved().entries.last())
     }
 
     private suspend fun RoutineViewModel.shown() =
@@ -110,4 +167,9 @@ class RoutineViewModelTest {
     }
 
     private suspend fun saved() = routines.observe("1").first()!!
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 }
+
+private const val REFUSE_ENTRIES = "CREATE TRIGGER refuse BEFORE INSERT ON routine_entry " +
+    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"

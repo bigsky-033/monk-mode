@@ -9,6 +9,9 @@ import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
+import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
+import com.bigsky033.monkmode.gymlog.domain.changeTargetSets
 import com.bigsky033.monkmode.gymlog.domain.rename
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -82,6 +85,15 @@ class RoutineViewModel @AssistedInject constructor(
     }
 
     fun add(exercise: Exercise) = change { it.add(exercise) }
+
+    /** Without a number, the Target does not say how many Sets. */
+    fun changeTargetSets(entryId: String, text: String) =
+        change { it.changeTargetSets(entryId, text.toIntOrNull()) }
+
+    fun changeTargetReps(entryId: String, text: String) =
+        change { it.changeTargetReps(entryId, text) }
+
+    fun changeNote(entryId: String, note: String) = change { it.changeNoteOfEntry(entryId, note) }
 
     /** The user goes to another screen or app. It tries again to save what could not be saved before. */
     fun leave() {

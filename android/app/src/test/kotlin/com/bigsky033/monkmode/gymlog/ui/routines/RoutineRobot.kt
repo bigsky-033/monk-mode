@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -61,6 +62,10 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
         tap(hasContentDescription(text(R.string.close)))
         waitUntilGone(hasContentDescription(text(R.string.close)))
     }
+
+    /** The field in the entry at this [place], counted from 0. */
+    fun field(@StringRes label: Int, place: Int): SemanticsNodeInteraction =
+        app.onAllNodes(hasSetTextAction() and hasText(text(label)))[place]
 
     fun type(@StringRes label: Int, text: String) {
         val field = hasSetTextAction() and hasText(text(label))

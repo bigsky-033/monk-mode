@@ -149,6 +149,10 @@
         <item quantity="other">%1$d exercises</item>
     </plurals>
     <string name="routine_name">Name</string>
+    <!-- Between two fields, such as 4 sets × 20–25 -->
+    <string name="routine_sets_times">sets ×</string>
+    <string name="routine_target_sets">Number of sets</string>
+    <string name="routine_target_reps">Reps or time</string>
 
     <string name="exercises_search">Search by name or alias</string>
     <string name="exercises_empty">No exercises yet. Type a name to create the first one.</string>

@@ -1,16 +1,29 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.sqlite.execSQL
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
+import com.bigsky033.monkmode.gymlog.ui.setKeyboard
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Runs the whole app, with its real database. */
 @Config(qualifiers = "w360dp-h640dp")
@@ -42,6 +55,55 @@ class RoutineScreenTest {
     }
 
     @Test
+    fun `a Target and a note are saved with every letter, each in its own entry`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+        listOf("Elliptical", "Air squat").forEach { addExercise(it) }
+
+        replace(R.string.routine_target_sets, 0, "3")
+        replace(R.string.routine_target_sets, 1, "4")
+        // Next leads to the other half
+        field(R.string.routine_target_sets, 1).performImeAction()
+        field(R.string.routine_target_reps, 1).assertIsFocused()
+        replace(R.string.routine_target_reps, 1, "20–25")
+        // No such number of Sets
+        listOf("0", "100").forEach { replace(R.string.routine_target_sets, 1, it) }
+        replace(R.string.logging_note, 1, "천천히 내려가기")
+
+        app.activityRule.scenario.recreate()
+        waitFor(titleOf("Bodyweight day"))
+        waitFor(hasText("20–25"))
+        field(R.string.routine_target_sets, 0).assertTextContains("3")
+        field(R.string.routine_target_reps, 0).assert(hasText("20–25").not())
+        field(R.string.routine_target_sets, 1).assertTextContains("4")
+        field(R.string.logging_note, 1).assertTextContains("천천히 내려가기")
+
+        // Emptied, the Target says nothing about it
+        replace(R.string.routine_target_sets, 0, "")
+        waitUntil { find("SELECT count(*) FROM routine_entry WHERE target_sets IS NULL") == 1 }
+        assertEquals(1, find("SELECT count(*) FROM routine_entry WHERE target_sets = 4"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the button for the next Exercise is above the keyboard`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+        listOf("Elliptical", "Air squat").forEach { addExercise(it) }
+
+        listOf(R.string.routine_target_sets, R.string.routine_target_reps).forEach {
+            field(it, 1).performScrollTo().performClick()
+            app.setKeyboard(isOpen = true)
+            waitUntil { isAddButtonInView() }
+            field(it, 1).performTextInput("3")
+            waitUntil { isAddButtonInView() }
+            app.setKeyboard(isOpen = false)
+            // Until the page reacts to a tap again
+            app.mainClock.advanceTimeBy(1_000)
+        }
+    }
+
+    @Test
     fun `the pencil changes the name`() = with(robot) {
         openTab()
         createRoutine("Bodyweight day")
@@ -56,6 +118,32 @@ class RoutineScreenTest {
         goBack()
         waitFor(hasText("Deadlift day") and hasText("0 exercises"))
     }
+
+    @Test
+    fun `what could not be saved is still there after another tab, and is saved then`() =
+        with(robot) {
+            openTab()
+            createRoutine("Bodyweight day")
+            addExercise("Air squat")
+            changeDatabase(
+                "CREATE TRIGGER refuse BEFORE INSERT ON routine_entry " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+            replace(R.string.logging_note, 0, "천천히 내려가기")
+            closeFailure()
+
+            // Leaving tries again
+            openTab(R.string.tab_exercises)
+            closeFailure()
+            changeDatabase("DROP TRIGGER refuse")
+            openTab()
+            tap(hasText("Bodyweight day"))
+
+            waitFor(hasText("천천히 내려가기"))
+            waitUntil {
+                find("SELECT count(*) FROM routine_entry WHERE note = '천천히 내려가기'") == 1
+            }
+        }
 
     @Test
     fun `the page closes when there is no such Routine`() {
@@ -76,5 +164,22 @@ class RoutineScreenTest {
             ?.let { it.boundsInRoot.height == it.size.height.toFloat() } == true
     }
 
+    private fun RoutineRobot.closeFailure() {
+        waitFor(hasText(text(R.string.not_saved)))
+        tap(R.string.ok)
+        waitUntilGone(hasText(text(R.string.not_saved)))
+    }
+
     private fun RoutineRobot.order() = orderOf("Elliptical", "Air squat", "Wall sit")
+
+    private fun RoutineRobot.replace(label: Int, place: Int, text: String) {
+        field(label, place).performScrollTo().performTextReplacement(text)
+    }
+
+    private fun changeDatabase(sql: String) =
+        app.activity.openDatabaseOfApp().use { it.execSQL(sql) }
+
+    private fun find(sql: String): Int = app.activity.openDatabaseOfApp().use { database ->
+        database.prepare(sql).use { if (it.step()) it.getInt(0) else -1 }
+    }
 }

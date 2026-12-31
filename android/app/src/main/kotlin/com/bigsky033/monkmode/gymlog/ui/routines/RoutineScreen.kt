@@ -3,10 +3,14 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.HorizontalDivider
@@ -25,21 +29,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.isTargetSetsInput
+import com.bigsky033.monkmode.gymlog.ui.NoteInput
+import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.ScrollingPage
+import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.exercises.PickExerciseSheet
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
+import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /** The page of one Routine, which can be changed right here. It closes when there is no such Routine any more. */
 @Composable
@@ -86,13 +98,15 @@ private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewMode
     var isAdding by rememberSaveable { mutableStateOf(false) }
     ScrollingPage(
         sides = 16.dp,
-        modifier = Modifier.ignoreTaps(hasKeyboardJustClosed()).fillMaxSize()
+        modifier = Modifier.ignoreTaps(hasKeyboardJustClosed()).fillMaxSize(),
+        // After the Target come the note and the button for the next Exercise, each with a line of text
+        spaceBelowField = 120.dp + with(LocalDensity.current) { 24.sp.toDp() * 2 }
     ) {
         var isPageOnScreen by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { isPageOnScreen = true }
         entries.forEach {
             key(it.entry.id) {
-                Entry(it, isNew = isPageOnScreen)
+                Entry(it, viewModel, isNew = isPageOnScreen)
             }
         }
         OutlinedButton(
@@ -113,7 +127,8 @@ private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewMode
 
 /** One that [isNew] on a page that was there already comes into view, together with the button for the next one. */
 @Composable
-private fun Entry(state: RoutineEntryState, isNew: Boolean) {
+private fun Entry(state: RoutineEntryState, viewModel: RoutineViewModel, isNew: Boolean) {
+    val id = state.entry.id
     val place = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { if (isNew) place.bringIntoView() }
     Column(
@@ -128,6 +143,51 @@ private fun Entry(state: RoutineEntryState, isNew: Boolean) {
                 fontWeight = FontWeight.SemiBold
             )
         }
+        Target(state, viewModel)
+        NoteInput(
+            note = state.entry.note,
+            label = stringResource(R.string.logging_note),
+            onChange = { viewModel.changeNote(id, it) }
+        )
     }
     HorizontalDivider()
+}
+
+/** Such as `4 sets × 20–25`. */
+@Composable
+private fun Target(state: RoutineEntryState, viewModel: RoutineViewModel) {
+    val id = state.entry.id
+    // A text field has room above it for its name
+    val belowName = Modifier.padding(top = with(LocalDensity.current) { 8.sp.toDp() })
+    Row(
+        // Both fields are as high as the higher one
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        NumberInput(
+            text = rememberTextInput(
+                savedText = state.entry.targetSets?.toString().orEmpty(),
+                accepts = ::isTargetSetsInput,
+                onChange = { viewModel.changeTargetSets(id, it) }
+            ),
+            label = stringResource(R.string.routine_target_sets),
+            modifier = belowName.width(64.dp).fillMaxHeight(),
+            isSuggestion = false
+        )
+        Text(
+            text = stringResource(R.string.routine_sets_times),
+            // The number has a label of its own
+            modifier = belowName.clearAndSetSemantics { },
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextInput(
+            text = rememberTextInput(
+                savedText = state.entry.targetReps,
+                onChange = { viewModel.changeTargetReps(id, it) }
+            ),
+            label = stringResource(R.string.routine_target_reps),
+            modifier = Modifier.weight(1f)
+        )
+    }
 }

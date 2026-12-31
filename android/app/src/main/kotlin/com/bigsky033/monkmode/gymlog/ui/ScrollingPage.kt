@@ -17,9 +17,6 @@ import androidx.compose.ui.unit.dp
 
 private val FieldHeight = 48.dp
 
-/** Room for the next row and a button below it, such as "Add set". */
-private val SpaceBelowField = 110.dp
-
 /**
  * A page with fields, with space on both [sides]. When a field or something new comes into view, the page scrolls a bit
  * further than needed. So what the user needs next is not hidden behind the keyboard or a message.
@@ -28,11 +25,13 @@ private val SpaceBelowField = 110.dp
 fun ScrollingPage(
     sides: Dp,
     modifier: Modifier = Modifier,
+    /** Room for what the user needs after a field, such as the next row and "Add set". */
+    spaceBelowField: Dp = 110.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val density = LocalDensity.current
     val field = with(density) { FieldHeight.toPx() }
-    val space = with(density) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
+    val space = with(density) { maxOf(spaceBelowField, spaceForMessage()).toPx() }
     val ruleOfContent = LocalBringIntoViewSpec.current
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(field, space) { SpaceBelow(field, space) }
