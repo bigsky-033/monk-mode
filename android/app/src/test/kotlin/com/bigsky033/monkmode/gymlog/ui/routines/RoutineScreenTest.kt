@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
@@ -112,6 +113,27 @@ class RoutineScreenTest {
             // Until the page reacts to a tap again
             app.mainClock.advanceTimeBy(1_000)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "+w640dp-h400dp-land")
+    fun `the whole field is in view above the keyboard of a phone on its side`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+        listOf("Elliptical", "Air squat").forEach { addExercise(it) }
+
+        val sets = field(R.string.routine_target_sets, 1)
+        sets.performScrollTo().performClick()
+        app.setKeyboard(isOpen = true)
+        sets.performTextInput("3")
+
+        val field = sets.assertIsDisplayed().fetchSemanticsNode()
+        assertEquals(field.size.height.toFloat(), field.boundsInRoot.height)
+        app.onNode(titleOf("Bodyweight day")).assertDoesNotExist()
+
+        app.setKeyboard(isOpen = false)
+        sets.assertIsDisplayed()
+        waitFor(titleOf("Bodyweight day"))
     }
 
     @Test

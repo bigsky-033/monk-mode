@@ -15,8 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-private val FieldHeight = 48.dp
+import kotlin.math.abs
 
 /**
  * A page with fields, with space on both [sides]. When a field or something new comes into view, the page scrolls a bit
@@ -26,12 +25,14 @@ private val FieldHeight = 48.dp
 fun ScrollingPage(
     sides: Dp,
     modifier: Modifier = Modifier,
+    /** With one line of text. */
+    fieldHeight: Dp = 48.dp,
     /** Room for what the user needs after a field, such as the next row and "Add set". */
     spaceBelowField: Dp = 110.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val density = LocalDensity.current
-    val field = with(density) { FieldHeight.toPx() }
+    val field = with(density) { fieldHeight.toPx() }
     val space = with(density) { maxOf(spaceBelowField, spaceForMessage()).toPx() }
     val scroll = rememberScrollState()
     val ruleOfContent = LocalBringIntoViewSpec.current
@@ -65,6 +66,9 @@ private class SpaceBelow(
         val top = offset - around
         val hiddenBelow = offset + size + around + (if (wasLarger) 0f else space) - containerSize
         // The top matters most when not everything fits
-        return if (top < 0) top else hiddenBelow.coerceIn(0f, top)
+        val distance = if (top < 0) top else hiddenBelow.coerceIn(0f, top)
+        // With a frame and a label, it is not exactly the middle. For that, the page must not move while the user types.
+        val isTooLittle = around > 0 && abs(distance) < field / 10
+        return if (isTooLittle) 0f else distance
     }
 }

@@ -2,7 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -54,6 +54,7 @@ import com.bigsky033.monkmode.gymlog.ui.TextInput
 import com.bigsky033.monkmode.gymlog.ui.exercises.PickExerciseSheet
 import com.bigsky033.monkmode.gymlog.ui.hasKeyboardJustClosed
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
+import com.bigsky033.monkmode.gymlog.ui.isKeyboardOpen
 import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /** The page of one Routine, which can be changed right here. It closes when there is no such Routine any more. */
@@ -76,10 +77,15 @@ fun RoutineScreen(
     if (state == RoutineState.Deleted) LaunchedEffect(Unit) { onBack() }
 
     val message by viewModel.message.collectAsStateWithLifecycle()
-    Box(Modifier.fillMaxSize()) {
+    val isTyping = isKeyboardOpen()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Above the keyboard of a phone on its side, as in the Calendar
+        val isOnlyForField = maxHeight < 200.dp && isTyping
         Column {
-            ScreenTitle(shown?.name.orEmpty(), onBack) {
-                if (shown != null) RenameButton(viewModel::startRenaming)
+            if (!isOnlyForField) {
+                ScreenTitle(shown?.name.orEmpty(), onBack) {
+                    if (shown != null) RenameButton(viewModel::startRenaming)
+                }
             }
             if (shown != null) Entries(shown.entries, viewModel)
         }
@@ -109,11 +115,13 @@ private fun RenameButton(onClick: () -> Unit) {
 private fun Entries(entries: List<RoutineEntryState>, viewModel: RoutineViewModel) {
     var isAdding by rememberSaveable { mutableStateOf(false) }
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
+    val line = with(LocalDensity.current) { 24.sp.toDp() }
     ScrollingPage(
         sides = 16.dp,
         modifier = Modifier.ignoreTaps(hasKeyboardJustClosed()).fillMaxSize(),
+        fieldHeight = 40.dp + line,
         // After the Target come the note and the button for the next Exercise, each with a line of text
-        spaceBelowField = 120.dp + with(LocalDensity.current) { 24.sp.toDp() * 2 }
+        spaceBelowField = 120.dp + line * 2
     ) {
         var isPageOnScreen by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { isPageOnScreen = true }
