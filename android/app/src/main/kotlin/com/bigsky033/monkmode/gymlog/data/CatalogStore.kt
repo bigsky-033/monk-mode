@@ -3,15 +3,18 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.MergeProblem
 import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.isSuperset
 import com.bigsky033.monkmode.gymlog.domain.mergeProblem
 import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.nameKey
+import com.bigsky033.monkmode.gymlog.domain.useOfExercise
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** The Exercises the user has created. As with a [WorkoutStore], a screen needs a new one after an import. */
@@ -38,6 +41,28 @@ class CatalogStore @Inject constructor(
         combine(dao.observeIsInRoutine(id), writes.unsaved) { isSaved, unsaved ->
             isSaved || unsaved.isInRoutine(id)
         }
+
+    /**
+     * What is deleted together with the Exercise with this [id], and again after each change. Whatever could not be saved
+     * yet counts, too.
+     */
+    fun observeUse(id: String): Flow<ExerciseUse> = combine(
+        database.workouts().observeWith(id),
+        database.routines().observeWith(id),
+        writes.unsaved
+    ) { workouts, routines, unsaved ->
+        unsaved.useOf(id, workouts, routines)
+    }.distinctUntilChanged()
+
+    private fun UnsavedChanges.useOf(
+        id: String,
+        savedWorkouts: List<WorkoutRows>,
+        savedRoutines: List<RoutineRows>
+    ) = useOfExercise(
+        id,
+        workouts = savedWorkouts.map { it.toWorkout() } + listOfNotNull(onScreen),
+        routines = savedRoutines.map { it.toRoutine() } + routines.values
+    )
 
     private suspend fun isInWorkout(id: String) =
         dao.isInWorkout(id) || writes.unsaved.value.isInWorkout(id)

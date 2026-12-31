@@ -21,6 +21,11 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout ORDER BY date")
     suspend fun findAll(): List<WorkoutRows>
 
+    /** Every Workout with the Exercise, with everything that it has. */
+    @Transaction
+    @Query(WORKOUTS_WITH_EXERCISE)
+    fun observeWith(exerciseId: String): Flow<List<WorkoutRows>>
+
     /**
      * The latest date from [first] to [last] with a Workout in progress that was changed between [from] and [to].
      */
@@ -115,3 +120,6 @@ interface WorkoutDao {
     )
     suspend fun addMissingUnits(date: String? = null, exerciseId: String? = null)
 }
+
+private const val WORKOUTS_WITH_EXERCISE = "SELECT * FROM workout " +
+    "WHERE date IN (SELECT workout_date FROM workout_entry WHERE exercise_id = :exerciseId)"
