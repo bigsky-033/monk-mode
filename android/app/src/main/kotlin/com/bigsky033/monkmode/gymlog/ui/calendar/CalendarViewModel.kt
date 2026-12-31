@@ -475,11 +475,20 @@ class CalendarViewModel @Inject constructor(
 
     private var starting: Job? = null
 
+    /** Starts a Workout, and then lets the user choose the first Exercise. */
+    fun startEmpty() = startOn { date ->
+        workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
+            choose(date)
+            // The screen may not have known of a finished one. It is only shown then.
+            if (before?.finished != true) startAdding()
+        }
+    }
+
     /**
-     * Starts a Workout on the date that the user has chosen, or else today, and then lets the user choose the first
-     * Exercise. Midnight can have passed since the app has chosen the date. Nothing starts on a date in the future.
+     * Lets [start] begin a Workout on the date that the user has chosen, or else today. Midnight can have passed since the
+     * app has chosen the date. Nothing starts on a date in the future.
      */
-    fun startEmpty() {
+    private fun startOn(start: suspend (LocalDate) -> Unit) {
         if (starting?.isActive == true) return
         // The Undo of a deleted Workout would take away the new one
         say(null)
@@ -489,12 +498,7 @@ class CalendarViewModel @Inject constructor(
             if (shown?.save() == false) return@move
             val today = LocalDate.now(clock)
             val date = chosenDate.value ?: today
-            if (date > today) return@move
-            workouts.edit(date) { it ?: Workout(date) }.onSuccess { before ->
-                choose(date)
-                // The screen may not have known of a finished one. It is only shown then.
-                if (before?.finished != true) startAdding()
-            }
+            if (date <= today) start(date)
         }
     }
 
