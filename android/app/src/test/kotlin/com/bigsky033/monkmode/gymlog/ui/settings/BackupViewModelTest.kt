@@ -99,8 +99,10 @@ class BackupViewModelTest {
         assertEquals(BackupState(), viewModel.state.value)
         assertNull(files.failure.value)
         val name = assertNotNull(viewModel.startSaving())
+        documents.gate.acquire()
         viewModel.save(documents.create(name))
         assertNull(viewModel.startSaving())
+        documents.gate.release()
         waitFor { viewModel.state.value.message }
         assertNotNull(viewModel.startSaving())
     }
