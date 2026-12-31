@@ -2,10 +2,12 @@ package com.bigsky033.monkmode.gymlog.data
 
 import android.content.pm.ProviderInfo
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import java.io.File
 import java.io.FileNotFoundException
@@ -16,8 +18,8 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The other app behind Android's file dialog. It keeps its files in a folder of the computer, and a test can tell it to
- * have trouble.
+ * The other app behind Android's file dialog and folder picker. It keeps its files in a folder of the computer, and a test
+ * can tell it to have trouble. The ID of a file is its path in there.
  */
 class TestDocuments : DocumentsProvider() {
     lateinit var folder: File
@@ -42,17 +44,30 @@ class TestDocuments : DocumentsProvider() {
 
     var canDelete = true
 
+    /** What happens before it does anything with a chosen folder. It can throw. */
+    var beforeEachCall: () -> Unit = {}
+
+    /** What it makes of the name of a new file in a chosen folder. */
+    var rename: (String) -> String = { it }
+
     fun file(name: String) = File(folder, name)
 
     /** What the file dialog answers with. The file exists by then. */
     fun create(name: String): Uri {
         file(name).createNewFile()
-        val address = DocumentsContract.buildDocumentUri(AUTHORITY, name)
-        if (failsAfter != null || failsOnClose) {
-            shadowOf(context!!.contentResolver)
-                .registerOutputStreamSupplier(address) { UnreliableStream(file(name)) }
-        }
-        return address
+        return DocumentsContract.buildDocumentUri(AUTHORITY, name).also { failLater(it, name) }
+    }
+
+    /** What the folder picker answers with. The folder exists by then. */
+    fun createFolder(name: String): Uri {
+        file(name).mkdirs()
+        return DocumentsContract.buildTreeDocumentUri(AUTHORITY, name)
+    }
+
+    private fun failLater(address: Uri, name: String) {
+        if (failsAfter == null && !failsOnClose) return
+        shadowOf(context!!.contentResolver)
+            .registerOutputStreamSupplier(address) { UnreliableStream(file(name)) }
     }
 
     private inner class UnreliableStream(file: File) : OutputStream() {
@@ -91,20 +106,57 @@ class TestDocuments : DocumentsProvider() {
 
     override fun deleteDocument(documentId: String) {
         if (!canDelete) throw UnsupportedOperationException("Refused by the test")
-        file(documentId).delete()
+        // As real ones do, a folder goes with everything that is in it
+        file(documentId).deleteRecursively()
     }
 
     override fun onCreate() = true
 
     override fun queryRoots(projection: Array<out String>?): Cursor? = null
 
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor? = null
+    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor? {
+        beforeEachCall()
+        return list(listOf(file(documentId)).filter { it.exists() })
+    }
 
+    /** As some real ones, it does not say that the folder is gone. */
     override fun queryChildDocuments(
         parentDocumentId: String,
         projection: Array<out String>?,
         sortOrder: String?
-    ): Cursor? = null
+    ): Cursor? {
+        beforeEachCall()
+        return list(file(parentDocumentId).listFiles().orEmpty().toList())
+    }
+
+    private fun list(files: List<File>) = MatrixCursor(
+        arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE
+        )
+    ).apply {
+        files.forEach {
+            val type = if (it.isDirectory) Document.MIME_TYPE_DIR else "application/json"
+            addRow(arrayOf(it.toRelativeString(folder), it.name, type))
+        }
+    }
+
+    override fun isChildDocument(parentDocumentId: String, documentId: String) =
+        documentId.startsWith("$parentDocumentId/")
+
+    override fun createDocument(
+        parentDocumentId: String,
+        mimeType: String,
+        displayName: String
+    ): String {
+        beforeEachCall()
+        val id = "$parentDocumentId/${rename(displayName)}"
+        check(file(id).createNewFile()) { "Real ones find another name" }
+        val tree = DocumentsContract.buildTreeDocumentUri(AUTHORITY, parentDocumentId)
+        failLater(DocumentsContract.buildDocumentUriUsingTree(tree, id), id)
+        return id
+    }
 
     companion object {
         private const val AUTHORITY = "test.documents"
