@@ -4,7 +4,7 @@
 
 What version 1 does, before the code exists. Capitalised words are defined in [GLOSSARY.md](../GLOSSARY.md). How it is built is in [gym-log-design.md](gym-log-design.md), and the order of work in the GitHub issues.
 
-The approved look is [mockup/gym-log.html](mockup/gym-log.html). Open it in a browser at phone width. Where the mockup and this spec differ, this spec wins. Known differences are listed at the end.
+The approved look is [mockup/gym-log.html](mockup/gym-log.html). Open it in a browser at phone width. Where the mockup and this spec differ, this spec wins. Known differences are listed at the end. The bird has a page of its own, [mockup/bird.html](mockup/bird.html).
 
 When a part is built, its code and tests become the source of truth, and that part is deleted from this file.
 
@@ -86,9 +86,20 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 Clean and friendly: a pale blue background, white rounded cards, and one blue accent color.
 
-- The accent marks what can be tapped and what is done. There are no large areas of strong color and no pictures.
+- The accent marks what can be tapped and what is done. There are no large areas of strong color, and no pictures except the bird.
 - All text has a contrast of at least 4.5 to 1, in light and dark mode. Touch targets are at least 48dp.
 - The text size set on the phone is respected.
+
+### The bird
+
+A small white bird makes the app a bit friendlier. It is a white-headed long-tailed tit (흰머리오목눈이), and is in two places only, so that the app stays clean:
+
+- **On a date without a Workout**, in the empty space below the buttons. On today it is awake, and on every other date it sleeps on its branch.
+- **On the message "Workout finished"**, with raised wings, for as long as the message is there.
+
+The bird never gets in the way. It is left out when there is not enough room, such as with the largest text or on a phone on its side. It does not move, it cannot be tapped, and a screen reader skips it. On the message, it may cover a bit of the Workout, as the message itself does, and taps go through it.
+
+The same bird is the app icon: white on the blue of the app, sitting still with closed eyes, for calm and discipline.
 
 ## Not in version 1
 
