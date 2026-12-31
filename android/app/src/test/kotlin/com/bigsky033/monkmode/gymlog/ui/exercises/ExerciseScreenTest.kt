@@ -79,13 +79,14 @@ class ExerciseScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "+w800dp-h400dp-land")
     fun `only the button for it closes the sheet without the new name`() {
         openPageOf("Leg Press")
         tap(renameButton)
         type(R.string.create_exercise_name, "Leg")
 
-        // Above the sheet, where the page is still visible
-        app.onNode(isDialogRoot).performTouchInput { click(Offset(width / 2f, 10f)) }
+        // Next to the sheet, where the page is still visible
+        app.onNode(isDialogRoot).performTouchInput { click(Offset(10f, height / 2f)) }
         app.onNode(isDialogRoot).performTouchInput { swipeDown() }
         waitFor(field(R.string.create_exercise_name) and hasText("Leg"))
 

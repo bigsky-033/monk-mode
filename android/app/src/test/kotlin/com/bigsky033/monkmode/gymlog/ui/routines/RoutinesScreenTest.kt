@@ -45,6 +45,7 @@ class RoutinesScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "+w800dp-h400dp-land")
     fun `a half typed name survives a new screen, and only the button throws it away`() =
         with(robot) {
             openTab()
@@ -53,9 +54,9 @@ class RoutinesScreenTest {
             app.activityRule.scenario.recreate()
             waitFor(hasText("Bench"))
 
-            // Next to the sheet
+            // Next to the sheet, which is not as wide as this screen
             app.onNode(isRoot() and hasAnyDescendant(hasContentDescription(text(R.string.close))))
-                .performTouchInput { click(Offset(width / 2f, 5f)) }
+                .performTouchInput { click(Offset(5f, height / 2f)) }
             waitFor(hasText("Bench"))
             app.mainClock.advanceTimeBy(1_000)
             waitFor(hasText("Bench"))

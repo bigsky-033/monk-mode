@@ -176,12 +176,13 @@ class ExercisesScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w800dp-h400dp-land")
     fun `a tap next to the sheet does not throw away the new Exercise`() {
         startCreating("Leg Press")
         val close = hasContentDescription(text(R.string.close))
         val sheet = app.onNode(isRoot() and hasAnyDescendant(close))
 
-        sheet.performTouchInput { click(Offset(width / 2f, 5f)) }
+        sheet.performTouchInput { click(Offset(5f, height / 2f)) }
         sheet.performTouchInput { swipeDown() }
 
         finishCreating()

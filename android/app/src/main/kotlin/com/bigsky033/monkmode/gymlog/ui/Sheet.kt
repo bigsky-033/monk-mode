@@ -1,6 +1,7 @@
 package com.bigsky033.monkmode.gymlog.ui
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,8 +37,9 @@ import kotlinx.coroutines.launch
  * A sheet on top of a screen, with a [title] and a button to close it. A ViewModel that [content] asks for belongs to
  * the sheet, so the next sheet starts anew.
  *
- * With [hasTypedText], only the button and Back close it. A tap next to the sheet is often meant for the keyboard, and
- * would throw away what was typed.
+ * With [hasTypedText], it always has the full height. So the keyboard only covers the empty part at its end, and does not
+ * push up what the user looks at, however late it comes. Only the button and Back close it then. A tap next to the sheet
+ * is often meant for the keyboard, and would throw away what was typed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +64,7 @@ fun Sheet(
         ) {
             ModalBottomSheet(
                 onDismissRequest = onClose,
+                modifier = if (hasTypedText) Modifier.fillMaxHeight() else Modifier,
                 sheetState = state,
                 sheetGesturesEnabled = !hasTypedText,
                 dragHandle = null,
