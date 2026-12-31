@@ -59,6 +59,25 @@ class SwapEntryTest {
         assertNew(new)
     }
 
+    @Test
+    fun `an entry from a Routine keeps the Target, and not the note from there`() {
+        val fromRoutine = entry.copy(
+            routineId = "routine",
+            targetSets = 3,
+            targetReps = "8–12",
+            routineNote = "천천히 내려가기"
+        )
+
+        val (old, new) = workout.copy(entries = listOf(fromRoutine))
+            .swap("b", legExtension).entries
+
+        // What was done with the old one was done with its note
+        assertEquals(fromRoutine.copy(sets = listOf(warmUp, ticked)), old)
+        assertNew(new.copy(routineId = null, targetSets = null, targetReps = ""))
+        assertEquals("routine", new.routineId)
+        assertEquals(3 to "8–12", new.targetSets to new.targetReps)
+    }
+
     /** Like an added one, with an ID of its own. */
     private fun assertNew(entry: WorkoutEntry) {
         val added = workout.add(legExtension).entries.last()
