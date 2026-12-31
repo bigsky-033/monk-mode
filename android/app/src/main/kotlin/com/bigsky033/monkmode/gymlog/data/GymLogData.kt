@@ -135,12 +135,13 @@ class GymLogData @Inject constructor(
     }
 
     /**
-     * The same as [WorkoutStore] would make of it: an entry has the Exercise that a merge has given it meanwhile, and a
-     * weight that the Exercise has got only meanwhile has a unit.
+     * The same as [WorkoutStore] would make of it: an entry has the Exercise that a merge has given it meanwhile, but no
+     * link to a Routine that was deleted, and a weight that the Exercise has got only meanwhile has a unit.
      */
     private suspend fun Workout.asSaved(saved: Workout?, exercises: List<Exercise>): Workout {
         val parts = exercises.associate { it.id to it.parts }
         val merged = withExercisesOf(saved, database.exercises())
+            .withoutDeletedRoutines(database.routines())
         return merged.copy(
             entries = merged.entries.map {
                 it.withUnits(parts.getValue(it.exerciseId))

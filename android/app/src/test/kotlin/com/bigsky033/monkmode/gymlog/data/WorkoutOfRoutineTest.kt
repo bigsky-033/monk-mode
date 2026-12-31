@@ -6,13 +6,18 @@ import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
 import com.bigsky033.monkmode.gymlog.domain.changeTargetSets
+import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.finishForgotten
 import com.bigsky033.monkmode.gymlog.domain.moveDown
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.domain.rename
+import com.bigsky033.monkmode.gymlog.domain.tick
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -90,6 +95,53 @@ class WorkoutOfRoutineTest {
         routines.delete(routine.id).getOrThrow()
 
         assertEquals(workout.withoutLink(), saved())
+    }
+
+    /** The screen can still have the link, such as when the change before could not be saved. */
+    @Test
+    fun `a Workout is saved without the link when its Routine is gone by then`() = runTest {
+        train()
+        routines.delete(routine.id).getOrThrow()
+
+        val changed = workout.changeNote("출장지 헬스장")
+        workouts.edit(monday) { changed }.getOrThrow()
+
+        assertEquals(changed.withoutLink(), saved())
+    }
+
+    @Test
+    fun `a Backup has it without the link, too, while it is not saved`() = runTest {
+        train()
+        routines.delete(routine.id).getOrThrow()
+
+        val changed = workout.changeNote("출장지 헬스장")
+        workouts.setUnsaved(changed, screen = this)
+
+        val backup = GymLogData(database, writes, clock).readAll()
+        assertEquals(changed.withoutLink(), backup.workouts.single().workout)
+    }
+
+    @Test
+    fun `Undo brings a Forgotten Workout back, also without its Routine`() = runTest {
+        val set = workout.entries.first().sets.single().id
+        val ticked = workout.changeValue(set, airSquat.columns.single(), 25).tick(set, airSquat)
+        train()
+
+        // One is finished, and the other one deleted
+        listOf(ticked, workout).forEach { before ->
+            routines.delete(routine.id).getOrThrow()
+            routines.add(routine).getOrThrow()
+            workouts.edit(monday) { before }.getOrThrow()
+            clock.time = clock.time.plusDays(3)
+            val forgotten = workouts.finishForgotten(onScreen = null).getOrThrow()
+            assertEquals(listOf(before), forgotten)
+
+            routines.delete(routine.id).getOrThrow()
+            val broughtBack = workouts.bringBack(forgotten, Workout::finishForgotten).getOrThrow()
+
+            assertEquals(forgotten, broughtBack)
+            assertEquals(before.withoutLink(), saved())
+        }
     }
 
     private fun Workout.withoutLink() = copy(entries = entries.map { it.copy(routineId = null) })

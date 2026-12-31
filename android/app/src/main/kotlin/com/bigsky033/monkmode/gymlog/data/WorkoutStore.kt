@@ -99,7 +99,7 @@ class WorkoutStore @Inject constructor(
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
      *
      * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one. The entries of an
-     * Exercise that was deleted meanwhile are left out.
+     * Exercise that was deleted meanwhile are left out, and so is the link to a Routine that was.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
         writes.run(log) {
@@ -107,6 +107,7 @@ class WorkoutStore @Inject constructor(
                 val before = dao.find(date.toString())?.toWorkout()
                 val after = change(before)?.let(::withoutDeletedExercises)
                     ?.withExercisesOf(before, database.exercises())
+                    ?.withoutDeletedRoutines(database.routines())
                 if (after != before) replace(date, after)
                 before
             }
@@ -150,7 +151,8 @@ class WorkoutStore @Inject constructor(
      * back.
      *
      * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
-     * chosen for it, and when it was deleted, all the others come back.
+     * chosen for it, and when it was deleted, all the others come back. Without its Routine, an entry comes back without
+     * the link to it.
      *
      * When it fails, it adds the Workouts to those of [setForUndo], because the next write can be there before the screen
      * offers Undo again.
@@ -171,8 +173,9 @@ class WorkoutStore @Inject constructor(
         database.withWriteTransaction {
             before.filter {
                 val now = dao.find(it.date.toString())?.toWorkout()
-                fun Workout.asNow() =
+                suspend fun Workout.asNow() =
                     withoutDeletedExercises(if (now == null) this else withNewUnitsOf(now))
+                        ?.withoutDeletedRoutines(database.routines())
                 // Then nothing newer is saved, so nothing is lost when the one from before takes its place
                 val isUnchanged = now == after(it)?.asNow()
                 if (isUnchanged) replace(it.date, it.asNow())
@@ -264,6 +267,20 @@ internal suspend fun Workout.withExercisesOf(saved: Workout?, exercises: Exercis
                 require(isGone) { "Its values belong to another Exercise" }
             }
             it.copy(exerciseId = exerciseId)
+        }
+    )
+}
+
+/**
+ * A Routine can be deleted while a change to the Workout is not saved yet, or while Undo is offered. Then the entries lose
+ * their link to it, like those that are saved. With it, the database would refuse the whole Workout.
+ */
+internal suspend fun Workout.withoutDeletedRoutines(routines: RoutineDao): Workout {
+    if (entries.all { it.routineId == null }) return this
+    val ids = routines.findIds().toSet()
+    return copy(
+        entries = entries.map { entry ->
+            entry.copy(routineId = entry.routineId?.takeIf { it in ids })
         }
     )
 }
