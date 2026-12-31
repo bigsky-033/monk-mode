@@ -46,8 +46,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
 /**
- * While the app slowly moves from Monday to Sunday, the user still takes something away from the Workout of Monday. Sunday
- * then offers to undo that.
+ * While the app slowly moves from Monday to Sunday, the user still changes the Workout of Monday, in one of the ways that
+ * have an Undo. Sunday then offers to undo that.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UndoOnAnotherDateTest {
@@ -75,7 +75,8 @@ class UndoOnAnotherDateTest {
     }
     private val lastEntry = workout.entries.last()
 
-    private val hipDay = Routine("hip", "힙 데이", listOf(RoutineEntry("a", hipThrust.id, 4)))
+    private val squatDay =
+        Routine("squat", "스쿼트 데이", listOf(RoutineEntry("a", hipThrust.id, 3)))
 
     /** Everything with an Undo. All but the last one take the last entry away. */
     private val changes = mapOf<String, () -> Unit>(
@@ -84,7 +85,7 @@ class UndoOnAnotherDateTest {
         "Remove the entry" to { viewModel.removeEntry(lastEntry.id) },
         "Delete its only Set" to { viewModel.deleteSet(lastEntry.sets.single().id) },
         "Swap" to { viewModel.swap(lastEntry.id, hipThrust) },
-        "Add a Routine" to { viewModel.add(RoutineChoice(hipDay, listOf(hipThrust))) }
+        "Add a Routine" to { viewModel.add(RoutineChoice(squatDay, listOf(hipThrust))) }
     )
 
     @AfterTest
@@ -301,7 +302,7 @@ class UndoOnAnotherDateTest {
     /** Runs [test] with the [workout] on screen, and ends everything that still uses the database. */
     private fun onMonday(onSunday: Workout? = null, test: suspend TestScope.() -> Unit) = runTest {
         listOf(squat, hipThrust, legExtension).forEach { catalog.save(it).getOrThrow() }
-        RoutineStore(database, writes).add(hipDay).getOrThrow()
+        RoutineStore(database, writes).add(squatDay).getOrThrow()
         workouts.edit(sunday) { onSunday }.getOrThrow()
         workouts.edit(monday) { workout }.getOrThrow()
         val screen = launch { viewModel.state.collect { } }
