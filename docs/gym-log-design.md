@@ -139,11 +139,6 @@ date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,
 - `set` counts all Performed Sets of the entry from 1, warm-ups included. `part` is empty for an Exercise with one Part. `warm_up` is `true` or `false`. `tags` are joined with `;`.
 - Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it as a formula.
 
-## Security and privacy
-
-- Android's own backup: `dataExtractionRules` with `disableIfNoEncryptionCapabilities="true"` for Android 12 and newer, and `fullBackupContent` with `requireFlags="clientSideEncryption"` for older versions. Both include the database files and DataStore. The limit is 25 MB. The Previous Data is not included: it is in `noBackupFilesDir`, which Android always leaves out.
-- The release key is created by the owner and stays outside the repository, with a copy in the owner's password manager. An app signed with a different key cannot update the installed one. It would have to be uninstalled first, which deletes the data.
-
 ## Build
 
 Use the newest stable release of everything, with these choices, checked on 2026-12-28:
@@ -166,4 +161,4 @@ Test data is made up.
 
 ## GitHub
 
-- **Releases:** one per finished step, with the signed APK attached. The owner signs it on their own computer, so CI never holds the key.
+- **Releases:** one per finished step, with the signed APK attached.

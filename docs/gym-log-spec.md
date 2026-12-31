@@ -101,8 +101,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
 - If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
 - Settings are not part of a Backup.
-- Android's own backup to the user's Google account stays on, but only when the phone can encrypt it with the screen lock.
-- When Android copies the data straight from the old phone to a new one, it may do that without encryption, because nothing leaves the two phones.
 
 ## Look
 
