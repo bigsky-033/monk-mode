@@ -43,6 +43,7 @@ kover {
                     "Keyboard",
                     "Choice",
                     "CalendarCard",
+                    "RoutineCard",
                     "CalendarAboveWorkout",
                     "MessageBar",
                     "ExerciseList",

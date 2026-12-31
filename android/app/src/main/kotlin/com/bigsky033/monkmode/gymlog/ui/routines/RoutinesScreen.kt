@@ -1,18 +1,13 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,11 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,7 +72,13 @@ private fun Routines(
             }
         }
         items(routines, key = Routine::id) {
-            RoutineCard(it, onOpen = { onOpen(it.id) }, onMenu = { menuOf = it.id })
+            val count = it.entries.size
+            RoutineCard(
+                name = it.name,
+                detail = pluralStringResource(R.plurals.routines_exercises, count, count),
+                onClick = { onOpen(it.id) },
+                menu = { MenuButton(it.name, onClick = { menuOf = it.id }) }
+            )
         }
         item(key = "new") {
             TextButton(
@@ -108,36 +107,5 @@ private fun Routines(
             onConfirm = { viewModel.delete(it.id) },
             onClose = { askedAbout = null }
         )
-    }
-}
-
-@Composable
-private fun RoutineCard(routine: Routine, onOpen: () -> Unit, onMenu: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onOpen,
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surfaceBright,
-        border = BorderStroke(1.dp, colors.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = routine.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                val count = routine.entries.size
-                Text(
-                    text = pluralStringResource(R.plurals.routines_exercises, count, count),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            MenuButton(routine.name, onMenu)
-        }
     }
 }
