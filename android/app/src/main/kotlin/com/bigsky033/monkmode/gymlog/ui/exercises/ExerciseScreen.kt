@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.defaultUnitOf
 import com.bigsky033.monkmode.gymlog.domain.hasTag
@@ -281,7 +282,17 @@ private fun Delete(name: String, onDelete: () -> Unit) {
         explanation = stringResource(R.string.exercise_delete_text),
         onClick = { isAsking = true }
     )
-    if (isAsking) DeleteExerciseDialog(name, onDelete, onClose = { isAsking = false })
+    if (isAsking) {
+        DeleteExerciseDialog(
+            name = name,
+            use = ExerciseUse(),
+            onConfirm = {
+                isAsking = false
+                onDelete()
+            },
+            onClose = { isAsking = false }
+        )
+    }
 }
 
 /** For the end of the page, with a word on what it leads to. */

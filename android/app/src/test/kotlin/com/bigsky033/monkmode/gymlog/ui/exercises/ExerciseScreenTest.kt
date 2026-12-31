@@ -197,12 +197,16 @@ class ExerciseScreenTest {
         app.onNode(hasText(text(R.string.exercise_hide))).assertDoesNotExist()
 
         app.onNode(delete).performScrollTo().performClick()
+        waitFor(question)
+        // Until then, it could be the second tap of a double tap
+        app.mainClock.advanceTimeBy(1_000)
         tap(hasText(text(R.string.cancel)))
         app.waitUntilDoesNotExist(question, WAIT_LIMIT)
         app.onNode(titleOf("Leg Press")).assertExists()
 
         app.onNode(delete).performClick()
         waitFor(question)
+        app.mainClock.advanceTimeBy(1_000)
         tap(delete and hasAnyAncestor(isDialog()))
 
         waitFor(hasText(text(R.string.exercises_empty)))

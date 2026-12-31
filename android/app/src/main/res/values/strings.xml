@@ -214,7 +214,26 @@
     <string name="exercise_delete">Delete</string>
     <string name="exercise_delete_text">No workout or routine uses this exercise yet, so it can be deleted.</string>
     <string name="exercise_delete_question">Delete “%1$s”?</string>
+    <!-- “24 sets” and “in 3 workouts”, from the two below -->
+    <string name="exercise_delete_sets_in_workouts">%1$s %2$s will be deleted.</string>
+    <plurals name="exercise_delete_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="exercise_delete_in_workouts">
+        <item quantity="one">in %1$d workout</item>
+        <item quantity="other">in %1$d workouts</item>
+    </plurals>
+    <plurals name="exercise_delete_lost_workouts">
+        <item quantity="one">%1$d workout has nothing else and will be deleted completely.</item>
+        <item quantity="other">%1$d workouts have nothing else and will be deleted completely.</item>
+    </plurals>
+    <plurals name="exercise_delete_routines">
+        <item quantity="one">It will be removed from %1$d routine.</item>
+        <item quantity="other">It will be removed from %1$d routines.</item>
+    </plurals>
     <string name="exercise_delete_warning">You cannot undo this.</string>
+    <string name="exercise_delete_or_hide">A hidden exercise keeps its sets and routines.</string>
 
     <!-- What was done of one exercise so far -->
     <string name="history_see">See history</string>

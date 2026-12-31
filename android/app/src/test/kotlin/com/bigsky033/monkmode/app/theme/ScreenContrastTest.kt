@@ -57,10 +57,12 @@ import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.Replacement
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.calendar.isDay
+import com.bigsky033.monkmode.gymlog.ui.exercises.DeleteExerciseDialog
 import com.bigsky033.monkmode.gymlog.ui.exercises.MergeRefusedDialog
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
@@ -267,6 +269,10 @@ class ScreenContrastTest {
 
         app.onNodeWithText(text(R.string.exercise_delete)).performScrollTo().performClick()
         waitFor(hasText(text(R.string.exercise_delete_question, "Plank")))
+        assertEasyToRead()
+        val use = ExerciseUse(workouts = 5, sets = 24, lostWorkouts = 2, routines = 3)
+        show(darkTheme) { DeleteExerciseDialog("백 스쿼트", use, onConfirm = {}, onClose = {}) }
+        waitFor(hasText(text(R.string.exercise_delete_question, "백 스쿼트")))
         assertEasyToRead()
     }
 
