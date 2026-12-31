@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 
 @Database(
@@ -32,7 +33,8 @@ abstract class GymLogDatabase : RoomDatabase() {
 
 /**
  * The app and the tests both open the database with this, so a migration that Room cannot write itself belongs here. The
- * SQLite is the one that comes with the app, because the one of the phone is older on older phones.
+ * [driver] of the app is a [BundledSQLiteDriver]. Its SQLite comes with the app, because the one of the phone is older on
+ * older phones.
  */
-fun RoomDatabase.Builder<GymLogDatabase>.open(): GymLogDatabase =
-    setDriver(BundledSQLiteDriver()).build()
+fun RoomDatabase.Builder<GymLogDatabase>.open(driver: SQLiteDriver): GymLogDatabase =
+    setDriver(driver).build()
