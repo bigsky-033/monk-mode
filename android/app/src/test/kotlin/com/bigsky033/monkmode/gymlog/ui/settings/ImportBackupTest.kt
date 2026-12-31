@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -146,7 +147,7 @@ class ImportBackupTest {
         tap("Import backup")
         answer(nextStarted(), backup("Wall sit"))
         answerDialog("Replace")
-        waitFor(hasText("Backup imported"))
+        waitForEndOfImport("Backup imported")
         openTab(R.string.tab_calendar)
 
         waitFor(hasText("Wall sit"))
@@ -290,9 +291,15 @@ class ImportBackupTest {
     private fun waitFor(matcher: SemanticsMatcher) =
         app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
 
+    /** Until its dialog is gone, nothing behind it reacts, and no other import can start. The [message] can come earlier. */
+    private fun waitForEndOfImport(message: String) {
+        waitFor(hasText(message))
+        app.waitUntilDoesNotExist(isDialog(), WAIT_LIMIT)
+    }
+
     /** Also until it is gone. On the small screen of a test, it covers the rows of Settings. */
     private fun waitForMessage(message: String) {
-        waitFor(hasText(message))
+        waitForEndOfImport(message)
         app.waitUntilDoesNotExist(hasText(message), WAIT_LIMIT)
     }
 

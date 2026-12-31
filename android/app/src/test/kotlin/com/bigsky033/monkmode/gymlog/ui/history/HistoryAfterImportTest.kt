@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -110,7 +111,8 @@ class HistoryAfterImportTest {
         // At first, a dialog does not react, because a double tap could still be going on
         app.mainClock.advanceTimeBy(1_000)
         app.onNode(replace).performClick()
-        app.waitUntilDoesNotExist(replace, WAIT_LIMIT)
+        // The button goes earlier. The screens can still start anew then, and a tap on an old one is lost.
+        app.waitUntilDoesNotExist(isDialog(), WAIT_LIMIT)
     }
 
     /** With one Workout that has a Set for each of the [weights]. */
