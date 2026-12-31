@@ -212,7 +212,8 @@
     <string name="exercise_show_again">Show again</string>
     <string name="exercise_hidden_text">This exercise is hidden. It is only in the workouts and routines that use it. To find it again later, create an exercise with the same name.</string>
     <string name="exercise_delete">Delete</string>
-    <string name="exercise_delete_text">No workout or routine uses this exercise yet, so it can be deleted.</string>
+    <string name="exercise_delete_text">No workout or routine uses this exercise yet, so nothing else is deleted.</string>
+    <string name="exercise_delete_used_text">This also deletes its sets and notes from every workout, and removes it from every routine.</string>
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <!-- “24 sets” and “in 3 workouts”, from the two below -->
     <string name="exercise_delete_sets_in_workouts">%1$s %2$s will be deleted.</string>

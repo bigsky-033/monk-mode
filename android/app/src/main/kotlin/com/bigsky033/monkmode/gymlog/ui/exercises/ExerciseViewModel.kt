@@ -47,7 +47,8 @@ sealed interface ExerciseState {
         val isInWorkout: Boolean,
         val isInRoutine: Boolean
     ) : ExerciseState {
-        val canBeDeleted get() = !isInWorkout && !isInRoutine
+        /** Then more goes when it is deleted, and so it can also be hidden. */
+        val isUsed get() = isInWorkout || isInRoutine
 
         /** The Exercise Types to choose from. Empty when the type is fixed, as it always is in a Superset. */
         val types: List<ExerciseType>

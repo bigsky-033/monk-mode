@@ -86,7 +86,7 @@ class FailedWriteTest {
     }
 
     @Test
-    fun `an Exercise whose entry could not be saved cannot be deleted, and later Sets are saved`() {
+    fun `an Exercise whose entry could not be saved is used, and later Sets are saved`() {
         tap(text(R.string.calendar_start_empty))
         waitFor(text(R.string.exercises_search))
         refuseToSave()
@@ -99,7 +99,6 @@ class FailedWriteTest {
 
         tap("Leg Press")
         waitFor(text(R.string.exercise_hide))
-        app.onNodeWithText(text(R.string.exercise_delete)).assertDoesNotExist()
         app.onNodeWithText(text(R.string.exercise_type_time)).assertDoesNotExist()
 
         tap(text(R.string.tab_calendar))

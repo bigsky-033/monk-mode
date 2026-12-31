@@ -182,20 +182,20 @@ private fun Page(
             explanation = stringResource(R.string.exercise_merge_text),
             onClick = onMerge
         )
-        if (state.canBeDeleted) {
-            LastButton(
-                text = stringResource(R.string.exercise_delete),
-                explanation = stringResource(R.string.exercise_delete_text),
-                onClick = viewModel::askToDelete
-            )
-        }
+        val deleteText =
+            if (state.isUsed) R.string.exercise_delete_used_text else R.string.exercise_delete_text
+        LastButton(
+            text = stringResource(R.string.exercise_delete),
+            explanation = stringResource(deleteText),
+            onClick = viewModel::askToDelete
+        )
         if (exercise.hidden) {
             LastButton(
                 text = stringResource(R.string.exercise_show_again),
                 explanation = stringResource(R.string.exercise_hidden_text),
                 onClick = { viewModel.setHidden(false) }
             )
-        } else if (!state.canBeDeleted) {
+        } else if (state.isUsed) {
             LastButton(
                 text = stringResource(R.string.exercise_hide),
                 explanation = stringResource(R.string.exercise_hide_text),

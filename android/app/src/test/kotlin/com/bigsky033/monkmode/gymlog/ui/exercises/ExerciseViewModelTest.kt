@@ -159,15 +159,15 @@ class ExerciseViewModelTest {
     }
 
     @Test
-    fun `in a Routine, the Exercise cannot be deleted, but its type can still change`() = runTest {
+    fun `in a Routine, the Exercise is used, but its type can still change`() = runTest {
         catalog.save(legPress)
-        assertTrue(shown { true }.canBeDeleted)
+        assertFalse(shown { true }.isUsed)
 
         val routines = RoutineStore(database, writes)
         routines.add(newRoutine("스쿼트 데이").add(legPress)).getOrThrow()
 
         val state = shown { it.isInRoutine }
-        assertFalse(state.canBeDeleted)
+        assertTrue(state.isUsed)
         assertEquals(ExerciseType.entries, state.types)
     }
 
