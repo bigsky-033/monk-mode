@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
+import com.bigsky033.monkmode.gymlog.domain.withNewUnitsOf
 import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import java.time.Clock
 import java.time.Duration
@@ -134,15 +135,20 @@ class WorkoutStore @Inject constructor(
     }
 
     /**
-     * Takes [finishForgotten] back, with the Workouts that it has returned. One that was changed since then stays, so
-     * that nothing newer is lost. If only an Exercise was deleted since then, all the others come back.
+     * Takes [finishForgotten] back, with the Workouts that it has returned. One that the user has changed since then
+     * stays, so that nothing newer is lost.
+     *
+     * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
+     * chosen for it, and when it was deleted, all the others come back.
      */
     suspend fun bringBack(forgotten: List<Workout>): Result<Unit> = writes.run(log) {
         database.withWriteTransaction {
             forgotten.forEach {
                 val now = dao.find(it.date.toString())?.toWorkout()
-                if (now == it.finishForgotten()?.let(::withoutDeletedExercises)) {
-                    replace(it.date, withoutDeletedExercises(it))
+                val before = if (now == null) it else it.withNewUnitsOf(now)
+                // So everything that is saved now is also in the one from before
+                if (now == before.finishForgotten()?.let(::withoutDeletedExercises)) {
+                    replace(it.date, withoutDeletedExercises(before))
                 }
             }
         }
