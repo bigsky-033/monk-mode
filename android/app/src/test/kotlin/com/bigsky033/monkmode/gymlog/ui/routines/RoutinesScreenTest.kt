@@ -26,6 +26,20 @@ class RoutinesScreenTest {
     private val robot by lazy { RoutineRobot(app) }
 
     @Test
+    fun `a new Routine opens, and Back leads to the list with it`() = with(robot) {
+        openTab()
+        waitFor(hasText(text(R.string.routines_empty)))
+
+        createRoutine("Bench day")
+        app.activityRule.scenario.recreate()
+        waitFor(titleOf("Bench day"))
+        goBack()
+
+        waitFor(hasText("Bench day") and hasText("0 exercises"))
+        waitUntilGone(hasText(text(R.string.routines_empty)))
+    }
+
+    @Test
     fun `a half typed name survives a new screen, and only the button throws it away`() =
         with(robot) {
             openTab()

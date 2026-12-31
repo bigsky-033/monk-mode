@@ -30,22 +30,30 @@ import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 
 @Composable
-fun RoutinesScreen(viewModel: RoutinesViewModel = hiltViewModel()) {
+fun RoutinesScreen(
+    onOpen: (routineId: String) -> Unit,
+    viewModel: RoutinesViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column {
         ScreenTitle(stringResource(R.string.tab_routines))
-        state?.let { Routines(it, viewModel) }
+        state?.let { Routines(it, viewModel, onOpen) }
     }
     RoutineNameSheet(
         draft = viewModel.newName,
         title = stringResource(R.string.routines_new),
         button = stringResource(R.string.routines_create),
-        onSave = viewModel::create
+        onSave = viewModel::create,
+        onSaved = onOpen
     )
 }
 
 @Composable
-private fun Routines(routines: List<Routine>, viewModel: RoutinesViewModel) {
+private fun Routines(
+    routines: List<Routine>,
+    viewModel: RoutinesViewModel,
+    onOpen: (routineId: String) -> Unit
+) {
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -60,7 +68,7 @@ private fun Routines(routines: List<Routine>, viewModel: RoutinesViewModel) {
             }
         }
         items(routines, key = Routine::id) {
-            RoutineCard(it)
+            RoutineCard(it, onOpen = { onOpen(it.id) })
         }
         item(key = "new") {
             TextButton(
@@ -76,9 +84,10 @@ private fun Routines(routines: List<Routine>, viewModel: RoutinesViewModel) {
 }
 
 @Composable
-private fun RoutineCard(routine: Routine) {
+private fun RoutineCard(routine: Routine, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
+        onClick = onOpen,
         shape = RoundedCornerShape(16.dp),
         color = colors.surfaceBright,
         border = BorderStroke(1.dp, colors.outlineVariant)

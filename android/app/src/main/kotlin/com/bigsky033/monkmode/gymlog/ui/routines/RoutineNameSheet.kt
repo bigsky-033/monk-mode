@@ -22,16 +22,26 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /**
  * Asks for the name of a Routine, as long as the [draft] has one. The [button] does [onSave]. When that has worked, the
- * sheet closes.
+ * sheet closes and then calls [onSaved].
  */
 @Composable
-fun RoutineNameSheet(draft: RoutineNameDraft, title: String, button: String, onSave: () -> Unit) {
+fun RoutineNameSheet(
+    draft: RoutineNameDraft,
+    title: String,
+    button: String,
+    onSave: () -> Unit,
+    onSaved: (routineId: String) -> Unit = {}
+) {
     val state = draft.state.collectAsStateWithLifecycle().value ?: return
     Sheet(title, onClose = draft::close, hasTypedText = true) {
         val field = remember { FocusRequester() }
         LaunchedEffect(Unit) { field.requestFocus() }
         LaunchedEffect(state.savedAs) {
-            if (state.savedAs != null) slideOut(draft::close)
+            val id = state.savedAs ?: return@LaunchedEffect
+            slideOut {
+                draft.close()
+                onSaved(id)
+            }
         }
         Column(
             modifier = Modifier

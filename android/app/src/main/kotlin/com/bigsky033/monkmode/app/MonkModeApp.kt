@@ -48,6 +48,7 @@ import com.bigsky033.monkmode.gymlog.ui.history.HistoryScreen
 import com.bigsky033.monkmode.gymlog.ui.ignoreSecondTap
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicenseScreen
 import com.bigsky033.monkmode.gymlog.ui.licenses.LicensesScreen
+import com.bigsky033.monkmode.gymlog.ui.routines.RoutineScreen
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutinesScreen
 import com.bigsky033.monkmode.gymlog.ui.settings.SettingsScreen
 
@@ -100,7 +101,10 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
                             backStack.open(ExerciseHistory(it), from = tab)
                         })
 
-                    Tab.Routines -> RoutinesScreen()
+                    Tab.Routines ->
+                        RoutinesScreen(onOpen = {
+                            backStack.open(RoutineDetails(it), from = tab)
+                        })
 
                     Tab.Exercises ->
                         ExercisesScreen(onOpen = {
@@ -112,6 +116,9 @@ private fun Screens(backStack: NavBackStack<NavKey>, innerPadding: PaddingValues
                             backStack.open(Licenses, from = tab)
                         })
                 }
+            }
+            entry<RoutineDetails> { details ->
+                RoutineScreen(details.id, onBack = { backStack.close(details) })
             }
             entry<ExerciseDetails> { details ->
                 ExerciseScreen(

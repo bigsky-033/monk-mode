@@ -7,6 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.performClick
@@ -22,6 +23,17 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
     fun openTab(@StringRes label: Int = R.string.tab_routines) =
         tap(hasText(text(label)) and isSelectable())
 
+    /** Its page is open then. */
+    fun createRoutine(name: String) {
+        tap(hasText(text(R.string.routines_new_button)))
+        type(R.string.routine_name, name)
+        tap(hasText(text(R.string.routines_create)))
+        waitFor(titleOf(name))
+        waitUntilGone(hasText(text(R.string.routines_create)))
+    }
+
+    fun goBack() = tap(hasContentDescription(text(R.string.back)))
+
     fun closeSheet() {
         tap(hasContentDescription(text(R.string.close)))
         waitUntilGone(hasContentDescription(text(R.string.close)))
@@ -33,6 +45,8 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
         app.onNode(field).performTextReplacement(text)
     }
 
+    fun titleOf(name: String) = isHeading() and hasText(name)
+
     fun tap(@StringRes id: Int) = tap(hasText(text(id)))
 
     fun tap(matcher: SemanticsMatcher) {
@@ -43,6 +57,8 @@ class RoutineRobot(private val app: AndroidComposeTestRule<*, out ComponentActiv
     fun waitFor(matcher: SemanticsMatcher) = app.waitUntilExactlyOneExists(matcher, WAIT_LIMIT)
 
     fun waitUntilGone(matcher: SemanticsMatcher) = app.waitUntilDoesNotExist(matcher, WAIT_LIMIT)
+
+    fun waitUntil(condition: () -> Boolean) = app.waitUntil(WAIT_LIMIT, condition)
 
     fun text(@StringRes id: Int, vararg arguments: Any): String =
         app.activity.getString(id, *arguments)
