@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shapes of the bird. Each drawing of it has its own colors. -->
+<resources>
+    <string name="bird_ball" translatable="false">M100,16 C123,16 139,28 147,47 C152,59 159,72 159,89 C159,111 134,122 100,122 C66,122 41,111 41,89 C41,72 48,59 53,47 C61,28 77,16 100,16 Z</string>
+    <!-- The left ones. The right ones are the same in a mirror at x = 100. -->
+    <string name="bird_wing" translatable="false">M54,56 C42,65 34.5,80 36,95 C36.5,99.5 40.5,100.5 43.5,98 L72,80 Z</string>
+    <string name="bird_foot" translatable="false">M79,121 L70.5,127.5 M79,121 L78.5,130 M79,121 L87,127.5</string>
+</resources>

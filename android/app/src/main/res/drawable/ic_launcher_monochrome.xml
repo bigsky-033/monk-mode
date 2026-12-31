@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The bird of ic_launcher_foreground for themed icons. Android uses only how transparent it is, and chooses the color.
+  So the eyes and the beak are holes, and the wings and feet are paler than the ball.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="276"
+    android:viewportHeight="276">
+    <group
+        android:translateX="38"
+        android:translateY="66">
+        <path
+            android:fillAlpha="0.6"
+            android:fillColor="#000000"
+            android:pathData="@string/bird_wing" />
+        <path
+            android:pathData="@string/bird_foot"
+            android:strokeWidth="5"
+            android:strokeAlpha="0.6"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <group
+            android:pivotX="100"
+            android:scaleX="-1">
+            <path
+                android:fillAlpha="0.6"
+                android:fillColor="#000000"
+                android:pathData="@string/bird_wing" />
+            <path
+                android:pathData="@string/bird_foot"
+                android:strokeWidth="5"
+                android:strokeAlpha="0.6"
+                android:strokeColor="#000000"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+        <!-- The edge has a path of its own, because it would make the holes smaller -->
+        <path
+            android:pathData="@string/bird_ball"
+            android:strokeWidth="2"
+            android:strokeColor="#000000" />
+        <!--
+          The ball, the outlines of both eyes, and the beak. Only one path can have holes, so it repeats bird_ball and
+          bird_beak. Change them together.
+        -->
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M100,16 C123,16 139,28 147,47 C152,59 159,72 159,89 C159,111 134,122 100,122 C66,122 41,111 41,89 C41,72 48,59 53,47 C61,28 77,16 100,16 Z
+                M76.33,48.77 c3.05,4.64 10.29,4.64 13.34,0 a1.4,1.4 0 0 0 -2.34,-1.54 c-1.95,2.97 -6.71,2.97 -8.66,0 a1.4,1.4 0 0 0 -2.34,1.54 Z
+                M110.33,48.77 c3.05,4.64 10.29,4.64 13.34,0 a1.4,1.4 0 0 0 -2.34,-1.54 c-1.95,2.97 -6.71,2.97 -8.66,0 a1.4,1.4 0 0 0 -2.34,1.54 Z
+                M94.8,52 C97,49.3 98.8,48.3 100,48.3 C101.2,48.3 103,49.3 105.2,52 C103.5,55 101.8,56.5 100,56.5 C98.2,56.5 96.5,55 94.8,52 Z" />
+    </group>
+</vector>
