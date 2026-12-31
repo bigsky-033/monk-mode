@@ -16,24 +16,25 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 - Every change is saved as it is made. If the app is closed during a Workout, nothing is lost.
 - What was entered on any screen but not saved yet is still there after Android has ended the app in the background.
-- "Undo" is also offered after starting a Workout from a Routine. It disappears after a few seconds, or at the next change, so it can never remove newer work.
+- "Undo" is also offered after starting a Workout from a Routine, and after adding another Routine to it. It disappears after a few seconds, or at the next change, so it can never remove newer work.
 - "Today" is the phone's local date.
 
 ## Calendar tab
 
-On today or a past date without a Workout, the Routines are there as buttons, above "Start empty".
+On today or a past date without a Workout, the Routines are there as buttons, above "Start empty". They are in the order of the Routines tab, and each one also shows the names of its Exercises.
 
 ## Logging a Workout
 
 ### Starting
 
-- Tapping a Routine creates the Workout and adds its Routine Entries in order, filled in as described below.
-- Another Routine can be added at any time. Its Exercises go below the existing ones, even if one of them is already there.
+- Tapping a Routine creates the Workout and adds its Routine Entries in order, filled in as described below. The first one opens.
+- Hidden Exercises are part of it, because a Routine keeps them. A Routine without Exercises starts a Workout without entries.
+- Another Routine can be added at any time. Its Exercises go below the existing ones, even if one of them is already there. The first new entry opens. Without any Routine, there is no button for it.
 
 ### Entries and Sets
 
 - An open entry also shows its Target and the Routine Entry's note.
-- Its Target is a number of Sets and a short free text such as `8–10`. Each half can be missing.
+- Its Target is a number of Sets and a short free text such as `8–10`. Each half can be missing. In one text with the Fixed Note, the Target comes first and the Routine Entry's note last.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
 - Values come filled in but count only when ticked.
 
