@@ -57,6 +57,7 @@ data class Part(
 enum class ExerciseType(vararg values: ValueType) {
     WeightAndReps(ValueType.Weight, ValueType.Reps),
     Reps(ValueType.Reps),
+    WeightAndTime(ValueType.Weight, ValueType.Seconds),
     Time(ValueType.Seconds),
     Cardio(ValueType.Speed, ValueType.Minutes, ValueType.Incline),
     Done;

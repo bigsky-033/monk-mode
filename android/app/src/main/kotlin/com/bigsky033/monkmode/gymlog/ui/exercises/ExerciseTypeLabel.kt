@@ -13,6 +13,7 @@ val ExerciseType.label: Int
     get() = when (this) {
         ExerciseType.WeightAndReps -> R.string.exercise_type_weight_and_reps
         ExerciseType.Reps -> R.string.exercise_type_reps
+        ExerciseType.WeightAndTime -> R.string.exercise_type_weight_and_time
         ExerciseType.Time -> R.string.exercise_type_time
         ExerciseType.Cardio -> R.string.exercise_type_cardio
         ExerciseType.Done -> R.string.exercise_type_done

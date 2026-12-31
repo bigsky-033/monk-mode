@@ -73,7 +73,8 @@ class ExercisesRestoreTest {
         create("Leg Press")
         create("Plank")
         tap("Leg Press")
-        tap("+ New tag")
+        waitFor("+ New tag")
+        app.onNodeWithText("+ New tag").performScrollTo().performClick()
         type("Tag", "Mach")
 
         endAndRestart()

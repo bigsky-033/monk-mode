@@ -94,7 +94,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 - These fields belong to version 1 from the start, so filling them does not raise `version`.
 - Until then, `decodeBackup` refuses a file with any of these fields as one from a newer version. #22 reads them. Then a `routineId` with no matching Routine becomes null.
 - The checks of a file stay as strict for them: nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The Target has the same limits as in a Routine.
-- Changing the format raises `version`. Decoding old versions stays supported and tested with a saved sample file for each version.
+- Changing the format raises `version`. Only one more name for an Exercise Type does not: an older app refuses the file because of the unknown type, and changes nothing. Decoding old versions stays supported and tested with a saved sample file for each version.
 
 File names, in the phone's local time:
 

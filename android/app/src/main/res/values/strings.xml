@@ -185,6 +185,7 @@
     <string name="close">Close</string>
     <string name="exercise_type_weight_and_reps">Weight + reps</string>
     <string name="exercise_type_reps">Reps</string>
+    <string name="exercise_type_weight_and_time">Weight + time</string>
     <string name="exercise_type_time">Time</string>
     <string name="exercise_type_cardio">Cardio</string>
     <string name="exercise_type_done">Just done</string>

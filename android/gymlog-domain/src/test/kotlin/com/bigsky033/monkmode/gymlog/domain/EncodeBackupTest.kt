@@ -59,6 +59,7 @@ class EncodeBackupTest {
         val names = mapOf(
             ExerciseType.WeightAndReps to "weight_reps",
             ExerciseType.Reps to "reps",
+            ExerciseType.WeightAndTime to "weight_time",
             ExerciseType.Time to "time",
             ExerciseType.Cardio to "cardio",
             ExerciseType.Done to "done"

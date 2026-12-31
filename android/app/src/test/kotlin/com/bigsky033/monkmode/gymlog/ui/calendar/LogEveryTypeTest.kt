@@ -97,6 +97,16 @@ class LogEveryTypeTest {
         tick.performClick()
         tick.assertIsOn()
 
+        add("Plank", ExerciseType.WeightAndTime)
+        assertFields(R.string.logging_weight_of_set to "", R.string.logging_seconds_of_set to "")
+        field(R.string.logging_weight_of_set).performTextInput("7.5")
+        // It goes on to the time, and Done ticks the Set
+        field(R.string.logging_weight_of_set).performImeAction()
+        field(R.string.logging_seconds_of_set).assertIsFocused().performTextInput("45")
+        tick.assertIsOff()
+        field(R.string.logging_seconds_of_set).performImeAction()
+        tick.assertIsOn()
+
         add("Bench press", ExerciseType.WeightAndReps)
         field(R.string.logging_reps_of_set).performTextInput("5")
 
@@ -115,6 +125,11 @@ class LogEveryTypeTest {
         assertFields(R.string.logging_reps_of_set to "25")
         open("Wall sit")
         assertFields(R.string.logging_seconds_of_set to "60")
+        open("Plank")
+        assertFields(
+            R.string.logging_weight_of_set to "7.5",
+            R.string.logging_seconds_of_set to "45"
+        )
         open("Stretching")
         assertFields()
         tick.assertIsOn()
@@ -250,6 +265,7 @@ class LogEveryTypeTest {
         val required = mapOf(
             ExerciseType.WeightAndReps to R.string.logging_reps_of_set,
             ExerciseType.Reps to R.string.logging_reps_of_set,
+            ExerciseType.WeightAndTime to R.string.logging_seconds_of_set,
             ExerciseType.Time to R.string.logging_seconds_of_set,
             ExerciseType.Cardio to minutes
         )
@@ -335,6 +351,7 @@ class LogEveryTypeTest {
         val expected = mapOf(
             ExerciseType.WeightAndReps to listOf(1, 1),
             ExerciseType.Reps to listOf(0, 1),
+            ExerciseType.WeightAndTime to listOf(1, 1),
             ExerciseType.Time to listOf(0, 1),
             ExerciseType.Cardio to listOf(0, 1),
             ExerciseType.Done to listOf(0, 0)

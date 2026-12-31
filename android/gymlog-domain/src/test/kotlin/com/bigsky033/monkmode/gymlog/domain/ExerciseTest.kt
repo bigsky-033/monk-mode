@@ -11,19 +11,21 @@ import kotlin.test.assertTrue
 class ExerciseTest {
     @Test
     fun `a new Exercise with a weight has a Default Unit`() {
-        val exercise = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
+        typesWithWeight.forEach { type ->
+            val exercise = newExercise("Leg Press", type, WeightUnit.Lb)
 
-        assertEquals(listOf(Part(ExerciseType.WeightAndReps, WeightUnit.Lb)), exercise.parts)
+            assertEquals(listOf(Part(type, WeightUnit.Lb)), exercise.parts)
+        }
     }
 
     @Test
     fun `a new Exercise without a weight has no Default Unit`() {
-        val withoutWeight = ExerciseType.entries - ExerciseType.WeightAndReps
-
-        withoutWeight.forEach { type ->
+        (ExerciseType.entries - typesWithWeight).forEach { type ->
             assertEquals(listOf(Part(type, null)), newExercise("Plank", type, WeightUnit.Kg).parts)
         }
     }
+
+    private val typesWithWeight = setOf(ExerciseType.WeightAndReps, ExerciseType.WeightAndTime)
 
     @Test
     fun `an Exercise needs a name, and spaces are none`() {

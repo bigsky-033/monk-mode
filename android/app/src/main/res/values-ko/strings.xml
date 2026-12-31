@@ -162,6 +162,7 @@
     <string name="close">닫기</string>
     <string name="exercise_type_weight_and_reps">무게 + 횟수</string>
     <string name="exercise_type_reps">횟수</string>
+    <string name="exercise_type_weight_and_time">무게 + 시간</string>
     <string name="exercise_type_time">시간</string>
     <string name="exercise_type_cardio">유산소</string>
     <string name="exercise_type_done">완료만</string>

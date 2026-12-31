@@ -11,6 +11,8 @@ internal const val BACKUP_VERSION = 1
  *
  * Every file has to stay readable forever. So a change to the model must not change anything here, and a change here
  * needs a new [BACKUP_VERSION].
+ *
+ * Only one more name for an [ExerciseType] needs none. An app that does not know it refuses the file, and loses nothing.
  */
 @Serializable
 internal class BackupFile(
@@ -97,6 +99,7 @@ internal val ExerciseType.nameInFile: String
     get() = when (this) {
         ExerciseType.WeightAndReps -> "weight_reps"
         ExerciseType.Reps -> "reps"
+        ExerciseType.WeightAndTime -> "weight_time"
         ExerciseType.Time -> "time"
         ExerciseType.Cardio -> "cardio"
         ExerciseType.Done -> "done"

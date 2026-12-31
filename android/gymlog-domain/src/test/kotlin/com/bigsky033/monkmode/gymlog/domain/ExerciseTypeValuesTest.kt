@@ -5,6 +5,7 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Done
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Time
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndTime
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,12 +20,16 @@ class ExerciseTypeValuesTest {
         val expected = mapOf(
             WeightAndReps to listOf(ValueType.Weight, ValueType.Reps),
             Reps to listOf(ValueType.Reps),
+            WeightAndTime to listOf(ValueType.Weight, ValueType.Seconds),
             Time to listOf(ValueType.Seconds),
             Cardio to listOf(ValueType.Speed, ValueType.Minutes, ValueType.Incline),
             Done to emptyList()
         )
         assertEquals(expected, values)
-        assertEquals(listOf(WeightAndReps), ExerciseType.entries.filter { it.hasWeight })
+        assertEquals(
+            listOf(WeightAndReps, WeightAndTime),
+            ExerciseType.entries.filter { it.hasWeight }
+        )
     }
 
     @Test
@@ -40,7 +45,10 @@ class ExerciseTypeValuesTest {
             listOf(WeightAndReps, Reps, Done),
             typesTickedWith(PartValues(reps = 8))
         )
-        assertEquals(listOf(Time, Cardio, Done), typesTickedWith(PartValues(seconds = 720)))
+        assertEquals(
+            listOf(WeightAndTime, Time, Cardio, Done),
+            typesTickedWith(PartValues(seconds = 720))
+        )
         assertEquals(
             listOf(Done),
             typesTickedWith(PartValues(9_000, WeightUnit.Kg, speed = 850, incline = 400))

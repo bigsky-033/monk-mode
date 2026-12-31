@@ -22,6 +22,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -150,7 +151,7 @@ class ExercisesScreenTest {
         create("Plank")
         app.onNodeWithText("Leg Press").performClick()
         waitFor("+ New tag")
-        app.onNodeWithText("+ New tag").performClick()
+        app.onNodeWithText("+ New tag").performScrollTo().performClick()
         waitFor("Tag")
         app.onNode(hasSetTextAction() and hasText("Tag")).performTextReplacement("Machine")
         app.onNodeWithText("Add").performClick()
