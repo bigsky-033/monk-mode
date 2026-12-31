@@ -21,12 +21,15 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -132,6 +135,24 @@ class ShownWorkoutTest {
         writes.run { }
 
         assertEquals(listOf(8), saved()?.reps)
+    }
+
+    @Test
+    fun `a change during a save does not make it a failed one`() = onScreen { shown ->
+        assertTrue(shown.saveAllWithChange())
+
+        assertEquals(listOf(9), saved()?.reps)
+    }
+
+    @Test
+    fun `a failed save says so, also with a change during it`() = onScreen { shown ->
+        refuse("INSERT")
+        assertFalse(shown.saveAllWithChange())
+        assertEquals(listOf(null), saved()?.reps)
+
+        execute("DROP TRIGGER refuse")
+        assertTrue(shown.saveAll())
+        assertEquals(listOf(9), saved()?.reps)
     }
 
     @Test
@@ -247,6 +268,17 @@ class ShownWorkoutTest {
     private fun ShownWorkout.typeReps(reps: Int) = change { workout ->
         val set = workout.entries.single().sets.last()
         workout.changeValue(set.id, legPress.columns.last(), reps)
+    }
+
+    /** Types again while the first number is being saved. */
+    private suspend fun ShownWorkout.saveAllWithChange() = coroutineScope {
+        val mayWrite = CompletableDeferred<Unit>()
+        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { mayWrite.await() } }
+        typeReps(8)
+        val isSaved = async(start = CoroutineStart.UNDISPATCHED) { saveAll() }
+        typeReps(9)
+        mayWrite.complete(Unit)
+        isSaved.await()
     }
 
     private suspend fun refuse(write: String) = execute(

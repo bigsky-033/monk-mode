@@ -283,7 +283,7 @@ class CalendarViewModel @Inject constructor(
         val isBackSoon = isBackSoon()
         move(newView = if (isBackSoon) latestView else CalendarView()) {
             // First, because a Workout that is saved only now goes on
-            if (shown?.save() == false) return@move
+            if (shown?.saveAll() == false) return@move
             val chosen = chosenDate.value?.takeIf { isBackSoon }
             if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
         }
@@ -484,7 +484,7 @@ class CalendarViewModel @Inject constructor(
             ShownWorkout(date, workouts, viewModelScope).also { it.load() }
         }
         // Last, so that nothing can change any more before the next one is there. Most often, all is saved already.
-        if (shown?.save() == false) return false
+        if (shown?.saveAll() == false) return false
         if (next != null) {
             // The search was open for another date. After a restart on the same one, it opens again.
             if (addingTo.value != date) addingTo.value = null
@@ -540,7 +540,7 @@ class CalendarViewModel @Inject constructor(
         starting = move(newView = CalendarView()) {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
-            if (shown?.save() == false) return@move
+            if (shown?.saveAll() == false) return@move
             val today = LocalDate.now(clock)
             val date = chosenDate.value ?: today
             if (date <= today) start(date)

@@ -86,6 +86,18 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
     }
 
     /**
+     * Such as [save], but for whoever wants to leave this. A change that comes meanwhile is saved, too. So false always means
+     * that a write has failed.
+     */
+    suspend fun saveAll(): Boolean {
+        do {
+            val number = lastChange
+            if (save()) return true
+        } while (lastSaved >= number)
+        return false
+    }
+
+    /**
      * Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. Then the next save
      * that succeeds reads it again.
      *
