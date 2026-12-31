@@ -2,6 +2,9 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.ui.MenuAction
 import com.bigsky033.monkmode.gymlog.ui.MenuSheet
 import com.bigsky033.monkmode.gymlog.ui.MoveActions
 
@@ -24,6 +27,12 @@ fun RoutineEntryMenu(
                 onUp = { viewModel.moveUp(id) },
                 onDown = { viewModel.moveDown(id) }
             )
+            MenuAction(stringResource(R.string.routine_remove_entry)) {
+                slideOut {
+                    onClose()
+                    viewModel.removeEntry(id)
+                }
+            }
         }
     }
 }

@@ -115,6 +115,22 @@ class RoutineScreenTest {
     }
 
     @Test
+    fun `a removed Exercise comes back with Undo`() = with(robot) {
+        openTab()
+        createRoutine("Bodyweight day")
+        listOf("Elliptical", "Air squat", "Wall sit").forEach { addExercise(it) }
+
+        openMenuOf("Air squat")
+        tap(R.string.routine_remove_entry)
+        waitFor(hasText(text(R.string.routine_entry_removed)))
+        waitUntil { order() == listOf("Elliptical", "Wall sit") }
+        app.activityRule.scenario.recreate()
+        tap(R.string.undo)
+
+        waitUntil { order() == listOf("Elliptical", "Air squat", "Wall sit") }
+    }
+
+    @Test
     fun `the pencil changes the name`() = with(robot) {
         openTab()
         createRoutine("Bodyweight day")

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -17,6 +18,7 @@ import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
@@ -114,6 +116,34 @@ class RoutineViewModelTest {
         page.moveUp("a")
         writes.run { }
         assertEquals("a", saved().entries.first().id)
+    }
+
+    @Test
+    fun `Undo brings an entry back to its place, but only until the next change`() = runTest {
+        saveAll()
+        val page = page()
+        page.shown()
+
+        page.removeEntry("a")
+        val message = assertNotNull(page.message.value)
+        assertEquals(R.string.routine_entry_removed, message.text)
+        repeat(2) { page.undo(message) }
+        writes.run { }
+        assertEquals(routine, saved())
+        assertNull(page.message.value)
+
+        page.removeEntry("a")
+        val outdated = assertNotNull(page.message.value)
+        page.changeTargetSets("b", "3")
+        page.undo(outdated)
+        page.removeEntry("unknown")
+        assertNull(page.message.value)
+        writes.run { }
+        assertEquals(listOf(second.copy(targetSets = 3)), saved().entries)
+
+        page.removeEntry("b")
+        page.leave()
+        assertNull(page.message.value)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.domain.isTargetSetsInput
 import com.bigsky033.monkmode.gymlog.ui.MenuButton
+import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.NoteInput
 import com.bigsky033.monkmode.gymlog.ui.NumberInput
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
@@ -73,11 +75,20 @@ fun RoutineScreen(
     }
     if (state == RoutineState.Deleted) LaunchedEffect(Unit) { onBack() }
 
-    Column {
-        ScreenTitle(shown?.name.orEmpty(), onBack) {
-            if (shown != null) RenameButton(viewModel::startRenaming)
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            ScreenTitle(shown?.name.orEmpty(), onBack) {
+                if (shown != null) RenameButton(viewModel::startRenaming)
+            }
+            if (shown != null) Entries(shown.entries, viewModel)
         }
-        if (shown != null) Entries(shown.entries, viewModel)
+        MessageBar(
+            message = message,
+            onUndo = viewModel::undo,
+            onTimeout = viewModel::closeMessage,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
     RoutineNameSheet(
         draft = viewModel.newName,

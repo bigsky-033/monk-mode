@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.ui.routines
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -14,14 +15,18 @@ import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
 import com.bigsky033.monkmode.gymlog.domain.changeTargetSets
 import com.bigsky033.monkmode.gymlog.domain.moveDown
 import com.bigsky033.monkmode.gymlog.domain.moveUp
+import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.domain.rename
+import com.bigsky033.monkmode.gymlog.ui.Message
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -73,6 +78,11 @@ class RoutineViewModel @AssistedInject constructor(
         }
     }
 
+    private val mutableMessage = MutableStateFlow<Message?>(null)
+
+    /** Apart from [state], because it comes and goes by itself. */
+    val message: StateFlow<Message?> = mutableMessage.asStateFlow()
+
     /** Another name for the Routine. */
     val newName = RoutineNameDraft(saved)
 
@@ -101,14 +111,40 @@ class RoutineViewModel @AssistedInject constructor(
 
     fun moveDown(entryId: String) = change { it.moveDown(entryId) }
 
-    /** The user goes to another screen or app. It tries again to save what could not be saved before. */
+    fun removeEntry(entryId: String) {
+        val before = shown.routine.value ?: return
+        change { it.removeEntry(entryId) }
+        if (shown.routine.value != before) {
+            val undo = { shown.replace(before) }
+            mutableMessage.value = Message(R.string.routine_entry_removed, undo)
+        }
+    }
+
+    fun undo(message: Message) {
+        // The second of two quick taps finds nothing, and neither does one that comes after a change
+        if (mutableMessage.value != message) return
+        message.undo?.invoke()
+        closeMessage(message)
+    }
+
+    fun closeMessage(message: Message) {
+        if (mutableMessage.value == message) mutableMessage.value = null
+    }
+
+    /**
+     * The user goes to another screen or app. It tries again to save what could not be saved before. Undo ends here,
+     * because on another screen, nothing knows that it could bring back an Exercise.
+     */
     fun leave() {
+        mutableMessage.value = null
         // Undispatched, so that it is in the queue before the app does anything else
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown.save() }
     }
 
     private fun change(change: (Routine) -> Routine) {
-        shown.change(change)
+        val before = shown.routine.value
+        // Its Undo would take away this change, too
+        if (shown.change(change) != before) mutableMessage.value = null
     }
 
     @AssistedFactory

@@ -131,6 +131,8 @@
     <string name="routine_sets_times">세트 ×</string>
     <string name="routine_target_sets">세트 수</string>
     <string name="routine_target_reps">횟수나 시간</string>
+    <string name="routine_remove_entry">루틴에서 빼기</string>
+    <string name="routine_entry_removed">운동을 루틴에서 뺐습니다</string>
 
     <string name="exercises_search">이름이나 별칭으로 검색</string>
     <string name="exercises_empty">아직 운동이 없습니다. 이름을 입력하면 첫 운동을 만들 수 있습니다.</string>
