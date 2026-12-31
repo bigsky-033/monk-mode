@@ -196,7 +196,7 @@ private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewMod
         if (state.exercise.isSuperset) Parts(state.exercise)
         return
     }
-    var isAsking by rememberSaveable { mutableStateOf(false) }
+    var withWeight by rememberSaveable { mutableStateOf<ExerciseType?>(null) }
     val type = state.exercise.parts.single().type
     Choice(
         label = label,
@@ -206,15 +206,15 @@ private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewMod
         onSelect = {
             when {
                 it == type -> Unit
-                state.isInWorkout -> isAsking = true
+                state.isInWorkout -> withWeight = it
                 else -> viewModel.changeType(it)
             }
         }
     )
-    if (isAsking) {
+    withWeight?.let { newType ->
         RecordWeightDialog(
-            onConfirm = { viewModel.changeType(ExerciseType.WeightAndReps, it) },
-            onClose = { isAsking = false }
+            onConfirm = { viewModel.changeType(newType, it) },
+            onClose = { withWeight = null }
         )
     }
 }
