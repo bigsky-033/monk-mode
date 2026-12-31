@@ -1,0 +1,93 @@
+package com.bigsky033.monkmode.gymlog.ui
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Something from the database while it is on screen, or that there is none. A change shows at once, and is saved right
+ * behind. So the next change always starts from what the user sees, however long the database takes.
+ *
+ * Each save writes all of it as it is on screen. So a change that could not be saved is saved with the next one, also
+ * when that one changes nothing.
+ *
+ * For the main thread only.
+ */
+abstract class Shown<T : Any>(private val scope: CoroutineScope) {
+    private val mutableContent = MutableStateFlow<T?>(null)
+
+    /** Null while there is none. */
+    protected val content: StateFlow<T?> = mutableContent.asStateFlow()
+
+    /** The number of the last change, and of the last one that is saved. A save covers all changes before it. */
+    private var lastChange = 0
+    private var lastSaved = 0
+
+    /** Whether what is saved may have to be shown, because the last load() could not do it. */
+    private var isLoadDue = false
+
+    /** Saves what [change] makes of what is saved, and returns what was saved before. */
+    protected abstract suspend fun edit(change: (T?) -> T?): Result<T?>
+
+    /** What is saved, and again after each change. */
+    protected abstract fun observe(): Flow<T?>
+
+    /** Tells the store what is on screen but not saved yet. Null when there is none, or when everything is saved. */
+    protected abstract fun setUnsaved(content: T?)
+
+    /** Returns what is on screen now. Null when there is none, and so nothing to change. */
+    fun change(change: (T) -> T): T? {
+        val before = content.value ?: return null
+        return change(before).also(::replace)
+    }
+
+    /** Shows and saves [after] instead of what is on screen. Null deletes it, and an earlier one brings it back. */
+    fun replace(after: T?) {
+        if (after != content.value) {
+            mutableContent.value = after
+            lastChange++
+            setUnsaved(after)
+        }
+        // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { save() }
+    }
+
+    /** Saves what is on screen, unless that has happened already. Returns whether everything is saved now. */
+    suspend fun save(): Boolean {
+        if (lastSaved < lastChange) {
+            val number = lastChange
+            val shown = content.value
+            edit { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
+            if (lastSaved == lastChange) setUnsaved(null)
+            // The answer to load() can be here before the one to this save, and is of no use then
+            if (isLoadDue && lastSaved == lastChange) load()
+        }
+        return lastSaved == lastChange
+    }
+
+    /**
+     * Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. Then the next save
+     * that succeeds reads it again.
+     */
+    suspend fun load() {
+        val lastChangeBefore = lastChange
+        isLoadDue = true
+        // Not a change, but it waits for its turn behind all changes so far
+        edit { it }.onSuccess { saved ->
+            if (lastChange == lastChangeBefore && lastSaved == lastChange) {
+                mutableContent.value = saved
+                isLoadDue = false
+            }
+        }
+    }
+
+    /** Shows also what others change. It never ends by itself. */
+    suspend fun follow() = observe().collect { saved ->
+        // This can be older than the last change here. If so, load() waits for that one.
+        if (saved != content.value) load()
+    }
+}
