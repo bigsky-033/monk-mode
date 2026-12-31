@@ -77,9 +77,9 @@ class ImportTestPhone(folder: File) : AutoCloseable {
 suspend fun BackupImports.question(): ImportStep.Asking =
     step.filterIsInstance<ImportStep.Asking>().first()
 
-/** Waits until nothing is going on any more. */
+/** Waits until nothing is going on any more, not even with the files. */
 suspend fun BackupImports.end() {
-    replacements.first { it != null }
+    start.join()
     step.first { it == null }
 }
 

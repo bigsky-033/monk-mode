@@ -110,7 +110,8 @@ class BackupImports @Inject constructor(
      */
     val replacements: StateFlow<Int?> = mutableReplacements.asStateFlow()
 
-    private val start = scope.launch {
+    /** What it does first. Until it is over, nothing else reads or writes the files of the Previous Data. */
+    internal val start = scope.launch {
         runCatching {
             // Nobody knows whether one was going on when the database was lost
             val wasLost = keepWhatIsLeft()
