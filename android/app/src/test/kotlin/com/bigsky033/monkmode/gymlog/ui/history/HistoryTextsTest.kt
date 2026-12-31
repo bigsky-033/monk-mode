@@ -47,6 +47,17 @@ class HistoryTextsTest {
     }
 
     @Test
+    fun `a weight and a time are next to each other, and each one can be alone`() {
+        val plank = newExercise("Plank", ExerciseType.WeightAndTime, Kg)
+
+        assertEquals(
+            listOf("7.5 kg", "130 (2:10)"),
+            texts(plank, PartValues(750, Kg, seconds = 130))
+        )
+        assertEquals(listOf("", "45"), texts(plank, PartValues(unit = Kg, seconds = 45)))
+    }
+
+    @Test
     fun `a Superset has a text for each value of each Part`() {
         val superset = newSuperset(
             "Leg extension + Back squat",

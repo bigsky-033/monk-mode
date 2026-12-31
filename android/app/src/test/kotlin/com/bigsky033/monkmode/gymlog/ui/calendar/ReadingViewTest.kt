@@ -26,6 +26,7 @@ import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Done
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Time
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndTime
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Kg
@@ -69,6 +70,13 @@ class ReadingViewTest {
             PartValues(seconds = 0)
         ),
         entry(
+            "Plank",
+            ExerciseType.WeightAndTime,
+            PartValues(1_500, WeightUnit.Lb, seconds = 45),
+            PartValues(null, WeightUnit.Kg, seconds = 60),
+            PartValues(750, WeightUnit.Kg, seconds = 130)
+        ),
+        entry(
             "Elliptical",
             ExerciseType.Cardio,
             PartValues(speed = 850, seconds = 720, incline = 400),
@@ -92,6 +100,10 @@ class ReadingViewTest {
         "45 sec" to "Set 1: 45 seconds",
         "130 sec (2:10)" to "Set 2: 2 minutes 10 seconds",
         "0 sec" to "Set 3: 0 seconds",
+        "Plank kg" to "Plank",
+        "15 lb × 45 sec" to "Set 1: 15 pounds, 45 seconds",
+        "60 sec (1:00)" to "Set 2: 1 minute",
+        "7.5 × 130 sec (2:10)" to "Set 3: 7.5 kilograms, 2 minutes 10 seconds",
         "Elliptical" to "Elliptical",
         "8.5 km/h · 12 min · 4%" to
             "Set 1: 8.5 kilometers per hour, 12 minutes, incline 4 percent",
@@ -114,6 +126,10 @@ class ReadingViewTest {
         "45초" to "1세트: 45초",
         "130초 (2:10)" to "2세트: 2분 10초",
         "0초" to "3세트: 0초",
+        "Plank kg" to "Plank",
+        "15 lb × 45초" to "1세트: 15 파운드, 45초",
+        "60초 (1:00)" to "2세트: 1분",
+        "7.5 × 130초 (2:10)" to "3세트: 7.5 킬로그램, 2분 10초",
         "Elliptical" to "Elliptical",
         "8.5 km/h · 12분 · 4%" to "1세트: 시속 8.5킬로미터, 12분, 경사 4퍼센트",
         "12.3분 (12:18) · 0%" to "2세트: 12분 18초, 경사 0퍼센트",
@@ -148,6 +164,14 @@ class ReadingViewTest {
         entry(
             superset(Cardio to "Elliptical", Time to "Wall sit"),
             listOf(PartValues(speed = 850, seconds = 720, incline = 400), PartValues(seconds = 60))
+        ),
+        entry(
+            newSuperset(
+                "Shrug + Wall sit",
+                listOf(partOf(WeightAndReps, Kg, "Shrug"), partOf(WeightAndTime, Kg, "Wall sit")),
+                sharedWeight = true
+            ),
+            listOf(PartValues(2_200, Kg, reps = 15), PartValues(2_200, Kg, seconds = 45))
         )
     )
 
@@ -168,6 +192,8 @@ class ReadingViewTest {
         "Elliptical + Wall sit" to "Elliptical + Wall sit",
         "8.5 km/h · 12 min · 4% / 60 sec (1:00)" to "Set 1: Elliptical, " +
             "8.5 kilometers per hour, 12 minutes, incline 4 percent, Wall sit, 1 minute",
+        "Shrug + Wall sit kg" to "Shrug + Wall sit",
+        "22 × 15 / 45 sec" to "Set 1: 22 kilograms, Shrug, 15 reps, Wall sit, 45 seconds",
         entries = supersets
     )
 
@@ -188,6 +214,8 @@ class ReadingViewTest {
         "Elliptical + Wall sit" to "Elliptical + Wall sit",
         "8.5 km/h · 12분 · 4% / 60초 (1:00)" to
             "1세트: Elliptical, 시속 8.5킬로미터, 12분, 경사 4퍼센트, Wall sit, 1분",
+        "Shrug + Wall sit kg" to "Shrug + Wall sit",
+        "22 × 15 / 45초" to "1세트: 22 킬로그램, Shrug, 15회, Wall sit, 45초",
         entries = supersets
     )
 

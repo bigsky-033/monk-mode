@@ -6,6 +6,7 @@ import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.Reps
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndReps
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType.WeightAndTime
 import com.bigsky033.monkmode.gymlog.domain.HistoryRow
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.SortOrder
@@ -81,6 +82,15 @@ class HistoryColumnsTest {
             names(superset)
         )
         assertEquals(listOf("Weight", "Preacher", "Hammer"), names(curls))
+        assertEquals(listOf("Weight", "Sec"), names(newExercise("Plank", WeightAndTime, Kg)))
+        val withTime = listOf(
+            partOf(WeightAndReps, Kg, "Shrug"),
+            partOf(WeightAndTime, Kg, "Wall sit")
+        )
+        assertEquals(
+            listOf("Weight", "Shrug", "Wall sit\nSec"),
+            names(newSuperset("Shrug + Wall sit", withTime, sharedWeight = true))
+        )
     }
 
     private fun superset(part: String) = newSuperset(
