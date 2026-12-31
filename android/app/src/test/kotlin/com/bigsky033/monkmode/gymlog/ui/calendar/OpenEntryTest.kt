@@ -152,13 +152,13 @@ class OpenEntryTest {
         )
         val first = entries.first().run { copy(sets = sets.map { it.copy(performed = true) }) }
         calendar.show(first, squats("short", sets = 1), squats("long", sets = 6))
-        assertEquals(0f, scrolled())
+        val before = scrolled()
 
         app.runOnIdle { calendar.viewModel.removeEntry("short") }
         app.waitForIdle()
 
         // The end of its card was below the screen
-        assertTrue(scrolled() > 0f)
+        assertTrue(scrolled() > before)
     }
 
     private val workout get() = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and

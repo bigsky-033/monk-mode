@@ -215,7 +215,11 @@ class CreateSupersetTest {
         app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
     }
 
-    private fun openPicker() = tap(text(R.string.logging_add_exercise_button))
+    private fun openPicker() {
+        val button = hasText(text(R.string.logging_add_exercise_button))
+        waitFor(button)
+        app.onNode(button).performScrollTo().performClick()
+    }
 
     private fun search(name: String) {
         val field = hasSetTextAction() and hasText(text(R.string.exercises_search))

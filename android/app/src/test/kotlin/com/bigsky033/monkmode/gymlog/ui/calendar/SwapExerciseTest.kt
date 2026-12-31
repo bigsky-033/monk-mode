@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
@@ -129,8 +130,11 @@ class SwapExerciseTest {
         tap(hasText(text(R.string.create_exercise_create)))
     }
 
-    private fun openMenu(exercise: String) =
-        tap(hasContentDescription(text(R.string.menu_of, exercise)))
+    private fun openMenu(exercise: String) {
+        val menu = hasContentDescription(text(R.string.menu_of, exercise))
+        waitFor(menu)
+        app.onNode(menu).performScrollTo().performClick()
+    }
 
     private fun tickFirstSet() {
         write(R.string.logging_weight_of_set, "62.5")
