@@ -21,6 +21,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
@@ -74,6 +75,9 @@ class AnyOrder<T : Any>(
     /** Whether [squat] was merged into [legExtension]. */
     private var isMerged = false
 
+    /** Whether [benchPress] was deleted. */
+    private var isDeleted = false
+
     suspend fun run() {
         // In a queue of its own, because the stores of this one belong to the gym log that comes now
         replaceGymLog(WriteQueue())
@@ -91,7 +95,7 @@ class AnyOrder<T : Any>(
     }
 
     private suspend fun step() {
-        when (random.nextInt(23)) {
+        when (random.nextInt(24)) {
             in 0..1 -> type()
             2 -> add()
             3 -> remove()
@@ -101,6 +105,7 @@ class AnyOrder<T : Any>(
             in 8..9 -> onScreen { shown.load() }
             in 10..12 -> if (isRefusing) accept() else refuse()
             13 -> merge()
+            14 -> delete()
             else -> goOn()
         }
         check()
@@ -138,7 +143,9 @@ class AnyOrder<T : Any>(
         val now = shown.now
         if (now != null) isLoaded = true
         if (!isLoaded) return
+        // The screen may hear of the deletion later
         val lines = now?.let(content::lines)
+            ?.filterNot { isDeleted && it.exerciseId == benchPress.id }
         assertEquals(expected?.map { it.id to it.number }, lines?.map { it.id to it.number })
     }
 
@@ -192,11 +199,12 @@ class AnyOrder<T : Any>(
     private fun add() {
         if (!isLoaded) return
         val before = shown.now ?: content.new ?: return
-        // Nobody can find the merged one any more
+        // Nobody can find the merged one any more. The deleted one can be in the list for a moment.
         val exercise = exercises.filterNot { isMerged && it == squat }.random(random)
         shown.replace(content.add(before, exercise))
         val added = shown.now?.let(content::lines).orEmpty() - content.lines(before).toSet()
         expected = expected.orEmpty() + added
+        if (isDeleted) leaveOutDeleted()
         undo = null
     }
 
@@ -221,6 +229,7 @@ class AnyOrder<T : Any>(
         if (isMerged && content.lines(before).any { it.exerciseId == squat.id }) return
         shown.replace(before)
         expected = linesBefore
+        if (isDeleted) leaveOutDeleted()
     }
 
     private suspend fun refuse() {
@@ -251,6 +260,22 @@ class AnyOrder<T : Any>(
                 }
             }
         }
+    }
+
+    /** It is refused when there is something else to delete by then. */
+    private suspend fun delete() {
+        if (isDeleted) return
+        val use = catalog.observeUse(benchPress.id).first()
+        phone.ask({ catalog.delete(benchPress.id, confirmed = use) }) { result ->
+            if (result.getOrNull() == true) {
+                isDeleted = true
+                leaveOutDeleted()
+            }
+        }
+    }
+
+    private fun leaveOutDeleted() {
+        expected = expected?.filter { it.exerciseId != benchPress.id }
     }
 
     /** By one that has only the [exercises]. */
