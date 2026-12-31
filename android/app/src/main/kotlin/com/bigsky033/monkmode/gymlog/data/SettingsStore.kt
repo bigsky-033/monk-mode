@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -26,7 +29,7 @@ enum class Theme { Light, Dark, SameAsPhone }
 /** With the tag that Android knows the language by. */
 enum class Language(val tag: String) { SameAsPhone(""), Korean("ko"), English("en") }
 
-/** What the user chose on the Settings tab. None of it is part of a Backup. */
+/** What the user chose on the Settings tab, and when the Rest Timer was started. None of it is part of a Backup. */
 @Singleton
 class SettingsStore @Inject constructor(
     private val file: DataStore<Preferences>,
@@ -50,6 +53,26 @@ class SettingsStore @Inject constructor(
     suspend fun saveTheme(theme: Theme): Result<Unit> =
         writes.run { change { it[themeKey] = theme.name } }
 
+    /** Null while the Rest Timer is stopped. */
+    val restStart: Flow<Instant?> = content
+        .map { saved -> saved[restStartKey]?.let(Instant::ofEpochMilli) }
+        .distinctUntilChanged()
+
+    /**
+     * Stores what [next] makes of [restStart]. It is only asked when all writes before this one are done. So the last
+     * change counts, however long the others take.
+     */
+    suspend fun changeRestStart(next: suspend (start: Instant?) -> Instant?): Result<Unit> =
+        writes.run {
+            val before = restStart.first()
+            // Without a change there is no write, because that could fail for nothing
+            when (val after = next(before)) {
+                before -> Unit
+                null -> change { it.remove(restStartKey) }
+                else -> change { it[restStartKey] = after.toEpochMilli() }
+            }
+        }
+
     private suspend fun change(change: (MutablePreferences) -> Unit) {
         file.edit { change(it) }
         saves.update { it + 1 }
@@ -70,3 +93,6 @@ class SettingsStore @Inject constructor(
 }
 
 private val themeKey = stringPreferencesKey("theme")
+
+/** In milliseconds since 1970. */
+private val restStartKey = longPreferencesKey("restStart")
