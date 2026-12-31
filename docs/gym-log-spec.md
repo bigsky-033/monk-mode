@@ -63,7 +63,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ## Settings tab
 
-- **Backup:** backup folder, and the time and result of the last automatic Backup.
 - **Table Export.**
 
 ## Backup and Table Export
@@ -78,20 +77,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - A Table Export can be saved to a chosen place or sent through Android's share menu, in the same way as a Backup.
 - **Period of a Table Export:** either everything, or from a first to a last date, both included. "Everything" is preselected each time. Choosing dates starts with the date of the first Workout and today. A period without Performed Sets exports nothing and says so.
 - A Backup always contains everything. Importing replaces all data, so a Backup of only one period would delete the rest.
-- **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
-- If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
-- **The question for the folder** comes only once. It counts as asked as soon as it opens, also when the app is ended before the answer, or when the user leaves Android's folder picker without a choice. Settings can choose or change the folder at any time. A phone without a folder picker says so.
-- **As soon as a folder is chosen**, a Backup is saved there. So the Workout that was just finished is in it, and the user learns at once when the folder does not work.
-- **Each Finish counts**, also the one after an edit. Undo does not take the Backup away again: it is a complete copy from that moment. Finishes during a running Backup lead to only one more, which has all of them. An empty gym log is not saved.
-- **Only what this installation of the app has saved is ever deleted.** The app remembers the files that it has saved in the folder and read back as complete, in the order of saving, and keeps the last 10 of them. The time in the name does not matter, because the clock can have been wrong. Backups from another phone, from the test app or from before a new installation stay for good, because they can be all that is left of a gym log. So several phones can share a folder.
-- **The name** has to be exactly such a name, too. If it is taken already, the file gets that of the next free second. If the app behind the folder gives the new file another name, nothing is deleted.
-- **A file that is not complete** never counts as one of the 10. The app removes it at once, or, when it was ended in the middle, after the next Backup has worked. If the file turns out to be complete then, it counts as saved. If the app was ended before it could remember the file, an empty one can stay.
-- **The same folder chosen again** keeps the time of the last Backup and the remembered files. Another folder begins a new list, and everything in the old one stays for good. A new list also begins when the app had no access to the folder any more, as on a new phone or after a new installation.
-- **Automatic Backups can be turned off** in Settings, with a small button next to the folder and without a question. The app forgets the folder, gives the access back and deletes no file. A problem goes away with it. After that, Settings looks as it does without a folder, and the app does not offer to choose one again.
-- **One message** is shown for each Finish whose Backup has failed, and it offers to choose another folder. Trying again when the app is opened shows none. The app also tries again when it was ended before a Backup was done.
-- **A folder that does not answer** for 2 minutes counts as a failure. Deleting has 2 minutes of its own and is never a failure: the Backup is there, and what was not deleted is deleted after the next one.
-- **An import** waits until a running Backup is done or has failed, and a Backup waits while an import is going on.
-- After Android has set up a new phone, the app has no access to the folder any more. Settings says so from the first start.
 - Settings are not part of a Backup.
 
 ## Look
@@ -122,4 +107,4 @@ Charts, body weight tracking, reminders, countdown timers, home screen widgets, 
 The mockup does not have:
 
 - filling in from a different unit
-- automatic Backups and the Table Export, which only show a message
+- the Table Export, which only shows a message

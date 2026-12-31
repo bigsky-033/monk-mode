@@ -9,7 +9,7 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
 | `:gymlog-domain` | `gymlog.domain` | More rules, Table Export text |
-| `:app` | `gymlog.data` | More columns, automatic Backups |
+| `:app` | `gymlog.data` | More columns |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
@@ -60,10 +60,6 @@ Screens use these classes and never see Room types:
 - `GymLogData.replaceAll` compares everything it has written with the Backup before the transaction ends. So a new part of a `Backup` makes it fail until that part is written, too.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
-### Settings
-
-Still missing in the file of `SettingsStore`: the backup folder, the last automatic Backup's time and result, and whether the app has already offered to choose a folder.
-
 ## Screens
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
@@ -71,7 +67,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 - A change to a Routine that could not be saved stays in the `WriteQueue`, also when the user leaves its page. `RoutineStore.observeAll()` has it, but `observe(id)` only has what is saved. Starting a Workout from a Routine (#22) should use the first one.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. For #22, that takes a Workout away, so it also has to call `stopRestTimerWhenOver`. Every other change takes the message away, and so does leaving the screen.
 - After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
-- An import and an export never run at the same time. So far, only `BackupViewModel.isBusy` sees to that. A Table Export (#28) and an automatic Backup (#29) have to look at `BackupImports.step`, too, and an import has to wait for them.
+- An import and an export never run at the same time. For a Backup by hand, `BackupViewModel.isBusy` sees to that. An Automatic Backup goes through `BackupImports.withoutImport`: it waits for an import, and an import waits for it. A Table Export (#28) can do the same.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them, merge them into others or change their type, and Undo can always save what it brings back.
 - The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
@@ -97,22 +93,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 - The checks of a file stay as strict for them: nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The Target has the same limits as in a Routine.
 - Changing the format raises `version`. Only one more name for an Exercise Type does not: an older app refuses the file because of the unknown type, and changes nothing. Decoding old versions stays supported and tested with a saved sample file for each version.
 
-File names, in the phone's local time:
-
-| File | Name |
-|---|---|
-| Automatic Backup | `gym-log-auto-20300514-193200.json` |
-| Table Export | `gym-log-sets-20300514-193200.csv` |
-
-## Automatic Backup
-
-It starts after each Finish. When `WorkoutStore.finishForgotten` has finished a Workout, that counts as one, too. When it has only deleted some, nothing was finished, and so no Backup starts.
-
-1. Write a new file, then read it back and decode it. `BackupMaker` makes the text. `ExportFiles.save` writes a text to a file, reads it again, and removes it when it is not complete. It also tells the user how each save went, and at the next start of the app that one was interrupted. That is too much here.
-2. Only after that succeeds, delete the oldest files that match `gym-log-auto-<8 digits>-<6 digits>.json` exactly, keeping 10.
-3. On failure, store the result. Try again the next time the app is opened.
-
-The folder comes from Android's folder picker (`ACTION_OPEN_DOCUMENT_TREE`), and access is kept with `takePersistableUriPermission`. Android does not allow choosing the top of the internal storage or the Download folder, so the app suggests a folder inside Documents. Access ends if the folder is moved or deleted, and after a restore on a new phone. Settings then asks to choose again.
+A Table Export is called `gym-log-sets-20300514-193200.csv`, in the phone's local time.
 
 ## Table Export file
 
