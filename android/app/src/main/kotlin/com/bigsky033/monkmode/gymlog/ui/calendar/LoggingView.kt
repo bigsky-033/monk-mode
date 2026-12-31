@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -329,7 +330,7 @@ private fun OpenEntry(
                 }
             }
             val colors = MaterialTheme.colorScheme
-            EntryText(state.exercise.fixedNote.trim(), colors.onSurfaceVariant)
+            EntryText(whatToDo(state), colors.onSurfaceVariant)
             EntryText(state.entry.note, colors.onSurface)
             val columns = state.exercise.columns
             if (columns.isNotEmpty()) {
@@ -368,6 +369,21 @@ private fun OpenEntry(
             }
         }
     }
+}
+
+/** What the user has planned: the Target, the Fixed Note, and the note from the Routine. Each one can be missing. */
+@Composable
+private fun whatToDo(state: EntryState): String {
+    val sets = state.entry.targetSets
+    val reps = state.entry.targetReps.trim()
+    val target = when {
+        sets == null -> if (reps.isEmpty()) "" else stringResource(R.string.logging_target, reps)
+        reps.isEmpty() -> pluralStringResource(R.plurals.logging_target_sets, sets, sets)
+        else -> stringResource(R.string.logging_target, "$sets × $reps")
+    }
+    return listOf(target, state.exercise.fixedNote.trim(), state.entry.routineNote.trim())
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
 }
 
 /** Something to read before the Sets, if there is any. */

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -43,13 +44,18 @@ class StartFromRoutineScreenTest {
         trainWith("맨몸 데이", "에어 스쿼트", "월 싯")
 
     private fun trainWith(routine: String, first: String, second: String) = with(robot) {
-        createRoutineWith(routine, first, second)
+        createRoutineWith(routine, first, second) {
+            field(R.string.routine_target_sets, 0).performTextReplacement("4")
+            field(R.string.routine_target_reps, 0).performTextReplacement("20–25")
+            field(R.string.logging_note, 0).performTextReplacement("천천히 내려가기")
+        }
 
         app.activityRule.scenario.recreate()
         tap(startWith(routine, "$first, $second"))
 
         waitFor(hasText(text(R.string.calendar_started)))
         waitFor(titleOf(first))
+        waitFor(hasText(text(R.string.logging_target, "4 × 20–25") + " · 천천히 내려가기"))
         // Closed, below the open one
         waitFor(hasText(second) and hasClickAction())
         // Longer than a double tap. The screen ignores the second one.
@@ -115,10 +121,15 @@ class StartFromRoutineScreenTest {
     }
 
     /** The Calendar is open then. */
-    private fun createRoutineWith(name: String, vararg exercises: String) = with(robot) {
+    private fun createRoutineWith(
+        name: String,
+        vararg exercises: String,
+        fillIn: RoutineRobot.() -> Unit = {}
+    ) = with(robot) {
         openTab()
         createRoutine(name)
         exercises.forEach { addExercise(it) }
+        fillIn()
         openTab(R.string.tab_calendar)
     }
 

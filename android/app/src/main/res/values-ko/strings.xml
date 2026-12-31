@@ -45,6 +45,11 @@
     <string name="logging_add_routine">루틴 추가</string>
     <string name="logging_add_routine_button">+ 루틴 추가</string>
     <string name="logging_routine_added">루틴을 추가했습니다</string>
+    <!-- 예: "목표 4 × 8–12" -->
+    <string name="logging_target">목표 %1$s</string>
+    <plurals name="logging_target_sets">
+        <item quantity="other">목표 %1$d세트</item>
+    </plurals>
     <string name="logging_add_set">+ 세트 추가</string>
     <string name="logging_set">세트</string>
     <string name="logging_reps">횟수</string>

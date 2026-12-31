@@ -53,6 +53,12 @@
     <string name="logging_add_routine">Add routine</string>
     <string name="logging_add_routine_button">+ Add routine</string>
     <string name="logging_routine_added">Routine added</string>
+    <!-- Such as "Target 4 × 8–12" -->
+    <string name="logging_target">Target %1$s</string>
+    <plurals name="logging_target_sets">
+        <item quantity="one">Target %1$d set</item>
+        <item quantity="other">Target %1$d sets</item>
+    </plurals>
     <string name="logging_add_set">+ Add set</string>
     <string name="logging_set">Set</string>
     <string name="logging_reps">Reps</string>
