@@ -62,7 +62,7 @@ private class WorkoutOnSlowPhone(database: GymLogDatabase, private val writes: W
 
     override suspend fun read() = workouts.observe(monday).first()
 
-    override fun setUnsaved(content: Workout?) = workouts.setUnsaved(content, screen = this)
+    override fun setUnsaved(content: Workout?, screen: Any) = workouts.setUnsaved(content, screen)
 
     override fun findUnsaved() = writes.unsaved.value.onScreen?.workout
 
@@ -98,7 +98,7 @@ private class RoutineOnSlowPhone(database: GymLogDatabase, writes: WriteQueue) :
 
     override suspend fun read() = routines.observe(first.id).first()
 
-    override fun setUnsaved(content: Routine?) {
+    override fun setUnsaved(content: Routine?, screen: Any) {
         if (content != null) routines.setUnsaved(content)
     }
 

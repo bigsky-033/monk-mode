@@ -61,17 +61,21 @@ class AnyOrder<T : Any>(
     private val catalog = CatalogStore(database, writes)
     private val content = editable(database, writes)
     private val phone = SlowPhone(writes, content)
-    private val shown = phone.shown
+    private val shown get() = phone.shown
 
     /** What the user has made of it, however much of that is still on its way. Null after they have deleted it. */
     private var expected: List<Line>? = content.lines(content.first)
 
     /** What Undo brings back. Null when there is nothing to undo. */
     private var undo: Pair<T, List<Line>?>? = null
+    private var following: Job? = null
     private var moving: Job? = null
     private var lastNumber = 0
     private var isLoaded = false
     private var isRefusing = false
+
+    /** Whether an import has replaced the gym log. */
+    private var isReplaced = false
 
     /** Whether [squat] was merged into [legExtension]. */
     private var isMerged = false
@@ -84,13 +88,13 @@ class AnyOrder<T : Any>(
         replaceGymLog(WriteQueue())
         content.addFirst()
         onScreen { shown.load() }
-        val following = onScreen { shown.follow() }
+        following = onScreen { shown.follow() }
         repeat(3) {
             repeat(25) { step() }
             rest()
             // Every save() and every load() has ended
             val waiting = phone.screen.coroutineContext.job.children.toList()
-            assertEquals(listOf(following), waiting)
+            assertEquals(listOfNotNull(following), waiting)
             checkSaved()
         }
         repeat(10) { step() }
@@ -150,6 +154,14 @@ class AnyOrder<T : Any>(
         val lines = now?.let(content::lines)
             ?.filterNot { isDeleted && it.exerciseId == benchPress.id }
         assertEquals(expected?.map { it.id to it.number }, lines?.map { it.id to it.number })
+        checkUnsaved()
+    }
+
+    /** Whatever is not saved yet counts as unsaved. Only what the user has deleted does not. */
+    private fun checkUnsaved() {
+        if (isReplaced || expected == null || content.findUnsaved() != null) return
+        val saved = phone.inDatabase?.let(content::lines)
+        assertEquals(expected?.map { it.id to it.number }, saved?.map { it.id to it.number })
     }
 
     /** Only when nothing is on its way any more. */
@@ -185,10 +197,23 @@ class AnyOrder<T : Any>(
         return isSaved
     }
 
-    /** To another date. The Workout is saved first, but nobody waits for that any more when the user moves again. */
+    /**
+     * To another date, and back at once to type something. The Workout is saved first, but nobody waits for that any more
+     * when the user moves again. What the screen has asked for before can still have its answer later.
+     */
     private fun move() {
         moving?.cancel()
-        moving = onScreen { shown.save() }
+        moving = onScreen {
+            if (!shown.save()) return@onScreen
+            val next = phone.OnScreen().apply { load() }
+            // On the other date, nothing could have changed meanwhile
+            if (!shown.save() || next.now != shown.now) return@onScreen
+            following?.cancel()
+            phone.shown = next
+            undo = null
+            following = onScreen { next.follow() }
+            type()
+        }
     }
 
     private fun type() {
@@ -293,7 +318,7 @@ class AnyOrder<T : Any>(
 
     /** The user goes on for a moment, but nothing of that comes into the new gym log. */
     private suspend fun import() {
-        phone.ask({ replaceGymLog(writes) }) { }
+        phone.ask({ replaceGymLog(writes) }) { isReplaced = true }
         repeat(10) { step() }
         rest()
         assertNull(content.read())

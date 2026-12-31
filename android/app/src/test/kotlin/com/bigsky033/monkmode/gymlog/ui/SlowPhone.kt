@@ -12,6 +12,7 @@ import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -20,7 +21,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 interface OnSlowPhone<T : Any> {
     suspend fun edit(change: (T?) -> T?): Result<T?>
     suspend fun read(): T?
-    fun setUnsaved(content: T?)
+    fun setUnsaved(content: T?, screen: Any)
     fun withoutDeletedExercises(content: T): T?
 }
 
@@ -46,7 +47,10 @@ class SlowPhone<T : Any>(private val writes: WriteQueue, private val content: On
     val turns = ArrayDeque<suspend () -> Unit>()
 
     private val background = CoroutineScope(Job())
-    private var inDatabase: T? = null
+
+    /** What is saved after the last [takeTurn]. */
+    var inDatabase: T? = null
+        private set
     private val news = Channel<T?>(UNLIMITED)
 
     /** Whether something has changed in the database that it has not told yet. */
@@ -77,7 +81,8 @@ class SlowPhone<T : Any>(private val writes: WriteQueue, private val content: On
         news.trySend(inDatabase)
     }
 
-    val shown = OnScreen()
+    /** The next one takes its place when the user leaves it and comes back. */
+    var shown = OnScreen()
 
     inner class OnScreen : Shown<T>(screen) {
         val now: T? get() = content.value
@@ -87,9 +92,11 @@ class SlowPhone<T : Any>(private val writes: WriteQueue, private val content: On
                 ask({ this@SlowPhone.content.edit(change) }) { waiting.resume(it) }
             }
 
-        override fun observe() = news.receiveAsFlow()
+        /** Like Room, it first tells what is there. */
+        override fun observe() = news.receiveAsFlow().onStart { hasNews = true }
 
-        override fun setUnsaved(content: T?) = this@SlowPhone.content.setUnsaved(content)
+        override fun setUnsaved(content: T?) =
+            this@SlowPhone.content.setUnsaved(content, screen = this)
 
         override fun observeDeletedExercises() = writes.observeDeletedExercises()
 
