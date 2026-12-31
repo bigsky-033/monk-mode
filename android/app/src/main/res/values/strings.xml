@@ -278,6 +278,19 @@
     <string name="export_interrupted">The app was closed while it was saving the last file. That file may be incomplete. First save again, then delete the incomplete file.</string>
     <string name="export_not_shared">The file to share could not be created. Make sure the phone has free space, then try again.</string>
 
+    <!-- Backups that the app saves by itself after each workout -->
+    <string name="backup_offer">Back up automatically?</string>
+    <string name="backup_offer_text">Choose a folder, and the app saves a backup there after every workout. It keeps the latest 10.</string>
+    <!-- “Documents” is the name of a folder on every Android phone -->
+    <string name="backup_offer_folder">It is best to create a new folder inside “Documents”. Android does not allow some folders, such as “Download”.</string>
+    <string name="backup_offer_later">You can also choose one later in Settings.</string>
+    <string name="backup_choose_folder">Choose folder</string>
+    <string name="backup_not_now">Not now</string>
+    <string name="backup_failed">Backup not saved</string>
+    <string name="backup_folder_lost">The app cannot open the folder for automatic backups. It may have been moved or deleted. Choose a folder again.</string>
+    <string name="backup_not_saved">The automatic backup could not be saved in the chosen folder. Make sure there is enough free space, or choose another folder. The app tries again the next time you open it.</string>
+    <string name="backup_no_folder_picker">This phone has no app for choosing a folder. You can still save a backup yourself in Settings.</string>
+
     <string name="import_backup">Import backup</string>
     <string name="import_backup_text">Replaces all current data</string>
     <string name="import_undo">Restore data from before the import</string>
