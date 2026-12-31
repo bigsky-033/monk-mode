@@ -19,7 +19,6 @@ A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` pa
 Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. All classes are complete.
 
 - Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
-- `RoutineEntry` takes only 1 to 99 as `targetSets`, or null, and throws otherwise. So "Save as new Routine" (#24) has to pass null, and not 0, for an entry with only Warm-up Sets.
 - With `sharedWeight`, each Part with a weight stores the same weight and unit.
 - An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither the history nor a Table Export shows it.
 

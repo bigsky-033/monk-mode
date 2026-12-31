@@ -35,11 +35,7 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 
 ### Finishing
 
-- A finished Workout also has "Save as new Routine", between Edit and Delete.
 - Adding an entry to a finished Workout opens it again.
-- "Save as new Routine" takes the entries in order, also hidden Exercises and an Exercise that is there twice. The Target's Set count is the number of Sets that are not Warm-up Sets. It stays empty when there are only Warm-up Sets, or more Sets than a Target can say (99). The rep range and notes stay empty, also when the entry came from a Routine that has them.
-- Before it is saved, a sheet asks for the name. The date is there already, such as "Jan 4", and typing replaces it. Without "Save", there is no new Routine.
-- The new Routine is the last one in the Routines tab. The user stays at the Workout, and a message says that it is saved. A Workout without entries has no "Save as new Routine".
 
 ## Settings tab
 
