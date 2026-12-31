@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Column
@@ -32,13 +33,15 @@ fun ScrollingPage(
     val density = LocalDensity.current
     val field = with(density) { FieldHeight.toPx() }
     val space = with(density) { maxOf(spaceBelowField, spaceForMessage()).toPx() }
+    val scroll = rememberScrollState()
     val ruleOfContent = LocalBringIntoViewSpec.current
     CompositionLocalProvider(
-        LocalBringIntoViewSpec provides remember(field, space) { SpaceBelow(field, space) }
+        LocalBringIntoViewSpec provides
+            remember(field, space, scroll) { SpaceBelow(field, space, scroll) }
     ) {
         Column(
             modifier = modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(start = sides, end = sides, bottom = spaceForMessage())
         ) {
             // A text field scrolls inside, too. It never has that much space below its cursor, so with this rule it would
@@ -48,12 +51,19 @@ fun ScrollingPage(
     }
 }
 
-private class SpaceBelow(private val field: Float, private val space: Float) : BringIntoViewSpec {
+private class SpaceBelow(
+    private val field: Float,
+    private val space: Float,
+    private val scroll: ScrollState
+) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        // When the keyboard opens, Compose first asks about the size that the page had before. It keeps only a field in
+        // view that was in view then. Without space below it was, too, such as the last one of the page.
+        val wasLarger = containerSize > scroll.viewportSize
         // While the user types, only the line in the middle of the field asks for it
         val around = ((field - size) / 2).coerceAtLeast(0f)
         val top = offset - around
-        val hiddenBelow = offset + size + around + space - containerSize
+        val hiddenBelow = offset + size + around + (if (wasLarger) 0f else space) - containerSize
         // The top matters most when not everything fits
         return if (top < 0) top else hiddenBelow.coerceIn(0f, top)
     }
