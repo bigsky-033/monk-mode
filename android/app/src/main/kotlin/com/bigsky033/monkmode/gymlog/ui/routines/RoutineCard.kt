@@ -15,9 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** A Routine to tap on. The [detail] is below its [name], and the [menu] next to them. */
+/** A Routine to tap on. The [detail] is below its [name], and a [menu] next to them. */
 @Composable
-fun RoutineCard(name: String, detail: String, onClick: () -> Unit, menu: @Composable () -> Unit) {
+fun RoutineCard(
+    name: String,
+    detail: String,
+    onClick: () -> Unit,
+    menu: @Composable (() -> Unit)? = null
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -29,7 +34,7 @@ fun RoutineCard(name: String, detail: String, onClick: () -> Unit, menu: @Compos
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = if (menu == null) 16.dp else 0.dp)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
@@ -41,7 +46,7 @@ fun RoutineCard(name: String, detail: String, onClick: () -> Unit, menu: @Compos
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            menu()
+            menu?.invoke()
         }
     }
 }

@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
-import com.bigsky033.monkmode.gymlog.ui.MainButton
 import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
@@ -203,11 +202,10 @@ private fun Workout(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                MainButton(
-                    text = stringResource(R.string.calendar_start_empty),
-                    onClick = viewModel::startEmpty,
-                    modifier = Modifier.padding(16.dp)
-                )
+                // Without the key, it would be scrolled as far as the one of the date before
+                key(state.date) {
+                    StartWorkout(state.routines, viewModel::start, viewModel::startEmpty)
+                }
             }
 
         is CalendarState.Logging -> LoggingView(state, viewModel, onMenu, onHistory)

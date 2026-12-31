@@ -44,6 +44,7 @@ kover {
                     "Choice",
                     "CalendarCard",
                     "RoutineCard",
+                    "StartWorkout",
                     "CalendarAboveWorkout",
                     "MessageBar",
                     "ExerciseList",

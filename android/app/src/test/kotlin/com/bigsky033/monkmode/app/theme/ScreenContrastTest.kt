@@ -605,6 +605,18 @@ class ScreenContrastTest {
         click(hasText(text(R.string.routine_delete)))
         waitFor(hasText(text(R.string.routine_delete_question, "Bodyweight day")))
         assertEasyToRead()
+        click(hasText(text(R.string.cancel)))
+        app.waitUntilDoesNotExist(hasText(text(R.string.cancel)), WAIT_LIMIT)
+
+        open(Tab.Calendar)
+        waitFor(hasText(text(R.string.calendar_pick_routine)))
+        assertEasyToRead()
+        click(hasText("Bodyweight day"))
+        // An empty field shows nothing
+        typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
+        // The message is gone, but not for the test: it stays for the length of a double tap
+        app.mainClock.advanceTimeBy(1_000)
+        assertEasyToRead()
     }
 
     private fun assertNotSaved(darkTheme: Boolean) {
