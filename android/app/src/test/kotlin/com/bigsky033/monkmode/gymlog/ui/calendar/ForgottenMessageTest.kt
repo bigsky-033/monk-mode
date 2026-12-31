@@ -86,14 +86,7 @@ class ForgottenMessageTest {
     )
 
     private fun assertUndo(workout: Workout, message: String, undo: String, finish: String) {
-        val catalog = CatalogStore(database, writes)
-        runBlocking {
-            catalog.save(plank).getOrThrow()
-            workouts.edit(monday) { workout }.getOrThrow()
-        }
-        clock.time = monday.plusDays(1).atTime(10, 0)
-        val viewModel = newCalendarViewModel(database, writes, clock)
-        app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
+        openWith(workout)
 
         waitFor(hasText(message))
         tap(hasText(undo))
@@ -102,6 +95,18 @@ class ForgottenMessageTest {
         tap(app.activity.isDay(monday))
         waitFor(hasText(finish))
         waitFor(hasText("Plank"))
+    }
+
+    /** Opens the app on Tuesday, with the [workout] from Monday. */
+    private fun openWith(workout: Workout) {
+        val catalog = CatalogStore(database, writes)
+        runBlocking {
+            catalog.save(plank).getOrThrow()
+            workouts.edit(monday) { workout }.getOrThrow()
+        }
+        clock.time = monday.plusDays(1).atTime(10, 0)
+        val viewModel = newCalendarViewModel(database, writes, clock)
+        app.runOnUiThread { app.activity.setContent { CalendarScreen(onHistory = {}, viewModel) } }
     }
 
     private fun tap(matcher: SemanticsMatcher) {
