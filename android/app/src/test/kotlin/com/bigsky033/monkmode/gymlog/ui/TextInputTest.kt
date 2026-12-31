@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui
 
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -22,14 +23,17 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -42,6 +46,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class TextInputTest {
@@ -293,6 +299,36 @@ class TextInputTest {
         field.performImeAction()
 
         app.runOnIdle { assertTrue(isClosed) }
+    }
+
+    /** On two lines, it would hide the text. */
+    @Test
+    @Config(fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `with a large text size, the name above a text stays on one line`() {
+        var width by mutableStateOf(300.dp)
+        show {
+            TextInput(
+                rememberTextInput("20–25", onChange = {
+                }),
+                "Reps or time",
+                Modifier.width(width)
+            )
+        }
+        assertEquals("Reps or time" to 1, nameOfField())
+
+        width = 120.dp
+
+        assertEquals("Reps or time" to 1, nameOfField())
+    }
+
+    /** The text, and on how many lines it is. */
+    private fun nameOfField(): Pair<String, Int> {
+        val layouts = mutableListOf<TextLayoutResult>()
+        app.onNodeWithText("Reps or time", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        return layout.layoutInput.text.text to layout.lineCount
     }
 
     private fun show(content: @Composable () -> Unit) =

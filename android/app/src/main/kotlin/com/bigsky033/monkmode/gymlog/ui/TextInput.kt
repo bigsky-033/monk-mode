@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -34,7 +35,14 @@ fun TextInput(
         state = text.text,
         inputTransformation = text.inputTransformation,
         modifier = modifier.fillMaxWidth().onFocusChanged { text.isFocused = it.isFocused },
-        label = { Text(label) },
+        label = {
+            Text(
+                text = label,
+                // Above a text, a second line would hide the text
+                maxLines = if (labelMinimizedProgress > 0) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         supportingText = error?.let { { Text(it) } },
         isError = error != null,
         lineLimits =
