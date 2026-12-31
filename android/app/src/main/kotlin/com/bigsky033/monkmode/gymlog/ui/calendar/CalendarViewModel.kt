@@ -519,10 +519,11 @@ class CalendarViewModel @Inject constructor(
     /** Starts a Workout with the entries of a Routine, and opens the first one. */
     fun start(choice: RoutineChoice) = startOn { date ->
         choose(date)
+        val earlier = fillInCandidates(choice.exercises, before = date)
         // Without an answer from the database, it looks as if the date had no Workout. If it has one, that one stays.
         workouts.edit(date) { it }.onSuccess { saved ->
             if (saved == null && shown?.date == date) {
-                val workout = Workout(date).add(choice.routine, choice.exercises)
+                val workout = Workout(date).add(choice.routine, choice.exercises, earlier)
                 replaceWithUndo(workout, R.string.calendar_started)
                 openEntryId.value = workout.entries.firstOrNull()?.id
             }
@@ -556,20 +557,44 @@ class CalendarViewModel @Inject constructor(
         addingTo.value = null
     }
 
+    private suspend fun fillInCandidates(exercises: List<Exercise>, before: LocalDate) =
+        workouts.fillInCandidates(exercises.map { it.id }.toSet(), before)
+
+    /**
+     * Looks up what new entries with the [exercises] start with, and only then lets [add] put them into the Workout. So
+     * they come a moment after the tap, but with their numbers. None appears or changes later, under the finger of the
+     * user.
+     *
+     * When the user has finished the Workout, deleted it or gone to another date by then, nothing is added.
+     */
+    private fun fillIn(
+        exercises: List<Exercise>,
+        add: (before: Workout, earlier: List<WorkoutEntry>) -> Unit
+    ): Job = viewModelScope.launch {
+        val shown = shown ?: return@launch
+        val wasFinished = shown.workout.value?.finished
+        val earlier = fillInCandidates(exercises, before = shown.date)
+        // Again, because the user can have changed it meanwhile
+        val before = shown.workout.value ?: return@launch
+        val isThere = onScreen.value.shown == shown && before.finished == wasFinished
+        if (isThere) add(before, earlier)
+    }
+
     /** Adds an entry, and opens it. */
-    fun add(exercise: Exercise): Job = viewModelScope.launch {
+    fun add(exercise: Exercise) = fillIn(listOf(exercise)) { _, earlier ->
         // Without any entry when the Exercise was deleted a moment ago
-        openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.lastOrNull()?.id
+        openEntryId.value =
+            changeAlsoFinished { it.add(exercise, earlier) }?.entries?.lastOrNull()?.id
     }
 
     /** Adds the entries of a Routine below the others, and opens the first one. */
-    fun add(choice: RoutineChoice): Job = viewModelScope.launch {
-        val before = shown?.workout?.value ?: return@launch
+    fun add(choice: RoutineChoice) = fillIn(choice.exercises) { before, earlier ->
         // A second tap can come right after Finish
-        if (before.finished) return@launch
-        val after = before.add(choice.routine, choice.exercises)
-        replaceWithUndo(after, R.string.logging_routine_added)
-        after.entries.getOrNull(before.entries.size)?.let { openEntryId.value = it.id }
+        if (!before.finished) {
+            val after = before.add(choice.routine, choice.exercises, earlier)
+            replaceWithUndo(after, R.string.logging_routine_added)
+            after.entries.getOrNull(before.entries.size)?.let { openEntryId.value = it.id }
+        }
     }
 
     fun open(entryId: String) {
@@ -676,9 +701,8 @@ class CalendarViewModel @Inject constructor(
     fun removeEntry(entryId: String) = takeAway { it.removeEntry(entryId) }
 
     /** Swaps the entry for a new one with the [exercise], and opens that one. */
-    fun swap(entryId: String, exercise: Exercise): Job = viewModelScope.launch {
-        val before = shown?.workout?.value ?: return@launch
-        val after = before.swap(entryId, exercise)
+    fun swap(entryId: String, exercise: Exercise) = fillIn(listOf(exercise)) { before, earlier ->
+        val after = before.swap(entryId, exercise, earlier)
         replaceWithUndo(after, R.string.logging_entry_swapped)
         val new = after.entries.find { entry -> before.entries.none { it.id == entry.id } }
         if (new != null) openEntryId.value = new.id
