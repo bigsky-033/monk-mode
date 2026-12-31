@@ -9,7 +9,6 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
 | `:gymlog-domain` | `gymlog.domain` | More rules, Table Export text |
-| `:app` | `gymlog.data` | The question for the values of last time |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
@@ -20,7 +19,7 @@ Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random U
 
 - Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
 - With `sharedWeight`, each Part with a weight stores the same weight and unit.
-- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither the history nor a Table Export shows it.
+- An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over, a Backup leaves it out, and neither the history nor a Table Export shows it.
 
 ### Rules as functions
 
@@ -28,7 +27,6 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. The
 
 | Function | Does |
 |---|---|
-| `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` of an Exercise or a Routine as well as for `swap` |
 | `encodeTable` | CSV text |
 
 ## Storage
@@ -39,11 +37,7 @@ All tables and columns exist. The `routine_id` of a `workout_entry` becomes null
 
 ### Stores
 
-Screens use these classes and never see Room types:
-
-| Store | Interface |
-|---|---|
-| `WorkoutStore` | Still missing: `fillInCandidates(exerciseId, before)` |
+Screens use stores such as `WorkoutStore`, and never see Room types.
 
 - An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing.
 - `GymLogData.replaceAll` compares everything it has written with the Backup before the transaction ends. So a new part of a `Backup` makes it fail until that part is written, too.
@@ -53,6 +47,7 @@ Screens use these classes and never see Room types:
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The Workout on screen changes only through `ShownWorkout`, and the Routine only through `ShownRoutine`. Both show a change at once and save it right behind. For a Workout, that includes deleting it and bringing it back.
+- A new entry comes together with its numbers. So whatever adds one goes through `fillIn` of `CalendarViewModel`, which first asks the store for the entries of last time (`fillInCandidates`).
 - A change to a Routine that could not be saved stays in the `WriteQueue`, also when the user leaves its page. `RoutineStore.observeAll()` has it, but `observe(id)` only has what is saved. The Calendar uses the first one.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`. It shows a `Message`, and Undo is a change back to the earlier Workout. After starting from a Routine, that takes the whole Workout away. Every other change takes the message away, and so does leaving the screen.
 - After a slow move, another date can be on screen when the user taps Undo. Nobody would save that Workout again there. So Undo then goes through `bringBack`, as for Forgotten Workouts: it never overwrites anything newer, and is offered again when it could not be saved. Such a Workout is never the unsaved one of `setUnsaved`, only one of those of `setForUndo`. When the screen ends before the answer, the store keeps nothing for Undo. After starting from a Routine, there is nothing to bring back, and `replaceWithUndo` only deletes the new one again.

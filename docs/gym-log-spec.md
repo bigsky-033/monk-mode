@@ -20,25 +20,6 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 ## Logging a Workout
 
-### Filling in last time's values
-
-Values come filled in but count only when ticked. When an Exercise is added to a Workout, also with a Routine or by a swap, look only at earlier dates and take the first match:
-
-1. The latest entry for this Exercise from the same Routine, in the Default Unit.
-2. The latest entry for this Exercise in the Default Unit.
-3. The latest entry for this Exercise in any unit.
-4. Empty rows in the Default Unit: as many as the Target says, or one if there is no Target.
-
-"In the Default Unit" means that every weight in the entry uses the Default Unit of its Part. Entries without weights always match.
-
-Copied: the number of rows, values, units, Set Labels and warm-up marks. Not copied: ticks and notes. If the Exercise is in that Workout twice, the later one is used.
-
-- Only Performed Sets count, also in an earlier Workout that is still in progress. An entry without any is passed over, because nothing was done then.
-- An empty weight says nothing about the unit. In cases 1 and 2, it gets the Default Unit.
-- An Original Weight is not copied. What was done is the weight that was ticked.
-- An Exercise that is added alone has no Routine, so case 1 is left out.
-- The entry appears together with its rows. When the database is slow, it comes a moment later, but its rows never change by themselves. When the user has finished the Workout or gone to another date by then, nothing is added.
-
 ### Finishing
 
 - Adding an entry to a finished Workout opens it again.
@@ -77,5 +58,4 @@ Charts, body weight tracking, reminders, countdown timers, home screen widgets, 
 
 The mockup does not have:
 
-- filling in from a different unit
 - the Table Export, which only shows a message
