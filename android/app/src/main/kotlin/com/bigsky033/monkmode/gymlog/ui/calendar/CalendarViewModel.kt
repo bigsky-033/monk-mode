@@ -734,9 +734,14 @@ class CalendarViewModel @Inject constructor(
         mutableMessage.value = Message(
             text,
             undo = {
-                shown.replace(before)
-                openEntryId.value = openBefore
-                goOnWithRest(rest)
+                if (before == null || onScreen.value.shown == shown) {
+                    shown.replace(before)
+                    openEntryId.value = openBefore
+                    goOnWithRest(rest)
+                } else {
+                    // The change came during a slow move to another date. There, nobody would save it again.
+                    bringBack(text, listOf(before), rest) { after }
+                }
             }
         )
     }
