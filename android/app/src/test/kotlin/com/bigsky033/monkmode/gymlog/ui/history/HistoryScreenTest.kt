@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -161,20 +162,21 @@ class HistoryScreenTest {
         assertSorting("Weight" to "largest first")
 
         tap("Weight")
-        assertColumn(1, "42.5 kg", "100 lb", "62.5 kg", "")
+        // The order first, because the rows come with it, and some look the same in both
         assertSorting("Weight" to "smallest first")
+        assertColumn(1, "42.5 kg", "100 lb", "62.5 kg", "")
 
         tap("Reps")
-        assertColumn(2, "5", "5", "5", "4")
         assertSorting("Reps" to "largest first")
+        assertColumn(2, "5", "5", "5", "4")
 
         tap("Date")
-        assertColumn(0, "Jan 4, 2027", "", "", "Dec 28, 2026")
         assertSorting("Date" to "newest first")
+        assertColumn(0, "Jan 4, 2027", "", "", "Dec 28, 2026")
 
         tap("Date")
-        assertColumn(0, "Dec 28, 2026", "Jan 4, 2027", "", "")
         assertSorting("Date" to "oldest first")
+        assertColumn(0, "Dec 28, 2026", "Jan 4, 2027", "", "")
     }
 
     @Test
@@ -312,13 +314,18 @@ class HistoryScreenTest {
     private fun SemanticsNode.andItsChildren(): Sequence<SemanticsNode> =
         sequenceOf(this) + children.asSequence().flatMap { it.andItsChildren() }
 
-    private fun assertRows(vararg expected: List<String>) {
-        app.waitUntil(WAIT_LIMIT) { cells().size == expected.size }
-        assertEquals(expected.toList(), cells())
+    /** The rows are sorted on another thread. Until they are here, the screen shows the old order, also after a tap. */
+    private fun <T> assertSoon(expected: T, actual: () -> T) = try {
+        app.waitUntil(WAIT_LIMIT) { actual() == expected }
+    } catch (_: ComposeTimeoutException) {
+        assertEquals(expected, actual())
     }
 
+    private fun assertRows(vararg expected: List<String>) =
+        assertSoon(expected.toList()) { cells() }
+
     private fun assertColumn(index: Int, vararg expected: String) =
-        app.waitUntil(WAIT_LIMIT) { cells().map { it[index] } == expected.toList() }
+        assertSoon(expected.toList()) { cells().map { it[index] } }
 
     private fun tap(column: String) {
         app.waitUntilExactlyOneExists(isColumn(column), WAIT_LIMIT)
@@ -327,22 +334,18 @@ class HistoryScreenTest {
     }
 
     /** Only the name of one column says how the rows are sorted. */
-    private fun assertSorting(expected: Pair<String, String>) {
-        val states = listOf("Date", "Weight", "Reps").associateWith {
-            app.onNode(isColumn(it)).fetchSemanticsNode().config
-                .getOrNull(SemanticsProperties.StateDescription)
+    private fun assertSorting(expected: Pair<String, String>) = assertSoon(listOf(expected)) {
+        val saysOrder = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+        app.onAllNodes(saysOrder and hasClickAction()).fetchSemanticsNodes().map { it.config }.map {
+            val column = it[SemanticsProperties.ContentDescription].single()
+            column to it[SemanticsProperties.StateDescription]
         }
-        assertEquals(mapOf(expected), states.filterValues { it != null })
     }
 
     private fun isColumn(name: String) = hasContentDescription(name) and hasClickAction()
 
-    private fun assertSpoken(vararg expected: String) {
-        app.waitUntil(WAIT_LIMIT) { rows().size == expected.size }
-        assertEquals(
-            expected.toList(),
-            rows().map { it.config[SemanticsProperties.ContentDescription].single() }
-        )
+    private fun assertSpoken(vararg expected: String) = assertSoon(expected.toList()) {
+        rows().map { it.config[SemanticsProperties.ContentDescription].single() }
     }
 
     private fun left(text: String): Float =
