@@ -1,11 +1,87 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 
 @Composable
-fun RoutinesScreen() {
-    ScreenTitle(stringResource(R.string.tab_routines))
+fun RoutinesScreen(viewModel: RoutinesViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Column {
+        ScreenTitle(stringResource(R.string.tab_routines))
+        state?.let { Routines(it) }
+    }
+}
+
+@Composable
+private fun Routines(routines: List<Routine>) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (routines.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    text = stringResource(R.string.routines_empty),
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        items(routines, key = Routine::id) {
+            RoutineCard(it)
+        }
+    }
+}
+
+@Composable
+private fun RoutineCard(routine: Routine) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surfaceBright,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = routine.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val count = routine.entries.size
+                Text(
+                    text = pluralStringResource(R.plurals.routines_exercises, count, count),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+    }
 }

@@ -120,6 +120,11 @@
     <string name="reading_speed_spoken">시속 %1$s킬로미터</string>
     <string name="reading_incline_spoken">경사 %1$s퍼센트</string>
 
+    <string name="routines_empty">아직 루틴이 없습니다.</string>
+    <plurals name="routines_exercises">
+        <item quantity="other">운동 %1$d개</item>
+    </plurals>
+
     <string name="exercises_search">이름이나 별칭으로 검색</string>
     <string name="exercises_empty">아직 운동이 없습니다. 이름을 입력하면 첫 운동을 만들 수 있습니다.</string>
     <string name="exercises_create">+ “%1$s” 새 운동 만들기</string>

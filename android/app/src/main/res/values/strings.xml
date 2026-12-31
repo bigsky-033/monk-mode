@@ -140,6 +140,12 @@
     <string name="reading_speed_spoken">%1$s kilometers per hour</string>
     <string name="reading_incline_spoken">incline %1$s percent</string>
 
+    <string name="routines_empty">No routines yet.</string>
+    <plurals name="routines_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+
     <string name="exercises_search">Search by name or alias</string>
     <string name="exercises_empty">No exercises yet. Type a name to create the first one.</string>
     <string name="exercises_create">+ Create exercise “%1$s”</string>
