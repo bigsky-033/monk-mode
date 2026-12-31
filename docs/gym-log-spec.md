@@ -33,6 +33,7 @@ On today or a past date without a Workout, the Routines are there as buttons, ab
 ### Entries and Sets
 
 - An open entry also shows its Target and the Routine Entry's note.
+- Its Target is a number of Sets and a short free text such as `8–10`. Each half can be missing.
 - The Target and the Routine Entry's note are copied into the Workout when it starts. Changing or deleting the Routine later does not change them.
 - Values come filled in but count only when ticked.
 
@@ -60,30 +61,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - Adding an entry to a finished Workout opens it again.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. It stays empty when there are only Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
-## Routines tab
-
-- Routines are listed in an order the user can change.
-- A Routine has a name and an ordered list of Routine Entries. An entry can have a Target and a note.
-- The Target is a number of Sets and a short free text such as `8–10` or `30–45`.
-- Routines can be created, renamed, copied and deleted. Deleting one asks first and never changes past Workouts.
-- A new Routine needs only a name. It goes to the end of the list, and opens. Two Routines can have the same name.
-- A copy has the same entries. It goes right below the original, and says in its name that it is a copy.
-- Routines and their entries are moved like the entries of a Workout: in a menu, by one place up or down.
-- A Routine is renamed like an Exercise, with the pencil next to its name.
-- A new entry goes to the end, without a Target and a note. An Exercise can be in a Routine more than once.
-- Each half of a Target can be there without the other one. The number of Sets is from 1 to 99.
-- Removing an entry offers "Undo", as in a Workout.
-- A change that could not be saved stays on screen, also when the user leaves the Routine and comes back. Whatever they change next saves it, too, and so does leaving or opening the Routine.
-
-## Exercises tab
-
-- When choosing an Exercise for a Routine, recently used ones come first, as for a Workout.
-- "Create exercise" is also offered while editing a Routine, if the search has no exact match.
-- An Exercise used in a Routine can be hidden but not deleted, like one used in a Workout. A hidden one stays in the Routines that use it.
-- As long as no Workout uses an Exercise, its type can still change, also when a Routine uses it.
-- Merging two Exercises also moves the Routine Entries of the one that goes away. A Routine with both of them then has the other one twice.
-- An Exercise cannot be merged while a Routine with it has a change that could not be saved.
-
 ## Settings tab
 
 - **Backup:** backup folder, and the time and result of the last automatic Backup.
@@ -104,7 +81,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - **Automatic Backup:** the user chooses a folder once. After the first Finish without a folder, the app offers to choose one, and does not ask again. A Backup is saved after each Finish, also when a forgotten Workout is finished automatically. The newest 10 automatic ones are kept, and no other file in the folder is ever touched.
 - If saving fails, for example because the folder was deleted, the Workout still finishes and one message is shown. The app tries again quietly each time it is opened, and Settings shows the problem until it is solved.
 - Settings are not part of a Backup.
-- The question before an import also shows the number of Routines.
 
 ## Look
 
@@ -123,5 +99,4 @@ Charts, body weight tracking, reminders, countdown timers, home screen widgets, 
 The mockup does not have:
 
 - filling in from a different unit
-- copying, deleting and reordering Routines, and renaming one with the pencil
 - automatic Backups and the Table Export, which only show a message

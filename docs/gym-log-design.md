@@ -8,23 +8,22 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
-| `:gymlog-domain` | `gymlog.domain` | More of the model and the rules, Table Export text |
-| `:app` | `gymlog.data` | More tables and stores, automatic Backups |
+| `:gymlog-domain` | `gymlog.domain` | More rules, Table Export text |
+| `:app` | `gymlog.data` | More columns, automatic Backups |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `WorkoutEntry` only lacks the fields shown here. The other classes of an Exercise and a Workout are complete.
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `WorkoutEntry` only lacks the fields shown here. All other classes are complete.
 
 ```
-Routine        id, name, entries
-RoutineEntry   exerciseId, targetSets?, targetReps, note
 WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 ```
 
 - Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
+- `RoutineEntry` takes only 1 to 99 as `targetSets`, or null, and throws otherwise. So "Save as new Routine" (#24) has to pass null, and not 0, for an entry with only Warm-up Sets.
 - With `sharedWeight`, each Part with a weight stores the same weight and unit.
 - An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over (#23), a Backup leaves it out, and neither the history nor a Table Export shows it.
 
@@ -39,20 +38,15 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 
 ## Storage
 
-The database schema grows with each ticket. Until the app is first installed on the owner's phone (#20), it stays at version 1 and can change freely. After that, every change needs a migration.
+The first release installs schema version 1 on the owner's phone (#20). So the saved schema of a version never changes any more, and every change to the tables is a new version with a migration. Room writes it itself when it only adds something, as from 1 to 2 (`autoMigrations`). `MigrationTest` starts with a filled log of the older version, and every new version adds itself there.
 
-The four tables of an Exercise are complete. The four tables of a Workout exist, and only `workout_entry` lacks the columns shown here.
+All tables exist, and only `workout_entry` lacks the columns shown here.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `routine` | `id` PK, `name`, `position` | |
-| `routine_entry` | `id` PK, `routine_id`, `position`, `exercise_id`, `target_sets`, `target_reps`, `note` | Deleted with its Routine |
 | `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note` | `routine_id` becomes null when the Routine is deleted |
 
-An Exercise in a Routine cannot be deleted, like one in a Workout (foreign key `RESTRICT`). `CatalogStore` looks only at Workouts so far. For Routines (#21), this also means:
-
-- `CatalogStore.merge` has to move the Routine Entries too, in the same transaction, with a query that changes only `exercise_id`. If that is forgotten, the foreign key refuses the merge, and nothing changes.
-- A Routine that the screen or an Undo still holds can have the Exercise that a merge has removed. For Workouts, `merge` refuses while one is not saved, and `WorkoutStore.edit` lets a saved entry keep the Exercise it has in the database.
+So `RoutineStore` never deletes and inserts the row of a Routine to save a change. That would take the Routine away from its Workouts.
 
 ### Stores
 
@@ -61,11 +55,9 @@ Screens use these classes and never see Room types:
 | Store | Interface |
 |---|---|
 | `WorkoutStore` | Still missing: `fillInCandidates(exerciseId, before)` |
-| `RoutineStore` | `observeAll()`, `observe(id)`, `save(routine)`, `delete(id)`, `reorder(ids)` |
 
-- An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing. `RoutineStore` has to do the same.
-- `GymLogData.replaceAll` has to replace Routines, too. It compares everything it has written with the Backup before the transaction ends, so a `Backup` with Routines makes it fail until it does.
-- An empty gym log is never kept as Previous Data. `BackupSummary.isEmpty` and `GymLogData.isEmpty` both have to count Routines, or a gym log with nothing else would be lost.
+- An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing.
+- `GymLogData.replaceAll` compares everything it has written with the Backup before the transaction ends. So a new part of a `Backup` makes it fail until that part is written, too.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
 ### Settings
@@ -75,7 +67,8 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 ## Screens
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
-- The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
+- The Workout on screen changes only through `ShownWorkout`, and the Routine only through `ShownRoutine`. Both show a change at once and save it right behind. For a Workout, that includes deleting it and bringing it back.
+- A change to a Routine that could not be saved stays in the `WriteQueue`, also when the user leaves its page. `RoutineStore.observeAll()` has it, but `observe(id)` only has what is saved. Starting a Workout from a Routine (#22) should use the first one.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. For #22, that takes a Workout away, so it also has to call `stopRestTimerWhenOver`. Every other change takes the message away, and so does leaving the screen.
 - After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
 - An import and an export never run at the same time. So far, only `BackupViewModel.isBusy` sees to that. A Table Export (#28) and an automatic Backup (#29) have to look at `BackupImports.step`, too, and an import has to wait for them.
@@ -90,13 +83,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 
 ## Backup file
 
-`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. Routines are still missing. Until they are built (#21), the list is empty, and an entry has no `routineId` and `targetSets`, and empty texts for the other two:
-
-```json
-"routines": [
-  { "id": "a91d…", "name": "Bench day", "entries": [{ "exerciseId": "6f0c…", "targetSets": 3, "targetReps": "10–12", "note": "" }] }
-]
-```
+`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. `backup-version-1-routines.json` has the Routines. The fields that link a Workout to its Routine are still missing. Until they are built (#22), an entry has no `routineId` and `targetSets`, and empty texts for the other two:
 
 ```json
 { "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "", "sets": [] }
@@ -105,8 +92,8 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 - Whatever has no value is left out. Texts, lists and marks are always there, also when they are empty.
 - List order is the order on screen.
 - These fields belong to version 1 from the start, so filling them does not raise `version`.
-- Until there are Routines, `decodeBackup` refuses a file with one, or with any of these fields of an entry, as one from a newer version. #21 reads Routines, and #22 the fields of an entry. Then a `routineId` with no matching Routine becomes null.
-- The checks of a file stay as strict for Routines: nothing is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The question before an import could then also show the number of Routines.
+- Until then, `decodeBackup` refuses a file with any of these fields as one from a newer version. #22 reads them. Then a `routineId` with no matching Routine becomes null.
+- The checks of a file stay as strict for them: nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The Target has the same limits as in a Routine.
 - Changing the format raises `version`. Decoding old versions stays supported and tested with a saved sample file for each version.
 
 File names, in the phone's local time:
