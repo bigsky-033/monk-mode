@@ -73,6 +73,17 @@ class BackupStatusTest {
     }
 
     @Test
+    fun `forgets only the files`() = runTest {
+        val settings = SettingsStore(openFile(), WriteQueue())
+        settings.changeBackup { full }.getOrThrow()
+
+        settings.forgetBackupFiles().getOrThrow()
+
+        val expected = full.copy(files = emptyList(), unfinished = emptySet())
+        assertEquals(expected, settings.backup.first())
+    }
+
+    @Test
     fun `a trouble that this version of the app does not know stays a trouble`() = runTest {
         val file = openFile()
         file.edit { it[stringPreferencesKey("backupTrouble")] = "Sunburn" }

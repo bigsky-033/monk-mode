@@ -130,6 +130,41 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun `all Backups of an earlier installation are still there after eleven Finishes`() = runTest {
+        val earlier = phone.addForeignBackups(10)
+        choose(phone.address)
+
+        finishOften(11)
+
+        assertEquals(earlier, phone.backups().filter { it in earlier })
+        assertEquals(20, phone.backups().size)
+    }
+
+    /** Android has brought back the settings, but not the access. */
+    @Test
+    fun `also when the app still knows them from Android's own backup`() = runTest {
+        phone.chooseFolder()
+        val earlier = phone.addBackups(10)
+        phone.folder.giveAccessBack()
+        choose(phone.address)
+
+        finishOften(11)
+
+        assertEquals(earlier, phone.backups().filter { it in earlier })
+        assertEquals(20, phone.backups().size)
+    }
+
+    private suspend fun finishOften(count: Int) {
+        repeat(count) {
+            phone.clock.time = phone.clock.time.plusDays(1)
+            phone.finish("Back squat")
+            waitFor { it.lastSaved == phone.clock.instant() }
+        }
+        // The deleting comes after that
+        waitFor { it.files.size == 10 }
+    }
+
+    @Test
     fun `the same folder again keeps the time of the last one and its files`() = runTest {
         phone.phone.edit("Back squat")
         choose(phone.address)

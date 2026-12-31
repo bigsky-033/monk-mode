@@ -87,6 +87,13 @@ class SettingsStore @Inject constructor(
         }
     }
 
+    /** From now on, all files in the folder belong to somebody else. */
+    suspend fun forgetBackupFiles(): Result<Unit> = writes.run {
+        change {
+            it.store(it.toBackupStatus().copy(files = emptyList(), unfinished = emptySet()))
+        }
+    }
+
     /** The user has not asked for this, so they do not hear of it when it fails. */
     suspend fun changeBackup(change: (BackupStatus) -> BackupStatus): Result<Unit> = runCatching {
         writes.read { change { it.store(change(it.toBackupStatus())) } }

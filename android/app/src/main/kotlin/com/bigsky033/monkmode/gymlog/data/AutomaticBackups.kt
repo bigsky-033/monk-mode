@@ -60,6 +60,10 @@ class AutomaticBackups @Inject constructor(
         val before = choice.withLock {
             val before = settings.backup.first().folder?.address
             val hadAccess = folder.hasAccess
+            // On a new phone or after a new installation, Android brings back the settings, but not the access. The Backups
+            // from before can be all that the user has. So they must stay, and this is stored before there is access.
+            val isFromBefore = before == "$address" && !hadAccess
+            if (isFromBefore) settings.forgetBackupFiles().onFailure { return }
             runCatching { folder.keepAccess() }
                 .onFailure { return report(BackupTrouble.FolderLost) }
             val name = runCatching { folder.name() }.getOrDefault("")
