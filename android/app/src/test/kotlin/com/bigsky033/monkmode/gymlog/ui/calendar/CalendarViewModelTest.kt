@@ -160,6 +160,18 @@ class CalendarViewModelTest {
         assertEquals(listOf("Leg Press"), openNames())
     }
 
+    /** The list to choose from can be a moment old. */
+    @Test
+    fun `an Exercise that was just deleted is not added`() = logging {
+        assertEquals(Result.success(true), catalog.delete(treadmill.id))
+
+        viewModel.add(treadmill)
+
+        assertEquals(emptyList(), entries())
+        viewModel.add(legPress)
+        assertEquals(listOf("Leg Press"), openNames())
+    }
+
     @Test
     fun `a renamed and hidden Exercise stays in the Workout on screen`() = logging {
         viewModel.add(legPress)

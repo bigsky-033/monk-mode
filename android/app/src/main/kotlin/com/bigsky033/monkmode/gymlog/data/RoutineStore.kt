@@ -63,6 +63,9 @@ class RoutineStore @Inject constructor(
         }
     }
 
+    /** Tells each time when [withoutDeletedExercises] may leave out something more. */
+    fun observeDeletedExercises(): Flow<Set<String>> = writes.observeDeletedExercises()
+
     /** What is left of a [routine] from before when an Exercise was deleted meanwhile. */
     fun withoutDeletedExercises(routine: Routine): Routine =
         routine.withoutExercises(writes.unsaved.value.deletedExercises)

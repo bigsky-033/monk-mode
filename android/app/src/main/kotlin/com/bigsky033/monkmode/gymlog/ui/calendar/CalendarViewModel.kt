@@ -493,7 +493,8 @@ class CalendarViewModel @Inject constructor(
 
     /** Adds an entry, and opens it. */
     fun add(exercise: Exercise) {
-        openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.last()?.id
+        // Without any entry when the Exercise was deleted a moment ago
+        openEntryId.value = changeAlsoFinished { it.add(exercise) }?.entries?.lastOrNull()?.id
     }
 
     fun open(entryId: String) {

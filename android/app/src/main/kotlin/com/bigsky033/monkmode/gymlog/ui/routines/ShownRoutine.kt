@@ -23,4 +23,9 @@ class ShownRoutine(
     override fun setUnsaved(content: Routine?) {
         if (content != null) routines.setUnsaved(content)
     }
+
+    override fun observeDeletedExercises() = routines.observeDeletedExercises()
+
+    override fun withoutDeletedExercises(content: Routine) =
+        routines.withoutDeletedExercises(content)
 }

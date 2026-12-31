@@ -147,6 +147,23 @@ class RoutineViewModelTest {
     }
 
     @Test
+    fun `Undo does nothing, and does not fail, when the removed Exercise was deleted`() = runTest {
+        saveAll()
+        val page = page()
+        page.shown()
+        page.removeEntry("a")
+        writes.run { }
+        val message = assertNotNull(page.message.value)
+        assertEquals(Result.success(true), catalog.delete(airSquat.id))
+
+        page.undo(message)
+
+        writes.run { }
+        assertEquals(listOf(second), saved().entries)
+        assertNull(writes.failure.value)
+    }
+
+    @Test
     fun `what could not be saved is there again on the next page, which saves it`() = runTest {
         saveAll()
         val page = page()

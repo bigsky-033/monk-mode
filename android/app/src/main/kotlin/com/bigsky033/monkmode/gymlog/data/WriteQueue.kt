@@ -13,9 +13,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +44,10 @@ class WriteQueue @Inject constructor() {
     /** Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it. */
     internal fun updateUnsaved(log: LogId, change: (UnsavedChanges) -> UnsavedChanges) =
         unsaved.update { if (it.log == log) change(it).withoutDeletedExercises() else it }
+
+    /** The IDs of the deleted Exercises, and again after each deletion. Only what a screen has from before still needs them. */
+    internal fun observeDeletedExercises(): Flow<Set<String>> =
+        unsaved.map { it.deletedExercises }.distinctUntilChanged()
 
     /** The user knows of [failure]. A newer one stays. */
     fun clear(failure: Throwable) {

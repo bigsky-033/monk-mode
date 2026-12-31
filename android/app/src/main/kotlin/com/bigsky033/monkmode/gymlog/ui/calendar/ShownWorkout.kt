@@ -17,4 +17,9 @@ class ShownWorkout(val date: LocalDate, private val workouts: WorkoutStore, scop
     override fun observe() = workouts.observe(date)
 
     override fun setUnsaved(content: Workout?) = workouts.setUnsaved(content)
+
+    override fun observeDeletedExercises() = workouts.observeDeletedExercises()
+
+    override fun withoutDeletedExercises(content: Workout) =
+        workouts.withoutDeletedExercises(content)
 }

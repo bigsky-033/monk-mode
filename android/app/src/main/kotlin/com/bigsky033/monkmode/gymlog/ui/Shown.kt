@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,14 +40,25 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
     /** Tells the store what is on screen but not saved yet. Null when there is none, or when everything is saved. */
     protected abstract fun setUnsaved(content: T?)
 
+    /** Tells again and again when an Exercise was deleted. */
+    protected abstract fun observeDeletedExercises(): Flow<*>
+
+    /** What is left of a [content] from before when an Exercise was deleted meanwhile. Null when nothing is. */
+    protected abstract fun withoutDeletedExercises(content: T): T?
+
     /** Returns what is on screen now. Null when there is none, and so nothing to change. */
     fun change(change: (T) -> T): T? {
         val before = content.value ?: return null
-        return change(before).also(::replace)
+        replace(change(before))
+        return content.value
     }
 
-    /** Shows and saves [after] instead of what is on screen. Null deletes it, and an earlier one brings it back. */
-    fun replace(after: T?) {
+    /**
+     * Shows and saves [new] instead of what is on screen. Null deletes it, and an earlier one brings it back, but never an
+     * Exercise that was deleted meanwhile.
+     */
+    fun replace(new: T?) {
+        val after = new?.let(::withoutDeletedExercises)
         if (after != content.value) {
             mutableContent.value = after
             lastChange++
@@ -79,15 +91,27 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
         // Not a change, but it waits for its turn behind all changes so far
         edit { it }.onSuccess { saved ->
             if (lastChange == lastChangeBefore && lastSaved == lastChange) {
-                mutableContent.value = saved
+                mutableContent.value = saved?.let(::withoutDeletedExercises)
                 isLoadDue = false
             }
         }
     }
 
     /** Shows also what others change. It never ends by itself. */
-    suspend fun follow() = observe().collect { saved ->
-        // This can be older than the last change here. If so, load() waits for that one.
-        if (saved != content.value) load()
+    suspend fun follow() = coroutineScope {
+        launch { observeDeletedExercises().collect { leaveOutDeletedExercises() } }
+        observe().collect { saved ->
+            // This can be older than the last change here. If so, load() waits for that one.
+            if (saved != content.value) load()
+        }
+    }
+
+    /**
+     * Does not wait until it is read again, because that can take until the next change is saved. Meanwhile, a ticked Set
+     * that nobody sees would count.
+     */
+    private fun leaveOutDeletedExercises() {
+        val before = content.value ?: return
+        if (withoutDeletedExercises(before) != before) replace(before)
     }
 }
