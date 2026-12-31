@@ -9,18 +9,14 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
 | `:gymlog-domain` | `gymlog.domain` | More rules, Table Export text |
-| `:app` | `gymlog.data` | More columns |
+| `:app` | `gymlog.data` | The question for the values of last time |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
 
 ## Domain model
 
-Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. `WorkoutEntry` only lacks the fields shown here. All other classes are complete.
-
-```
-WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
-```
+Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. All classes are complete.
 
 - Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
 - `RoutineEntry` takes only 1 to 99 as `targetSets`, or null, and throws otherwise. So "Save as new Routine" (#24) has to pass null, and not 0, for an entry with only Warm-up Sets.
@@ -29,24 +25,18 @@ WorkoutEntry   routineId?, targetSets?, targetReps, routineNote
 
 ### Rules as functions
 
-Changes to a Workout are functions on `Workout` that return a new `Workout`. Still missing: start from a Routine. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
+Changes to a Workout are functions on `Workout` that return a new `Workout`. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
 
 | Function | Does |
 |---|---|
-| `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` as well as for `swap` |
+| `fillIn(exercise, routineId?, targetSets?, candidates)` | Builds the Sets of a new entry. They take the place of the empty Set in `newEntry`, for `add` of an Exercise or a Routine as well as for `swap` |
 | `encodeTable` | CSV text |
 
 ## Storage
 
 The first release installs schema version 1 on the owner's phone (#20). So the saved schema of a version never changes any more, and every change to the tables is a new version with a migration. Room writes it itself when it only adds tables, or columns without a link to another table, as from 1 to 2 (`autoMigrations`). For a new link, it would copy the table and delete the old one, so the migration from 2 to 3 is written by hand and only adds columns. `MigrationTest` starts with a filled log of the older version, and every new version adds itself there.
 
-All tables exist, and only `workout_entry` lacks the columns shown here.
-
-| Table | Columns | Notes |
-|---|---|---|
-| `workout_entry` | `routine_id`, `target_sets`, `target_reps`, `routine_note` | `routine_id` becomes null when the Routine is deleted |
-
-So `RoutineStore` never deletes and inserts the row of a Routine to save a change. That would take the Routine away from its Workouts.
+All tables and columns exist. The `routine_id` of a `workout_entry` becomes null when the Routine is deleted. So `RoutineStore` never deletes and inserts the row of a Routine to save a change. That would take the Routine away from its Workouts. A Workout that is saved later than its Routine was deleted loses the link, too (`withoutDeletedRoutines`).
 
 ### Stores
 
@@ -64,9 +54,9 @@ Screens use these classes and never see Room types:
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The Workout on screen changes only through `ShownWorkout`, and the Routine only through `ShownRoutine`. Both show a change at once and save it right behind. For a Workout, that includes deleting it and bringing it back.
-- A change to a Routine that could not be saved stays in the `WriteQueue`, also when the user leaves its page. `RoutineStore.observeAll()` has it, but `observe(id)` only has what is saved. Starting a Workout from a Routine (#22) should use the first one.
-- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. For #22, that takes a Workout away, so it also has to call `stopRestTimerWhenOver`. Every other change takes the message away, and so does leaving the screen.
-- After a slow move, another date can be on screen when the user taps Undo. Nobody would save that Workout again there. So Undo then goes through `bringBack`, as for Forgotten Workouts: it never overwrites anything newer, and is offered again when it could not be saved. Such a Workout is never the unsaved one of `setUnsaved`, only one of those of `setForUndo`. When the screen ends before the answer, the store keeps nothing for Undo. After starting from a Routine on a date without a Workout (#22), there is nothing to bring back, and `replaceWithUndo` only deletes the new one again.
+- A change to a Routine that could not be saved stays in the `WriteQueue`, also when the user leaves its page. `RoutineStore.observeAll()` has it, but `observe(id)` only has what is saved. The Calendar uses the first one.
+- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`. It shows a `Message`, and Undo is a change back to the earlier Workout. After starting from a Routine, that takes the whole Workout away. Every other change takes the message away, and so does leaving the screen.
+- After a slow move, another date can be on screen when the user taps Undo. Nobody would save that Workout again there. So Undo then goes through `bringBack`, as for Forgotten Workouts: it never overwrites anything newer, and is offered again when it could not be saved. Such a Workout is never the unsaved one of `setUnsaved`, only one of those of `setForUndo`. When the screen ends before the answer, the store keeps nothing for Undo. After starting from a Routine, there is nothing to bring back, and `replaceWithUndo` only deletes the new one again.
 - After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
 - An import and an export never run at the same time. For a Backup by hand, `BackupViewModel.isBusy` sees to that. An Automatic Backup goes through `BackupImports.withoutImport`: it waits for an import, and an import waits for it. A Table Export (#28) can do the same.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can merge them into others, and their type can only change as it can for every used Exercise, by getting a weight. Undo can then always save what it brings back. It leaves out an Exercise that was deleted meanwhile.
@@ -82,17 +72,11 @@ Screens use these classes and never see Room types:
 
 ## Backup file
 
-`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. `backup-version-1-routines.json` has the Routines, and `backup-version-1-weight-time.json` the Exercise Type weight and time. The fields that link a Workout to its Routine are still missing. Until they are built (#22), an entry has no `routineId` and `targetSets`, and empty texts for the other two:
-
-```json
-{ "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "", "sets": [] }
-```
+`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. `backup-version-1-routines.json` has the Routines, `backup-version-1-weight-time.json` the Exercise Type weight and time, and `backup-version-1-from-routine.json` a Workout from a Routine.
 
 - Whatever has no value is left out. Texts, lists and marks are always there, also when they are empty.
 - List order is the order on screen.
-- These fields belong to version 1 from the start, so filling them does not raise `version`.
-- Until then, `decodeBackup` refuses a file with any of these fields as one from a newer version. #22 reads them. Then a `routineId` with no matching Routine becomes null.
-- The checks of a file stay as strict for them: nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message. The Target has the same limits as in a Routine.
+- A `routineId` with no matching Routine becomes null. Nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message.
 - Changing the format raises `version`. Only one more name for an Exercise Type does not: an older app refuses the file because of the unknown type, and changes nothing. Decoding old versions stays supported and tested with a saved sample file for each version.
 
 A Table Export is called `gym-log-sets-20300514-193200.csv`, in the phone's local time.
