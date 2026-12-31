@@ -22,6 +22,12 @@ fun inMemoryDatabase(): GymLogDatabase = Room.inMemoryDatabaseBuilder<GymLogData
 fun openDatabase(file: File): GymLogDatabase =
     Room.databaseBuilder<GymLogDatabase>(file.path).open()
 
+inline fun <T> GymLogDatabase.use(block: (GymLogDatabase) -> T): T = try {
+    block(this)
+} finally {
+    close()
+}
+
 /**
  * Creates [file] the way [version] of the database left it on a phone, and runs [inserts] on it.
  * The tables come from the schema that the build saved for this version. Opening the file with

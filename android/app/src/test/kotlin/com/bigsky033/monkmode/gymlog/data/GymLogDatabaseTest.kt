@@ -79,10 +79,4 @@ class GymLogDatabaseTest {
 
     private suspend fun exercisesIn(file: File) =
         openDatabase(file).use { CatalogStore(it, WriteQueue()).observeAll().first() }
-
-    private inline fun <T> GymLogDatabase.use(block: (GymLogDatabase) -> T): T = try {
-        block(this)
-    } finally {
-        close()
-    }
 }
