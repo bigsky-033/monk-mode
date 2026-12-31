@@ -33,6 +33,9 @@ class ShownWorkout(
     private var lastChange = 0
     private var lastSaved = 0
 
+    /** Whether what is saved may have to be shown, because the last load() could not do it. */
+    private var isLoadDue = false
+
     /** Returns the Workout as it is on screen now. Null when there is none, and so nothing to change. */
     fun change(change: (Workout) -> Workout): Workout? {
         val before = workout.value ?: return null
@@ -57,6 +60,8 @@ class ShownWorkout(
             val shown = workout.value
             workouts.edit(date) { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
             tellIfUnsaved()
+            // The answer to load() can be here before the one to this save, and is of no use then
+            if (isLoadDue && lastSaved == lastChange) load()
         }
         return lastSaved == lastChange
     }
@@ -64,13 +69,18 @@ class ShownWorkout(
     private fun tellIfUnsaved() =
         workouts.setUnsaved(workout.value.takeIf { lastSaved < lastChange })
 
-    /** Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. */
+    /**
+     * Reads what is saved. What is on screen stays when it is newer, or when it could not be saved. Then the next save
+     * that succeeds reads it again.
+     */
     suspend fun load() {
         val lastChangeBefore = lastChange
+        isLoadDue = true
         // Not a change, but it waits for its turn behind all changes so far
         workouts.edit(date) { it }.onSuccess { saved ->
             if (lastChange == lastChangeBefore && lastSaved == lastChange) {
                 mutableWorkout.value = saved
+                isLoadDue = false
             }
         }
     }
