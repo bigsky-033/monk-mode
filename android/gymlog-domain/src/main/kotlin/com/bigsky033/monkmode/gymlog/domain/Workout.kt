@@ -19,7 +19,16 @@ data class WorkoutEntry(
     val exerciseId: String,
     val sets: List<WorkoutSet>,
     /** About this day. The Fixed Note belongs to the Exercise instead. */
-    val note: String = ""
+    val note: String = "",
+    /** The [Routine] that it came from. Null when there was none, or when that one is deleted. */
+    val routineId: String? = null,
+    /**
+     * The Target, and below it the note, that the [RoutineEntry] had when it was added. So a later change to the Routine
+     * changes nothing here.
+     */
+    val targetSets: Int? = null,
+    val targetReps: String = "",
+    val routineNote: String = ""
 )
 
 /** One effort within a [WorkoutEntry]. Only a [performed] one counts as training done. */
