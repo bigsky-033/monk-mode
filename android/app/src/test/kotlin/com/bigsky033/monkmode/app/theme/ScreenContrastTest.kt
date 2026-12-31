@@ -592,8 +592,9 @@ class ScreenContrastTest {
             val fields = app.onAllNodes(hasSetTextAction() and hasText(text(label)))
             fields[0].performTextReplacement(text)
         }
+        // Only one Set in the Workout later, because an empty field shows nothing
         app.onAllNodes(isNumberField() and hasText(text(R.string.routine_target_sets)))[1]
-            .performTextReplacement("3")
+            .performTextReplacement("1")
         assertEasyToRead()
 
         click(hasContentDescription(text(R.string.menu_of, "Air squat")))
@@ -619,7 +620,6 @@ class ScreenContrastTest {
         waitFor(hasText(text(R.string.calendar_pick_routine)))
         assertEasyToRead()
         click(hasText("Bodyweight day"))
-        // An empty field shows nothing
         typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
         // The message is gone, but not for the test: it stays for the length of a double tap
         app.mainClock.advanceTimeBy(1_000)

@@ -27,6 +27,16 @@ class WorkoutTest {
     }
 
     @Test
+    fun `an added Exercise starts with what was done last time`() {
+        val last = WorkoutSet("1", listOf(PartValues(10_000, WeightUnit.Lb, 8)), performed = true)
+        val earlier = listOf(WorkoutEntry("a", legPress.id, listOf(last)))
+
+        val set = empty.add(legPress, earlier).entries.single().sets.single()
+
+        assertEquals(last.copy(id = set.id, performed = false), set)
+    }
+
+    @Test
     fun `an Exercise can be in a Workout twice`() {
         val workout = empty.add(legPress).add(legPress)
 

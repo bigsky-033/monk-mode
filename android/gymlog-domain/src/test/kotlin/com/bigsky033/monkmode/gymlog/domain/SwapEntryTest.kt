@@ -73,9 +73,33 @@ class SwapEntryTest {
 
         // What was done with the old one was done with its note
         assertEquals(fromRoutine.copy(sets = listOf(warmUp, ticked)), old)
-        assertNew(new.copy(routineId = null, targetSets = null, targetReps = ""))
+        val withoutRoutine = new.copy(routineId = null, targetSets = null, targetReps = "")
+        assertNew(withoutRoutine.copy(sets = new.sets.take(1)))
         assertEquals("routine", new.routineId)
         assertEquals(3 to "8–12", new.targetSets to new.targetReps)
+        assertEquals(3, new.sets.size)
+    }
+
+    @Test
+    fun `the new entry starts with what was done last time, first of all in the same Routine`() {
+        val values = PartValues(6_500, WeightUnit.Lb, reps = 20)
+        val inRoutine = WorkoutEntry(
+            "y",
+            legExtension.id,
+            listOf(WorkoutSet("5", listOf(values), performed = true)),
+            routineId = "routine"
+        )
+        val later = inRoutine.copy(
+            sets = listOf(WorkoutSet("6", listOf(values.copy(reps = 18)), performed = true)),
+            routineId = null
+        )
+        val earlier = listOf(later, inRoutine)
+        fun swapped(old: WorkoutEntry) = workout.copy(entries = listOf(old))
+            .swap("b", legExtension, earlier).entries.last().sets.single()
+
+        val sameRoutine = swapped(entry.copy(routineId = "routine"))
+        assertEquals(listOf(values) to false, sameRoutine.values to sameRoutine.performed)
+        assertEquals(listOf(values.copy(reps = 18)), swapped(entry).values)
     }
 
     /** Like an added one, with an ID of its own. */

@@ -117,7 +117,7 @@ class WorkoutOfRoutineTest {
     fun `without one of its Exercises, the other entries stay as they are`() = runTest {
         train()
         val use = catalog.observeUse(airSquat.id).first()
-        assertEquals(ExerciseUse(workouts = 1, sets = 2, routines = 1), use)
+        assertEquals(ExerciseUse(workouts = 1, sets = 7, routines = 1), use)
 
         assertEquals(true, catalog.delete(airSquat.id, confirmed = use).getOrThrow())
 
@@ -152,7 +152,7 @@ class WorkoutOfRoutineTest {
 
     @Test
     fun `Undo brings a Forgotten Workout back, also without its Routine`() = runTest {
-        val set = workout.entries.first().sets.single().id
+        val set = workout.entries.first().sets.first().id
         val ticked = workout.changeValue(set, airSquat.columns.single(), 25).tick(set, airSquat)
         train()
 

@@ -49,6 +49,37 @@ class AddRoutineTest {
     }
 
     @Test
+    fun `without a last time, each entry has as many empty Sets as its Target says`() {
+        val entries = empty.add(routine, exercises).entries
+
+        assertEquals(listOf(1, 1, 4, 1), entries.map { it.sets.size })
+    }
+
+    @Test
+    fun `each entry starts with what was done last time in the same Routine`() {
+        fun entry(exercise: Exercise, values: PartValues, routineId: String?) = WorkoutEntry(
+            "earlier",
+            exercise.id,
+            listOf(WorkoutSet("1", listOf(values), performed = true, label = "와이드")),
+            routineId = routineId
+        )
+        val fromRoutine = PartValues(6_500, Lb, reps = 20)
+        val earlier = listOf(
+            entry(legExtension, fromRoutine.copy(reps = 18), routineId = null),
+            entry(airSquat, PartValues(reps = 25), routineId = null),
+            entry(legExtension, fromRoutine, routine.id)
+        )
+
+        val entries = empty.add(routine, exercises, earlier).entries
+
+        val (_, extension, squat, _) = entries.map { it.sets.single() }
+        assertEquals(listOf(fromRoutine) to "와이드", extension.values to extension.label)
+        assertEquals(listOf(PartValues(reps = 25)), squat.values)
+        assertEquals(emptyList(), entries.flatMap { it.sets }.filter { it.performed })
+        assertEquals(listOf(1, null, 4, null), entries.map { it.targetSets })
+    }
+
+    @Test
     fun `the entries come below the ones that are there, which stay as they are`() {
         val before = empty.add(airSquat).changeNote("출장지 헬스장")
 
@@ -63,7 +94,7 @@ class AddRoutineTest {
         val entries = empty.add(routine, exercises).add(routine, exercises).entries
 
         val ids = entries.map { it.id } + entries.flatMap { it.sets }.map { it.id }
-        assertEquals(16, (ids - routine.entries.map { it.id }.toSet()).toSet().size)
+        assertEquals(22, (ids - routine.entries.map { it.id }.toSet()).toSet().size)
     }
 
     @Test
