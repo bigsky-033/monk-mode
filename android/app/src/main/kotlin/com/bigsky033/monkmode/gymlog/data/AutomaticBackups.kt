@@ -37,6 +37,9 @@ class AutomaticBackups @Inject constructor(
     /** One Backup after the other. */
     private val turn = Mutex()
 
+    /** So that the app keeps the access to the folder that it knows, and to no other. */
+    private val choice = Mutex()
+
     private val mutableFailure = MutableStateFlow<BackupTrouble?>(null)
 
     /** Why the last one has failed, until the user knows of it. The app shows it, whichever screen is open. */
@@ -54,11 +57,28 @@ class AutomaticBackups @Inject constructor(
 
     private suspend fun chooseNow(address: Uri) {
         val folder = open("$address")
-        runCatching { folder.keepAccess() }
-            .onFailure { return report(BackupTrouble.FolderLost) }
-        val name = runCatching { folder.name() }.getOrDefault("")
-        settings.saveBackupFolder(ChosenFolder("$address", name)).onFailure { return }
+        val before = choice.withLock {
+            val before = settings.backup.first().folder?.address
+            val hadAccess = folder.hasAccess
+            runCatching { folder.keepAccess() }
+                .onFailure { return report(BackupTrouble.FolderLost) }
+            val name = runCatching { folder.name() }.getOrDefault("")
+            settings.saveBackupFolder(ChosenFolder("$address", name)).onFailure {
+                if (!hadAccess) folder.giveAccessBack()
+                return
+            }
+            before
+        }
+        if (before != null) giveAccessBack(before)
         save()
+    }
+
+    /** Only after a running Backup, which still needs it, and not when the user has chosen the same folder again. */
+    private suspend fun giveAccessBack(address: String) = turn.withLock {
+        choice.withLock {
+            val isChosen = settings.backup.first().folder?.address == address
+            if (!isChosen) runCatching { open(address).giveAccessBack() }
+        }
     }
 
     private fun open(address: String) = BackupFolder(context.contentResolver, address.toUri())
@@ -82,10 +102,15 @@ class AutomaticBackups @Inject constructor(
             Log.w("MonkMode", "No Automatic Backup", it)
             if (it is FolderLostException) BackupTrouble.FolderLost else BackupTrouble.NotSaved
         }
+        // The user can have chosen another one meanwhile
         settings.changeBackup {
-            it.copy(lastSaved = result.getOrNull() ?: it.lastSaved, trouble = trouble)
+            if (it.folder != folder) {
+                it
+            } else {
+                it.copy(lastSaved = result.getOrNull() ?: it.lastSaved, trouble = trouble)
+            }
         }
-        mutableFailure.value = trouble
+        if (settings.backup.first().folder == folder) mutableFailure.value = trouble
         return result.getOrNull()
     }
 

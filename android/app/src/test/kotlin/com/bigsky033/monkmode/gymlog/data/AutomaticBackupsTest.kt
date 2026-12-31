@@ -7,6 +7,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -124,7 +125,21 @@ class AutomaticBackupsTest {
         assertEquals(phone.clock.instant(), phone.status().lastSaved)
         assertNull(phone.status().trouble)
         assertEquals(1, phone.documents.file("Other").list()!!.size)
+        assertFalse(phone.folder.hasAccess)
         assertNull(backups.failure.value)
+    }
+
+    @Test
+    fun `the same folder again keeps the time of the last one and its files`() = runTest {
+        phone.phone.edit("Back squat")
+        choose(phone.address)
+        val before = phone.status()
+        phone.documents.isFull = true
+
+        choose(phone.address)
+
+        assertEquals(before.copy(trouble = BackupTrouble.NotSaved), phone.status())
+        assertTrue(phone.folder.hasAccess)
     }
 
     @Test
@@ -142,6 +157,28 @@ class AutomaticBackupsTest {
         hold.mayGoOn.countDown()
         joinAll(first, second)
         assertEquals(listOf(NEW, NEXT), phone.backups())
+    }
+
+    @Test
+    fun `how it went in the folder before says nothing about the new one`() = runTest {
+        phone.phone.edit("Back squat")
+        val hold = holdNextBackup()
+        val first = backups.choose(phone.address)
+        hold.isReached.await()
+
+        val other = phone.documents.createFolder("Other")
+        val second = backups.choose(other)
+        waitFor { it.folder?.address == "$other" }
+        // The first one is written already
+        phone.documents.isReadOnly = true
+        hold.mayGoOn.countDown()
+        joinAll(first, second)
+
+        val expected =
+            BackupStatus(ChosenFolder("$other", "Other"), trouble = BackupTrouble.NotSaved)
+        assertEquals(expected, phone.status())
+        assertEquals(listOf(NEW), phone.backups())
+        assertFalse(phone.folder.hasAccess)
     }
 
     private class Hold {
@@ -221,6 +258,19 @@ class AutomaticBackupsTest {
         assertEquals(BackupTrouble.FolderLost, backups.failure.value)
         assertEquals("${phone.address}", phone.status().folder?.address)
         assertTrue(phone.folder.hasAccess)
+    }
+
+    @Test
+    fun `a folder that cannot be stored is not chosen, and the user hears of it`() = runTest {
+        val writes = phone.phone.writes
+        backups = phone.start(SettingsStore(FullStorage(phone.settingsFile), writes))
+        phone.folder.giveAccessBack()
+
+        choose(phone.address)
+
+        assertNotNull(writes.failure.value)
+        assertEquals(BackupStatus(), phone.status())
+        assertFalse(phone.folder.hasAccess)
     }
 
     /** The user chooses it, and its first Backup is done, if there is something in the gym log. */
