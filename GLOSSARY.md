@@ -68,6 +68,10 @@ _Avoid_: Workout exercise, item
 To put another **Exercise** in the place of a **Workout Entry**. It gets a new **Workout Entry**. If the old one has **Performed Sets**, it stays above with only those.
 _Avoid_: Replace, change, exchange
 
+**Fill in**:
+To start a new **Workout Entry** with the **Performed Sets** of the last time its **Exercise** was done, on an earlier date. They come without their ticks and notes, so they are not training done yet.
+_Avoid_: Prefill, autofill. Not **Previous Data**, which is about an import.
+
 **Set**:
 One effort within a **Workout Entry**, measured according to the **Exercise Type**. For a **Superset**, one **Set** is one round through all its **Parts**.
 _Avoid_: Row, line, record
