@@ -76,7 +76,7 @@ Screens use these classes and never see Room types:
 - The language is the one exception to the `WriteQueue`. Android 13 and newer keep it themselves, because it is also in the phone's own settings, and on older versions AppCompat keeps it. Neither says whether it was saved, so there is no `Result`.
 - `java.time.Clock` is injected everywhere the time matters: today and file names. Today is decided when the app comes to the front or the user goes to another date, never at midnight by itself.
 - Numbers use the same width digits.
-- The bird is made of vector drawables, with the shapes and colors from `mockup/bird.html`. It has other colors in dark mode, and these follow the theme chosen in the app, which can differ from the one of the phone.
+- The bird is made of vector drawables, with the shapes and colors from `mockup/bird.html`. The shapes that the app icon uses are already in `values/bird.xml`. The bird has other colors in dark mode, and these follow the theme chosen in the app, which can differ from the one of the phone.
 
 ## Backup file
 

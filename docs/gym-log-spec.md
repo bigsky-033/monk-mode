@@ -96,8 +96,6 @@ A small white bird makes the app a bit friendlier. It is a white-headed long-tai
 
 The bird never gets in the way. It is left out when there is not enough room, such as with the largest text or on a phone on its side. It does not move, it cannot be tapped, and a screen reader skips it. On the message, it may cover a bit of the Workout, as the message itself does, and taps go through it.
 
-The same bird is the app icon: white on the blue of the app, sitting still with closed eyes, for calm and discipline.
-
 ## Not in version 1
 
 Charts, body weight tracking, reminders, countdown timers, home screen widgets, sync, accounts, a server, and a monk-mode home screen.
