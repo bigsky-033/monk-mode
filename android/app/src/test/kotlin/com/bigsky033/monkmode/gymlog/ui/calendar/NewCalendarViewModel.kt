@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.FinishedWorkouts
 import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
 import com.bigsky033.monkmode.gymlog.data.InMemorySettings
 import com.bigsky033.monkmode.gymlog.data.RestTimer
@@ -16,7 +17,8 @@ fun newCalendarViewModel(
     writes: WriteQueue,
     clock: Clock,
     saved: SavedStateHandle = SavedStateHandle(),
-    settings: SettingsStore = SettingsStore(InMemorySettings(), writes)
+    settings: SettingsStore = SettingsStore(InMemorySettings(), writes),
+    finished: FinishedWorkouts = FinishedWorkouts()
 ): CalendarViewModel {
     val workouts = WorkoutStore(database, writes, clock)
     return CalendarViewModel(
@@ -24,6 +26,7 @@ fun newCalendarViewModel(
         workouts,
         CatalogStore(database, writes),
         RestTimer(settings, workouts, clock),
+        finished,
         clock
     )
 }

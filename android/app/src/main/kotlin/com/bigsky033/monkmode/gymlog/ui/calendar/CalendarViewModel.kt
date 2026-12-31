@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.EndedRest
+import com.bigsky033.monkmode.gymlog.data.FinishedWorkouts
 import com.bigsky033.monkmode.gymlog.data.RestTimer
 import com.bigsky033.monkmode.gymlog.data.RestTimerState
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -24,6 +25,7 @@ import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.entryToContinue
 import com.bigsky033.monkmode.gymlog.domain.finish
+import com.bigsky033.monkmode.gymlog.domain.finishForgotten
 import com.bigsky033.monkmode.gymlog.domain.labelsOf
 import com.bigsky033.monkmode.gymlog.domain.markWarmUp
 import com.bigsky033.monkmode.gymlog.domain.moveDown
@@ -125,6 +127,7 @@ class CalendarViewModel @Inject constructor(
     private val workouts: WorkoutStore,
     catalog: CatalogStore,
     private val timer: RestTimer,
+    private val finished: FinishedWorkouts,
     private val clock: Clock
 ) : ViewModel() {
     /** The date for which the user is choosing an Exercise to add. */
@@ -273,6 +276,8 @@ class CalendarViewModel @Inject constructor(
             // Every time. The last Workout in progress can also have gone with an import, or just before Android has
             // ended the app.
             val rest = stopRestTimerWhenOver()
+            // Those with nothing ticked are deleted, and not finished
+            if (it.any { workout -> workout.finishForgotten() != null }) finished.add()
             if (it.isNotEmpty()) offerToBringBack(it, rest)
         }
     }
@@ -651,6 +656,8 @@ class CalendarViewModel @Inject constructor(
 
             else -> {
                 replaceWithUndo(workout.finish(), R.string.finish_done)
+                // Not for the second of two quick taps
+                if (!workout.finished) finished.add()
                 resetCalendar()
             }
         }
