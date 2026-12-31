@@ -126,6 +126,7 @@ class ExerciseTextViewModelTest {
             viewModel.change(alias)
             viewModel.save()
             assertEquals(owner, viewModel.state.first { it.nameTakenBy != null }.nameTakenBy?.id)
+            viewModel.waitUntilDone()
         }
 
         assertEquals(legPress, saved())

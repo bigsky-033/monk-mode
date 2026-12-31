@@ -96,6 +96,7 @@ class CreateExerciseViewModelTest {
         viewModel.changeType(ExerciseType.Time)
         viewModel.create()
         assertTrue(viewModel.state.first { it.nameTakenBy != null }.nameTakenBy?.hidden == true)
+        viewModel.waitUntilDone()
 
         repeat(2) { viewModel.showAgain() }
 
@@ -109,6 +110,7 @@ class CreateExerciseViewModelTest {
         viewModel.changeName("Leg Press")
         viewModel.create()
         viewModel.state.first { it.nameTakenBy != null }
+        viewModel.waitUntilDone()
 
         viewModel.showAgain()
 
