@@ -38,7 +38,7 @@ Changes to a Workout are functions on `Workout` that return a new `Workout`. Sti
 
 ## Storage
 
-The first release installs schema version 1 on the owner's phone (#20). So the saved schema of a version never changes any more, and every change to the tables is a new version with a migration. Room writes it itself when it only adds something, as from 1 to 2 (`autoMigrations`). `MigrationTest` starts with a filled log of the older version, and every new version adds itself there.
+The first release installs schema version 1 on the owner's phone (#20). So the saved schema of a version never changes any more, and every change to the tables is a new version with a migration. Room writes it itself when it only adds tables, or columns without a link to another table, as from 1 to 2 (`autoMigrations`). For a new link, it would copy the table and delete the old one, so the migration from 2 to 3 is written by hand and only adds columns. `MigrationTest` starts with a filled log of the older version, and every new version adds itself there.
 
 All tables exist, and only `workout_entry` lacks the columns shown here.
 
