@@ -2,10 +2,13 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -25,14 +28,20 @@ private val LeastHeightOfWorkout = 240.dp
 @Composable
 fun CalendarAboveWorkout(
     height: Dp,
+    hasCalendar: Boolean,
     calendar: @Composable () -> Unit,
     workout: @Composable () -> Unit
 ) {
-    val scroll = rememberScrollState()
+    var wasWithoutCalendar by remember { mutableStateOf(false) }
+    if (!hasCalendar) wasWithoutCalendar = true
+    // When the calendar comes back, such as after typing, it starts scrolled away. The user is still at the Workout.
+    val scroll = rememberSaveable(hasCalendar, saver = ScrollState.Saver) {
+        ScrollState(initial = if (wasWithoutCalendar) Int.MAX_VALUE else 0)
+    }
     val calendarFirst = remember(scroll) { CalendarFirst(scroll) }
     Layout(
         contents = listOf(
-            calendar,
+            { if (hasCalendar) calendar() },
             { Box(Modifier.nestedScroll(calendarFirst)) { workout() } }
         ),
         // With enough room, it is nothing that can scroll, also for a screen reader

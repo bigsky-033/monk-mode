@@ -455,8 +455,10 @@ class LoggingTest {
         calendar.assertDoesNotExist()
         reps(1).assertIsFocused().assertIsDisplayed()
 
+        // The calendar is back, but does not take the place of the number
         app.setKeyboard(isOpen = false)
-        calendar.assertIsDisplayed()
+        reps(1).assertIsDisplayed()
+        calendar.assertIsNotDisplayed().performScrollTo().assertIsDisplayed()
     }
 
     @Test

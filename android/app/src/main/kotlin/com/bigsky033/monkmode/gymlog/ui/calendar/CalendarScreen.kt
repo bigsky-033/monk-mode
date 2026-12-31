@@ -76,7 +76,8 @@ fun CalendarScreen(
                 (state as? CalendarState.OfDate)?.let {
                     CalendarAboveWorkout(
                         height = maxHeight,
-                        calendar = { if (!isLow) CalendarCard(it.calendar, viewModel) },
+                        hasCalendar = !isLow,
+                        calendar = { CalendarCard(it.calendar, viewModel) },
                         workout = {
                             SelectedDate(it, viewModel, onHistory, hasTitle = !isOnlyForField)
                         }
