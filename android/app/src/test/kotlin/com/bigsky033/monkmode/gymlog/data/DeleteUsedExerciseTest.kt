@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
+import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
@@ -14,13 +15,19 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.decodeBackup
+import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
+import com.bigsky033.monkmode.gymlog.domain.summary
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -137,6 +144,105 @@ class DeleteUsedExerciseTest {
             assertEquals(Result.success(false), catalog.delete(pullover.id, confirmed))
             assertEquals(before, database.tables())
         }
+    }
+
+    @Test
+    fun `the Workouts and the Routines have only their other entries, in the same order`() =
+        runTest {
+            train()
+            val before = days.map { workout(it) }
+            val routinesBefore = routines.observeAll().first()
+
+            catalog.delete(pullover.id, confirmed = use).getOrThrow()
+
+            assertEquals(
+                before[0]?.copy(entries = listOf(before[0]!!.entries[1])),
+                workout(days[0])
+            )
+            assertEquals(before[1]?.copy(entries = before[1]!!.entries.drop(1)), workout(days[1]))
+            assertNull(workout(days[2]))
+            assertEquals(before[3]?.copy(entries = emptyList()), workout(days[3]))
+            assertEquals(before[4]?.copy(entries = emptyList()), workout(days[4]))
+            assertEquals(
+                listOf(true, true, false),
+                listOf(0, 3, 4).map {
+                    workout(days[it])?.finished
+                }
+            )
+            assertEquals(days.minus(days[2]).sorted(), workouts.observeDates().first())
+            val expected = routinesBefore.map { routine ->
+                routine.copy(entries = routine.entries.filter { it.exerciseId != pullover.id })
+            }
+            assertEquals(expected, routines.observeAll().first())
+            assertEquals(listOf(1, 0), expected.map { it.entries.size })
+        }
+
+    @Test
+    fun `its name is free again, and a new Exercise with it starts without a history`() = runTest {
+        train()
+        assertTrue(workouts.observeHistory(pullover.id).first().isNotEmpty())
+        catalog.delete(pullover.id, confirmed = use).getOrThrow()
+
+        val again = newExercise("풀오버 머신", ExerciseType.WeightAndReps, WeightUnit.Lb)
+        assertEquals(Result.success(SaveResult.Saved), catalog.save(again))
+        listOf(pullover, again).forEach {
+            assertEquals(emptyList(), workouts.observeHistory(it.id).first())
+            assertEquals(emptyList(), workouts.observeLabels(it.id, monday.plusDays(1)).first())
+        }
+        val recent = workouts.observeRecentExerciseIds().first()
+        assertEquals(listOf(shrug.id, superset.id), recent)
+    }
+
+    @Test
+    fun `a Workout that could not be saved loses the Exercise, too, and is saved without it`() =
+        runTest {
+            train()
+            val onScreen = workout(days[1])!!.add(pullover).add(shrug)
+            workouts.setUnsaved(onScreen)
+            val now = use.copy(sets = use.sets + 1)
+            assertEquals(now, catalog.observeUse(pullover.id).first())
+
+            catalog.delete(pullover.id, confirmed = now).getOrThrow()
+
+            val others = onScreen.copy(
+                entries = onScreen.entries.filter { it.exerciseId != pullover.id }
+            )
+            assertEquals(others, writes.unsaved.value.onScreen)
+            // The screen has not heard of it yet
+            workouts.edit(days[1]) { onScreen }.getOrThrow()
+            assertEquals(others, workout(days[1]))
+        }
+
+    @Test
+    fun `a Routine that could not be saved loses the Exercise, too`() = runTest {
+        train()
+        val onScreen = routines.observe("2").first()!!.add(shrug)
+        routines.setUnsaved(onScreen)
+
+        catalog.delete(pullover.id, confirmed = use).getOrThrow()
+
+        val others = onScreen.copy(entries = onScreen.entries.drop(1))
+        assertEquals(others, routines.observeAll().first().last())
+        routines.saveUnsaved()
+        assertEquals(others, routines.observe("2").first())
+        assertNull(routines.findUnsaved("2"))
+    }
+
+    @Test
+    fun `a Backup has nothing of it, and can be imported again`() = runTest {
+        train()
+        catalog.delete(pullover.id, confirmed = use).getOrThrow()
+        val data = GymLogData(database, writes, TestClock())
+        val backup = data.readAll()
+        val file = encodeBackup(backup, OffsetDateTime.parse("2027-01-04T18:00:00Z"))
+        assertFalse(pullover.id in file)
+
+        val decoded = decodeBackup { file.byteInputStream() } as DecodedBackup.Complete
+        data.replaceAll(decoded.backup) { _, _ -> }
+
+        assertEquals(backup.summary(), data.readAll().summary())
+        val again = encodeBackup(data.readAll(), OffsetDateTime.parse("2027-01-04T18:00:00Z"))
+        assertEquals(file, again)
     }
 
     /** The [pullover] is twice in the first one, and alone in the last three. */

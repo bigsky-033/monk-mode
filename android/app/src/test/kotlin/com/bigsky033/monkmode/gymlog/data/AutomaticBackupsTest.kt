@@ -2,6 +2,13 @@ package com.bigsky033.monkmode.gymlog.data
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import java.util.concurrent.CountDownLatch
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -71,6 +78,38 @@ class AutomaticBackupsTest {
         assertEquals(listOf(NEW), phone.backups())
         phone.assertHasLog(NEW)
         assertNull(backups.failure.value)
+    }
+
+    /** What is not saved yet comes into a Backup, too. */
+    @Test
+    fun `a deleted Exercise is in no later Backup, also when something was unsaved`() = runTest {
+        val app = phone.phone
+        val squat = newExercise("Back squat", ExerciseType.Done, WeightUnit.Kg)
+        val sit = newExercise("Wall sit", ExerciseType.Done, WeightUnit.Kg)
+        listOf(squat, sit).forEach { app.catalog.save(it).getOrThrow() }
+        val workout = Workout(phone.clock.time.toLocalDate()).add(squat).add(sit)
+        val routine = newRoutine("Squat day").add(squat).add(sit)
+        app.workouts.edit(workout.date) { workout }.getOrThrow()
+        app.routines.add(routine).getOrThrow()
+        app.workouts.setUnsaved(workout.add(squat).add(sit))
+        app.routines.setUnsaved(routine.add(squat).add(sit))
+        choose(phone.address)
+        assertTrue(squat.id in phone.file(NEW).readText())
+
+        val use = app.catalog.observeUse(squat.id).first()
+        assertEquals(ExerciseUse(workouts = 1, sets = 2, routines = 1), use)
+        assertEquals(Result.success(true), app.catalog.delete(squat.id, confirmed = use))
+        phone.clock.time = phone.clock.time.plusSeconds(1)
+        phone.finished.add()
+
+        waitFor { it.lastSaved == phone.clock.instant() }
+        assertFalse(squat.id in phone.file(NEXT).readText())
+        phone.assertHasLog(NEXT)
+        val content = app.data.readAll()
+        assertEquals(listOf(sit), content.exercises)
+        val entries = content.workouts.single().workout.entries.map { it.exerciseId } +
+            content.routines.single().entries.map { it.exerciseId }
+        assertEquals(List(4) { sit.id }, entries)
     }
 
     @Test

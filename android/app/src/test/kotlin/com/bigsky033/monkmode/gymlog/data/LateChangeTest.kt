@@ -156,6 +156,21 @@ class LateChangeTest {
     }
 
     @Test
+    fun `brings back what was not ticked, also when the ticked Exercise was deleted`() = runTest {
+        saveBoth()
+        val both = Workout(monday).add(stretching).add(squat).tick(stretching)
+        workouts.edit(monday) { both }.getOrThrow()
+        clock.time = clock.time.plusDays(3)
+        val forgotten = workouts.finishForgotten(onScreen = null).getOrThrow()
+        val use = catalog.observeUse(stretching.id).first()
+        assertEquals(Result.success(true), catalog.delete(stretching.id, confirmed = use))
+
+        workouts.bringBack(forgotten).getOrThrow()
+
+        assertEquals(both.copy(entries = both.entries.drop(1)), saved())
+    }
+
+    @Test
     fun `an import can bring the Exercise back`() = runTest {
         saveBoth()
         val workout = Workout(monday).add(stretching)

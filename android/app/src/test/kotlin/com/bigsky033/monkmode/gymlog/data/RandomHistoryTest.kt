@@ -35,7 +35,10 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
-/** Random Workouts, made with the rules of the app. The history has to be exactly what they say. */
+/**
+ * Random Workouts, made with the rules of the app. The history has to be exactly what they say, and so has what is deleted
+ * together with an Exercise.
+ */
 class RandomHistoryTest {
     private val database = inMemoryDatabase()
     private val writes = WriteQueue()
@@ -92,6 +95,41 @@ class RandomHistoryTest {
         catalog.edit(airSquat.id) { it.changeType(ExerciseType.WeightAndReps, Lb) }.getOrThrow()
         assertHistories()
     }
+
+    @Test
+    fun `exactly that is deleted with an Exercise which the user was told before`() = runTest {
+        exercises.forEach { catalog.save(it).getOrThrow() }
+        dates.forEach { date ->
+            val note = if (isTrue(1, 4)) "출장지" else ""
+            workouts.edit(date) { randomWorkout(date).copy(note = note) }.getOrThrow()
+        }
+
+        val uses = exercises.shuffled(random).map { exercise ->
+            val before = all()
+            val use = catalog.observeUse(exercise.id).first()
+            assertEquals(Result.success(true), catalog.delete(exercise.id, confirmed = use))
+
+            val after = all()
+            val gone = before.sets() - after.sets()
+            assertEquals(before.sets(exercise), gone, exercise.name)
+            assertEquals(gone.size, use.sets, exercise.name)
+            assertEquals((before - after).size, use.workouts, exercise.name)
+            val lost = before.map { it.date } - after.map { it.date }.toSet()
+            assertEquals(lost.size, use.lostWorkouts, exercise.name)
+            assertEquals(emptyList(), after.filter { it.isEmptyForNothing() }, exercise.name)
+            use
+        }
+        assertTrue(uses.all { it.sets > 0 } && uses.sumOf { it.lostWorkouts } > 5, "$uses")
+        assertEquals(0, all().sets().size)
+    }
+
+    private fun Workout.isEmptyForNothing() = finished && entries.isEmpty() && note.isEmpty()
+
+    private suspend fun all() = dates.mapNotNull { workouts.observe(it).first() }.toSet()
+
+    /** Those of one [exercise], or all of them. */
+    private fun Set<Workout>.sets(exercise: Exercise? = null) = flatMap { it.entries }
+        .filter { exercise == null || it.exerciseId == exercise.id }.flatMap { it.sets }.toSet()
 
     private suspend fun assertHistories() {
         val all = dates.map { checkNotNull(workouts.observe(it).first()) }
