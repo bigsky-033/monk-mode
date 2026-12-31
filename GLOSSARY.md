@@ -120,6 +120,10 @@ _Avoid_: Goal, plan
 A complete copy of the gym log that can be imported to restore it.
 _Avoid_: Export, dump
 
+**Automatic Backup**:
+A **Backup** that the app saves by itself after each **Finish**, in the folder that the user has chosen for it.
+_Avoid_: Auto-save, sync
+
 **Previous Data**:
 The gym log as it was before the last import, or before the last restore. The app keeps it so that the user can go back.
 _Avoid_: Safety copy, old Backup
