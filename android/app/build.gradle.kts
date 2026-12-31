@@ -122,15 +122,17 @@ val checkReleaseVersion = tasks.register<CheckReleaseVersion>("checkReleaseVersi
     version = android.defaultConfig.versionCode
 }
 
-// A release that cannot be signed or installed stops before anything is built
-tasks.named("preBuild") { mustRunAfter(checkReleaseKey, checkReleaseVersion) }
+val checkReleaseCode = tasks.register<CheckReleaseCode>("checkReleaseCode")
+
+// A release that must not be made stops before anything is built
+tasks.named("preBuild") { mustRunAfter(checkReleaseKey, checkReleaseVersion, checkReleaseCode) }
 
 androidComponents {
     onVariants(selector().withBuildType("release")) { release ->
         tasks.register<MakeRelease>("makeRelease") {
             description = "Checks everything, and makes a signed APK for the phone"
             // Nothing gets on the phone with a failing test
-            dependsOn(checkReleaseKey, checkReleaseVersion)
+            dependsOn(checkReleaseKey, checkReleaseVersion, checkReleaseCode)
             dependsOn("check", ":check", ":gymlog-domain:check")
             unsigned = release.artifacts.get(SingleArtifact.APK)
             loader = release.artifacts.getBuiltArtifactsLoader()
@@ -369,6 +371,28 @@ abstract class CheckReleaseVersion @Inject constructor(processes: ExecOperations
                 "The versionCode is ${version.get()}, but release $last is already on GitHub.\n" +
                     "Raise it to ${last + 1} in android/app/build.gradle.kts, as README.md says\n" +
                     "under \"Raise the version\"."
+            )
+        }
+    }
+}
+
+/**
+ * Stops when a file is not committed. With a half-finished change of the database, the phone would get one that no later
+ * version knows, so none could read the training log.
+ */
+abstract class CheckReleaseCode @Inject constructor(processes: ExecOperations) : DefaultTask() {
+    private val git = Git(processes)
+
+    @TaskAction
+    fun check() {
+        val files = git.lines("status", "--porcelain").map { it.drop(3) }
+        if (files.isNotEmpty()) {
+            throw GradleException(
+                "A release needs code that is committed, but these files are not:\n" +
+                    files.joinToString("") { "  $it\n" } +
+                    "If they belong to the release, commit them, and take them into main as\n" +
+                    "README.md says under \"Raise the version\". If not, put them aside with\n" +
+                    "\"git stash -u\". Later, \"git stash pop\" brings them back."
             )
         }
     }
