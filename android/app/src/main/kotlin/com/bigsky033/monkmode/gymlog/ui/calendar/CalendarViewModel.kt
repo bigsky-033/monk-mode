@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.RestTimer
+import com.bigsky033.monkmode.gymlog.data.RestTimerState
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
@@ -121,6 +123,7 @@ class CalendarViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val workouts: WorkoutStore,
     catalog: CatalogStore,
+    private val timer: RestTimer,
     private val clock: Clock
 ) : ViewModel() {
     /** The date for which the user is choosing an Exercise to add. */
@@ -546,6 +549,27 @@ class CalendarViewModel @Inject constructor(
      */
     fun changeNote(date: LocalDate, note: String) {
         if (shown?.date == date) change { it.changeNote(note) }
+    }
+
+    /**
+     * Apart from [state], because it changes each second. Null while the file is read. Nothing counts while nobody looks.
+     */
+    val restTimer: StateFlow<RestTimerState?> =
+        timer.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    fun startRestTimer() {
+        saveAgain()
+        changeRestTimer { start() }
+    }
+
+    fun stopRestTimer() {
+        saveAgain()
+        changeRestTimer { stop() }
+    }
+
+    private fun changeRestTimer(change: suspend RestTimer.() -> Unit) {
+        // Undispatched, so that it is in the queue before the app does anything else. So what the user did last counts.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { timer.change() }
     }
 
     fun moveUp(entryId: String) {
