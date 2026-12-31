@@ -327,6 +327,23 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun `a trouble that cannot be stored is known as long as the app runs`() = runTest {
+        val settings = SettingsStore(FullStorage(phone.settingsFile), phone.phone.writes)
+        choose(phone.address)
+        phone.phone.edit("Back squat")
+        val finished = FinishedWorkouts()
+        backups = phone.start(settings, finished)
+        phone.documents.isFull = true
+
+        finished.add()
+
+        assertEquals(BackupTrouble.NotSaved, backups.failure.first { it != null })
+        assertNull(phone.status().trouble)
+        assertEquals(BackupTrouble.NotSaved, backups.status.first().trouble)
+        assertNull(phone.phone.writes.failure.value)
+    }
+
+    @Test
     fun `nothing happens without a folder`() = runTest {
         phone.finish("Back squat")
         phone.phone.writes.run { }

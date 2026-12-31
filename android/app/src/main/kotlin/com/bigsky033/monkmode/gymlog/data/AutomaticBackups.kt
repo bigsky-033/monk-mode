@@ -14,9 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -45,6 +47,13 @@ class AutomaticBackups @Inject constructor(
 
     /** How long one may take, and then deleting the older ones. A very large gym log needs some seconds. */
     internal var limit = 2.minutes
+
+    /** How the last one went, when the phone could not even store that, such as without free space. */
+    private val unstored = MutableStateFlow<BackupStatus?>(null)
+
+    val status: Flow<BackupStatus> = combine(settings.backup, unstored) { stored, unstored ->
+        unstored?.takeIf { it.folder == stored.folder } ?: stored
+    }
 
     private val mutableFailure = MutableStateFlow<BackupTrouble?>(null)
 
@@ -112,15 +121,18 @@ class AutomaticBackups @Inject constructor(
             Log.w("MonkMode", "No Automatic Backup", it)
             if (it is FolderLostException) BackupTrouble.FolderLost else BackupTrouble.NotSaved
         }
-        // The user can have chosen another one meanwhile
-        settings.changeBackup {
-            if (it.folder != folder) {
-                it
+        val change = { status: BackupStatus ->
+            // The user can have chosen another one meanwhile
+            if (status.folder != folder) {
+                status
             } else {
-                it.copy(lastSaved = result.getOrNull() ?: it.lastSaved, trouble = trouble)
+                status.copy(lastSaved = result.getOrNull() ?: status.lastSaved, trouble = trouble)
             }
         }
-        if (settings.backup.first().folder == folder) mutableFailure.value = trouble
+        val isStored = settings.changeBackup(change).isSuccess
+        val now = settings.backup.first()
+        unstored.value = if (isStored) null else change(now)
+        if (now.folder == folder) mutableFailure.value = trouble
         return result.getOrNull()
     }
 
