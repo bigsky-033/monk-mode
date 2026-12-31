@@ -61,17 +61,6 @@ Copied: the number of rows, values, units, Set Labels and warm-up marks. Not cop
 - Adding an entry to a finished Workout opens it again.
 - "Save as new Routine" takes the entries in order. The Target's Set count is the number of Sets that are not Warm-up Sets. It stays empty when there are only Warm-up Sets. The rep range and notes stay empty. The name can be edited right away.
 
-## Exercises tab
-
-### Deleting an Exercise that is used
-
-- The page of every Exercise has "Delete". For one that is used, its entries go with it, with all their Sets and notes, from every Workout and every Routine. The rest of a Workout or a Routine stays as it is.
-- A finished Workout that had nothing else and has no note is deleted, too. One in progress stays, even when it is empty then.
-- The question says in how many Workouts the Exercise is, how many Sets are deleted, how many Workouts are deleted completely, and in how many Routines it is. What is zero is left out. Every Set counts, also one without a tick.
-- It also counts what is only on screen because it could not be saved yet, and what is still saved although the user has already removed it there. So never more is gone than it says. If the numbers have changed when the user confirms, nothing is deleted, and the question shows the new ones.
-- An Undo from before still brings back everything else, only without the deleted Exercise.
-- When the entry that was open is gone, another one is open, as after a start of the app.
-
 ## Settings tab
 
 - **Table Export.**
