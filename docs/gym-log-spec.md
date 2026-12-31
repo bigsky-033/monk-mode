@@ -33,6 +33,12 @@ Values come filled in but count only when ticked. When an Exercise is added to a
 
 Copied: the number of rows, values, units, Set Labels and warm-up marks. Not copied: ticks and notes. If the Exercise is in that Workout twice, the later one is used.
 
+- Only Performed Sets count, also in an earlier Workout that is still in progress. An entry without any is passed over, because nothing was done then.
+- An empty weight says nothing about the unit. In cases 1 and 2, it gets the Default Unit.
+- An Original Weight is not copied. What was done is the weight that was ticked.
+- An Exercise that is added alone has no Routine, so case 1 is left out.
+- The entry appears together with its rows. When the database is slow, it comes a moment later, but its rows never change by themselves. When the user has finished the Workout or gone to another date by then, nothing is added.
+
 ### Finishing
 
 - Adding an entry to a finished Workout opens it again.
