@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.InMemorySettings
+import com.bigsky033.monkmode.gymlog.data.SettingsStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -19,10 +22,12 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import java.time.Duration
 import java.time.LocalDate
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.robolectric.Shadows.shadowOf
 
 /** The Calendar tab with a database of its own, so that a test can start in the middle of a Workout. */
 class CalendarOnScreen(
@@ -34,6 +39,7 @@ class CalendarOnScreen(
     private val clock = TestClock()
     private val catalog = CatalogStore(database, writes)
     private val workouts = WorkoutStore(database, writes, clock)
+    private val settings = SettingsStore(InMemorySettings(), writes)
     val today: LocalDate = LocalDate.now(clock)
 
     /** What Android keeps when it ends the app: of the ViewModel, and of the screen. */
@@ -58,7 +64,7 @@ class CalendarOnScreen(
     }
 
     private fun start() {
-        viewModel = newCalendarViewModel(database, writes, clock, savedState)
+        viewModel = newCalendarViewModel(database, writes, clock, savedState, settings)
         showAgain()
         app.waitUntil(WAIT_LIMIT) {
             // Only this lets the screen go on
@@ -78,6 +84,13 @@ class CalendarOnScreen(
         viewModel.viewModelScope.cancel()
         clock.time = clock.time.plusMinutes(minutes)
         start()
+    }
+
+    /** Lets the clock and everything that waits on the main thread go on together, one second after the other. */
+    fun pass(seconds: Int) = repeat(seconds) {
+        app.waitForIdle()
+        clock.time = clock.time.plusSeconds(1)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     }
 
     /** Builds the screen anew, as Android does when the phone is turned. */
