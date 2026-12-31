@@ -143,6 +143,12 @@ class ScreenContrastTest {
     fun `a Superset is easy to read in the dark theme`() = assertSuperset(darkTheme = true)
 
     @Test
+    fun `the Routines are easy to read in the light theme`() = assertRoutines(darkTheme = false)
+
+    @Test
+    fun `the Routines are easy to read in the dark theme`() = assertRoutines(darkTheme = true)
+
+    @Test
     fun `the message about a failed write is easy to read in the light theme`() =
         assertNotSaved(darkTheme = false)
 
@@ -176,6 +182,7 @@ class ScreenContrastTest {
         assertEasyToRead()
 
         open(Tab.Routines)
+        waitFor(hasText(text(R.string.routines_empty)))
         assertEasyToRead()
 
         open(Tab.Exercises)
@@ -504,6 +511,60 @@ class ScreenContrastTest {
     private fun tap(matcher: SemanticsMatcher) {
         waitFor(matcher)
         app.onNode(matcher).performClick()
+    }
+
+    private fun assertRoutines(darkTheme: Boolean) {
+        show(darkTheme) { MonkModeApp() }
+        open(Tab.Routines)
+        click(hasText(text(R.string.routines_new_button)))
+        val create = hasText(text(R.string.routines_create))
+        waitFor(create)
+        // The button does nothing yet
+        assertEasyToRead()
+        write(R.string.routine_name, "Bodyweight day")
+        assertEasyToRead()
+        click(create)
+        app.waitUntilDoesNotExist(create, WAIT_LIMIT)
+
+        val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
+        listOf("Air squat", "Wall sit").forEach {
+            click(hasText(text(R.string.logging_add_exercise_button)))
+            waitFor(search)
+            app.onNode(search).performTextReplacement(it)
+            tap(hasText(text(R.string.exercises_create, it)))
+            tap(hasText(text(R.string.create_exercise_create)))
+            app.waitUntilDoesNotExist(hasText(text(R.string.logging_add_exercise)), WAIT_LIMIT)
+        }
+        // One entry with everything, and one with only a number. Without it, nobody would see the name of its field.
+        val labels = listOf(
+            R.string.routine_target_sets to "4",
+            R.string.routine_target_reps to "20–25",
+            R.string.logging_note to "천천히 내려가기"
+        )
+        labels.forEach { (label, text) ->
+            val fields = app.onAllNodes(hasSetTextAction() and hasText(text(label)))
+            fields[0].performTextReplacement(text)
+        }
+        app.onAllNodes(isNumberField() and hasText(text(R.string.routine_target_sets)))[1]
+            .performTextReplacement("3")
+        assertEasyToRead()
+
+        click(hasContentDescription(text(R.string.menu_of, "Air squat")))
+        waitFor(hasText(text(R.string.logging_place, 1, 2)))
+        assertEasyToRead()
+        click(hasText(text(R.string.routine_remove_entry)))
+        waitFor(hasText(text(R.string.undo)))
+        assertEasyToRead()
+
+        goBack()
+        waitFor(hasText("Bodyweight day") and hasClickAction())
+        assertEasyToRead()
+        click(hasContentDescription(text(R.string.menu_of, "Bodyweight day")))
+        waitFor(hasText(text(R.string.routine_copy)))
+        assertEasyToRead()
+        click(hasText(text(R.string.routine_delete)))
+        waitFor(hasText(text(R.string.routine_delete_question, "Bodyweight day")))
+        assertEasyToRead()
     }
 
     private fun assertNotSaved(darkTheme: Boolean) {
