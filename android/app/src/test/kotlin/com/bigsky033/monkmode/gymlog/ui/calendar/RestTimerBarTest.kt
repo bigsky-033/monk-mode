@@ -1,15 +1,20 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.theme.MonkModeTheme
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -35,6 +41,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w360dp-h640dp")
@@ -254,6 +261,38 @@ class RestTimerBarTest {
         assertTrue(app.onNode(undo).fetchSemanticsNode().boundsInRoot.bottom <= bar.top)
         assertEquals(bar, app.onNode(startButton).fetchSemanticsNode().boundsInRoot)
         app.onNode(startButton).assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `it is soft blue only while it runs, in the light theme`() = assertColors(darkTheme = false)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `it is soft blue only while it runs, in the dark theme`() = assertColors(darkTheme = true)
+
+    private fun assertColors(darkTheme: Boolean) {
+        lateinit var colors: ColorScheme
+        calendar.show(entry())
+        calendar.showAgain { content ->
+            MonkModeTheme(darkTheme) {
+                colors = MaterialTheme.colorScheme
+                content()
+            }
+        }
+        waitFor(startButton)
+        assertEquals(colors.surfaceContainer, cornerOfBar())
+        start()
+        assertEquals(colors.primaryContainer, cornerOfBar())
+        settle()
+        app.onNode(stopButton).performClick()
+        waitFor(startButton)
+        assertEquals(colors.surfaceContainer, cornerOfBar())
+    }
+
+    /** The bar is the last thing on the screen. */
+    private fun cornerOfBar() = app.onRoot().captureToImage().toPixelMap().let {
+        it[0, it.height - 1]
     }
 
     @Test

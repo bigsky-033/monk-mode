@@ -1,10 +1,12 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,9 +40,14 @@ import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 fun RestTimerBar(viewModel: CalendarViewModel) {
     val state by viewModel.restTimer.collectAsStateWithLifecycle()
     val isRunning = state?.isRunning == true
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    val colors = MaterialTheme.colorScheme
+    val background = if (isRunning) colors.primaryContainer else colors.surfaceContainer
+    Surface(
+        color = background,
+        contentColor = if (isRunning) colors.onPrimaryContainer else colors.onSurface
+    ) {
         Column {
-            HorizontalDivider()
+            HorizontalDivider(color = if (isRunning) background else colors.outlineVariant)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -72,6 +79,7 @@ private fun RestTime(time: MinutesAndSeconds, modifier: Modifier) {
 
 @Composable
 private fun StartOrStop(isRunning: Boolean, viewModel: CalendarViewModel) {
+    val colors = MaterialTheme.colorScheme
     val description =
         stringResource(
             if (isRunning) R.string.rest_timer_stop_spoken else R.string.rest_timer_start_spoken
@@ -85,7 +93,11 @@ private fun StartOrStop(isRunning: Boolean, viewModel: CalendarViewModel) {
     val isSecondTap = hasChanged || isNew || hasKeyboardClosed
     OutlinedButton(
         onClick = if (isRunning) viewModel::stopRestTimer else viewModel::startRestTimer,
-        modifier = Modifier.ignoreTaps(isSecondTap).heightIn(min = 48.dp)
+        modifier = Modifier.ignoreTaps(isSecondTap).heightIn(min = 48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (isRunning) colors.onPrimaryContainer else colors.primary
+        ),
+        border = BorderStroke(1.dp, if (isRunning) colors.onPrimaryContainer else colors.outline)
     ) {
         Text(
             text = stringResource(

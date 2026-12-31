@@ -321,6 +321,11 @@ class ScreenContrastTest {
         // With all Sets ticked, the unit is not a button
         assertEasyToRead()
 
+        // So far, the Rest Timer was stopped
+        click(hasContentDescription(text(R.string.rest_timer_start_spoken)))
+        waitFor(hasContentDescription(text(R.string.rest_timer_stop_spoken)))
+        assertEasyToRead()
+
         tap(hasText(text(R.string.logging_add_set)))
         waitFor(hasContentDescription(text(R.string.logging_tick_of_set, 2)))
         // So that the first Set shows its unit
