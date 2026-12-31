@@ -1,0 +1,246 @@
+package com.bigsky033.monkmode.gymlog.ui
+
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.gymlog.data.GymLogData
+import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.domain.Backup
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+
+/** An entry, and the number that the user has typed there. */
+data class Line(val id: String, val exerciseId: String, val number: Int?)
+
+/** What the user can do with a Workout or a Routine in [AnyOrder]. */
+interface Editable<T : Any> : OnSlowPhone<T> {
+    /** What is there at the beginning. */
+    val first: T
+
+    /** What the user begins with after they have deleted it. Null when they cannot delete it on this screen. */
+    val new: T?
+
+    /** What the database must not do any more, so that neither a change nor a deletion can be saved. */
+    val refused: List<String>
+
+    suspend fun addFirst()
+    fun findUnsaved(): T?
+    fun lines(content: T): List<Line>
+    fun type(content: T, line: Line, number: Int): T
+    fun add(content: T, exercise: Exercise): T
+    fun remove(content: T, line: Line): T
+}
+
+/**
+ * The user, the database and the screen of a [SlowPhone] go on in an order that [random] chooses. What the user has typed
+ * is on screen at every moment. Whenever nothing is on its way any more, the screen shows what is saved.
+ */
+class AnyOrder<T : Any>(
+    private val random: Random,
+    private val database: GymLogDatabase,
+    editable: (GymLogDatabase, WriteQueue) -> Editable<T>
+) {
+    private val writes = WriteQueue()
+    private val content = editable(database, writes)
+    private val phone = SlowPhone(writes, content)
+    private val shown = phone.shown
+
+    /** What the user has made of it, however much of that is still on its way. Null after they have deleted it. */
+    private var expected: List<Line>? = content.lines(content.first)
+
+    /** What Undo brings back. Null when there is nothing to undo. */
+    private var undo: Pair<T, List<Line>?>? = null
+    private var moving: Job? = null
+    private var lastNumber = 0
+    private var isLoaded = false
+    private var isRefusing = false
+
+    suspend fun run() {
+        // In a queue of its own, because the stores of this one belong to the gym log that comes now
+        replaceGymLog(WriteQueue())
+        content.addFirst()
+        onScreen { shown.load() }
+        val following = onScreen { shown.follow() }
+        repeat(3) {
+            repeat(25) { step() }
+            rest()
+            // Every save() and every load() has ended
+            val waiting = phone.screen.coroutineContext.job.children.toList()
+            assertEquals(listOf(following), waiting)
+            checkSaved()
+        }
+    }
+
+    private suspend fun step() {
+        when (random.nextInt(22)) {
+            in 0..1 -> type()
+            2 -> add()
+            3 -> remove()
+            4 -> undo()
+            5 -> onScreen { shown.save() }
+            in 6..7 -> move()
+            in 8..9 -> onScreen { shown.load() }
+            in 10..12 -> if (isRefusing) accept() else refuse()
+            else -> goOn()
+        }
+        check()
+    }
+
+    private fun onScreen(block: suspend CoroutineScope.() -> Unit) =
+        phone.screen.launch(start = CoroutineStart.UNDISPATCHED, block = block)
+
+    /** The database or the screen does something. Returns whether there was anything to do. */
+    private suspend fun goOn(): Boolean {
+        val possible = buildList<suspend () -> Unit> {
+            if (phone.turns.isNotEmpty()) add { phone.takeTurn() }
+            if (phone.hasNews) add { phone.tellNews() }
+            if (phone.work.isNotEmpty()) add { phone.work.removeAt(nextWork()).run() }
+        }
+        possible.randomOrNull(random)?.invoke()
+        return possible.isNotEmpty()
+    }
+
+    /** Most often the newest work, so that an older one can stall for long. */
+    private fun nextWork() = phone.work.size.let {
+        if (random.nextInt(4) == 0) random.nextInt(it) else it - 1
+    }
+
+    /** Goes on until nothing is on its way any more. */
+    private suspend fun rest() {
+        repeat(1000) {
+            if (!goOn()) return
+            check()
+        }
+        error("It never ends")
+    }
+
+    private fun check() {
+        val now = shown.now
+        if (now != null) isLoaded = true
+        if (!isLoaded) return
+        val lines = now?.let(content::lines)
+        assertEquals(expected?.map { it.id to it.number }, lines?.map { it.id to it.number })
+    }
+
+    /** Only when nothing is on its way any more. */
+    private suspend fun checkSaved() {
+        assertTrue(isLoaded)
+        if (writes.failure.value == null) {
+            checkShown()
+            // Nothing is left to do for another save()
+            onScreen { shown.save() }
+            assertTrue(phone.turns.isEmpty())
+        }
+        if (!saveAgain()) {
+            assertTrue(isRefusing)
+            assertNotNull(writes.failure.value)
+            assertEquals(shown.now, content.findUnsaved())
+            accept()
+            assertTrue(saveAgain())
+        }
+        checkShown()
+        writes.failure.value?.let(writes::clear)
+    }
+
+    private suspend fun checkShown() {
+        assertEquals(expected, shown.now?.let(content::lines))
+        assertEquals(content.read(), shown.now)
+        assertNull(content.findUnsaved())
+    }
+
+    private suspend fun saveAgain(): Boolean {
+        var isSaved = false
+        onScreen { isSaved = shown.save() }
+        rest()
+        return isSaved
+    }
+
+    /** To another date. The Workout is saved first, but nobody waits for that any more when the user moves again. */
+    private fun move() {
+        moving?.cancel()
+        moving = onScreen { shown.save() }
+    }
+
+    private fun type() {
+        val line = shown.now?.let(content::lines)?.randomOrNull(random) ?: return add()
+        val number = ++lastNumber
+        shown.change { content.type(it, line, number) }
+        expected = expected?.map { if (it.id == line.id) it.copy(number = number) else it }
+        undo = null
+    }
+
+    private fun add() {
+        if (!isLoaded) return
+        val before = shown.now ?: content.new ?: return
+        shown.replace(content.add(before, exercises.random(random)))
+        val added = shown.now?.let(content::lines).orEmpty() - content.lines(before).toSet()
+        expected = expected.orEmpty() + added
+        undo = null
+    }
+
+    private fun remove() {
+        val before = shown.now ?: return
+        val linesBefore = expected
+        val line = content.lines(before).randomOrNull(random)
+        if (content.new != null && random.nextInt(4) == 0) {
+            shown.replace(null)
+            expected = null
+        } else if (line != null) {
+            shown.change { content.remove(it, line) }
+            expected = expected?.filter { it.id != line.id }
+        }
+        undo = before to linesBefore
+    }
+
+    private fun undo() {
+        val (before, linesBefore) = undo ?: return
+        undo = null
+        shown.replace(before)
+        expected = linesBefore
+    }
+
+    private suspend fun refuse() {
+        content.refused.forEachIndexed { number, write ->
+            execute(
+                "CREATE TRIGGER refuse$number BEFORE $write " +
+                    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+            )
+        }
+        isRefusing = true
+    }
+
+    private suspend fun accept() {
+        content.refused.indices.forEach { execute("DROP TRIGGER IF EXISTS refuse$it") }
+        isRefusing = false
+    }
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
+
+    /** By one that has only the [exercises]. */
+    private suspend fun replaceGymLog(writes: WriteQueue) {
+        val new = Backup(exercises, routines = emptyList(), workouts = emptyList())
+        // Otherwise it would be refused, too
+        GymLogData(database, writes, TestClock()).replaceAll(new) { _, _ -> accept() }
+    }
+
+    companion object {
+        val squat = newExercise("백 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        val benchPress = newExercise("벤치프레스", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        private val legExtension =
+            newExercise("레그 익스텐션", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        private val exercises = listOf(squat, benchPress, legExtension)
+    }
+}
