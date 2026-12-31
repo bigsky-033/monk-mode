@@ -10,8 +10,10 @@ import com.bigsky033.monkmode.gymlog.data.EndedRest
 import com.bigsky033.monkmode.gymlog.data.FinishedWorkouts
 import com.bigsky033.monkmode.gymlog.data.RestTimer
 import com.bigsky033.monkmode.gymlog.data.RestTimerState
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
@@ -75,7 +77,12 @@ sealed interface CalendarState {
         val calendar: CalendarDays
     }
 
-    data class NoWorkout(override val date: LocalDate, override val calendar: CalendarDays) : OfDate
+    data class NoWorkout(
+        override val date: LocalDate,
+        override val calendar: CalendarDays,
+        /** What the user can start with, in their order. */
+        val routines: List<RoutineChoice>
+    ) : OfDate
 
     data class Logging(
         override val date: LocalDate,
@@ -98,6 +105,17 @@ sealed interface CalendarState {
 }
 
 data class EntryState(val entry: WorkoutEntry, val exercise: Exercise, val isOpen: Boolean)
+
+/** A [routine] that the user can choose, with its [exercises], also the hidden ones. */
+data class RoutineChoice(val routine: Routine, val exercises: List<Exercise>)
+
+/** In one value, so that the Routines always have their Exercises. */
+private class Choices(val exercises: List<Exercise>, routines: List<Routine>) {
+    private val byId = exercises.associateBy { it.id }
+    val routines = routines.map { routine ->
+        RoutineChoice(routine, routine.entries.mapNotNull { byId[it.exerciseId] }.distinct())
+    }
+}
 
 /** What the user wants to see of the calendar. */
 private data class CalendarView(
@@ -126,6 +144,7 @@ class CalendarViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val workouts: WorkoutStore,
     catalog: CatalogStore,
+    routines: RoutineStore,
     private val timer: RestTimer,
     private val finished: FinishedWorkouts,
     private val clock: Clock
@@ -168,7 +187,7 @@ class CalendarViewModel @Inject constructor(
         get() = if (moving?.isActive == true) nextView else view
 
     /** Null while the database is read. Shared by all dates, so that the next one does not wait for it. */
-    private val catalogExercises = catalog.observeAll()
+    private val choices = combine(catalog.observeAll(), routines.observeAll(), ::Choices)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Null while the database is read. */
@@ -188,11 +207,11 @@ class CalendarViewModel @Inject constructor(
         view: CalendarView
     ): Flow<CalendarState.OfDate> = combine(
         shown.workout,
-        catalogExercises.filterNotNull(),
+        choices.filterNotNull(),
         openEntryId,
         addingTo,
         workoutDates.filterNotNull()
-    ) { workout, exercises, openEntryId, addingTo, workoutDates ->
+    ) { workout, choices, openEntryId, addingTo, workoutDates ->
         val date = shown.date
         val calendar = calendarDays(
             selected = date,
@@ -201,9 +220,9 @@ class CalendarViewModel @Inject constructor(
             isMonth = view.wantsMonth ?: !workout.isInProgress,
             month = view.otherMonth ?: YearMonth.from(date)
         )
-        val entries = workout?.let { entries(it, exercises, openEntryId) }.orEmpty()
+        val entries = workout?.let { entries(it, choices.exercises, openEntryId) }.orEmpty()
         when {
-            workout == null -> CalendarState.NoWorkout(date, calendar)
+            workout == null -> CalendarState.NoWorkout(date, calendar, choices.routines)
             workout.finished -> CalendarState.Reading(date, calendar, entries, workout.note)
             else -> CalendarState.Logging(date, calendar, entries, workout.note, addingTo == date)
         }
@@ -484,6 +503,19 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
+    /** Starts a Workout with the entries of a Routine, and opens the first one. */
+    fun start(choice: RoutineChoice) = startOn { date ->
+        choose(date)
+        // Without an answer from the database, it looks as if the date had no Workout. If it has one, that one stays.
+        workouts.edit(date) { it }.onSuccess { saved ->
+            if (saved == null && shown?.date == date) {
+                val workout = Workout(date).add(choice.routine, choice.exercises)
+                replaceWithUndo(workout, R.string.calendar_started)
+                openEntryId.value = workout.entries.firstOrNull()?.id
+            }
+        }
+    }
+
     /**
      * Lets [start] begin a Workout on the date that the user has chosen, or else today. Midnight can have passed since the
      * app has chosen the date. Nothing starts on a date in the future.
@@ -722,7 +754,8 @@ class CalendarViewModel @Inject constructor(
     }
 
     /**
-     * For a change that takes something away. Without [after], it is the whole Workout. The [text] says what happened.
+     * For a change that the user may want to take back. Without [after], the whole Workout goes. The [text] says what
+     * happened.
      *
      * Undo also opens the entry that is open now. So whoever opens another one does it after this.
      */
@@ -741,7 +774,8 @@ class CalendarViewModel @Inject constructor(
                 if (before == null || onScreen.value.shown == shown) {
                     shown.replace(before)
                     openEntryId.value = openBefore
-                    goOnWithRest(rest)
+                    // Without the new Workout, nobody is resting any more
+                    if (before == null) stopRestTimerWhenOver() else goOnWithRest(rest)
                 } else {
                     // The change came during a slow move to another date. There, nobody would save it again.
                     bringBack(text, listOf(before), rest) { after }

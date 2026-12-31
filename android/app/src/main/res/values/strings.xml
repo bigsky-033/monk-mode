@@ -45,6 +45,7 @@
     <string name="calendar_is_today">today</string>
     <string name="calendar_has_workout">workout</string>
     <string name="calendar_start_empty">Start empty</string>
+    <string name="calendar_started">Workout started</string>
     <string name="calendar_future">You can’t log a future date.</string>
     <string name="logging_add_exercise">Add exercise</string>
     <string name="logging_add_exercise_button">+ Add exercise</string>

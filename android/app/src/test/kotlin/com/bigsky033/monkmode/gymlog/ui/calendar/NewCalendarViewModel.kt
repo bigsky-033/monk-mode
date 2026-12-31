@@ -6,6 +6,7 @@ import com.bigsky033.monkmode.gymlog.data.FinishedWorkouts
 import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
 import com.bigsky033.monkmode.gymlog.data.InMemorySettings
 import com.bigsky033.monkmode.gymlog.data.RestTimer
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.SettingsStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -25,6 +26,7 @@ fun newCalendarViewModel(
         saved,
         workouts,
         CatalogStore(database, writes),
+        RoutineStore(database, writes),
         RestTimer(settings, workouts, clock),
         finished,
         clock
