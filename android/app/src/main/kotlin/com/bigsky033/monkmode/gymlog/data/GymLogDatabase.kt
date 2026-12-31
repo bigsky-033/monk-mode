@@ -34,7 +34,7 @@ abstract class GymLogDatabase : RoomDatabase() {
 /**
  * The app and the tests both open the database with this, so a migration that Room cannot write itself belongs here. The
  * [driver] of the app is a [BundledSQLiteDriver]. Its SQLite comes with the app, because the one of the phone is older on
- * older phones.
+ * older phones. The tests have the same SQLite, with a driver that also lets them close a database.
  */
 fun RoomDatabase.Builder<GymLogDatabase>.open(driver: SQLiteDriver): GymLogDatabase =
     setDriver(driver).build()

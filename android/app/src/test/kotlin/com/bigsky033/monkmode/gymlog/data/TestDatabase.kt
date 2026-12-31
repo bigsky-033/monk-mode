@@ -23,11 +23,11 @@ import kotlinx.serialization.json.jsonPrimitive
 fun inMemoryDatabase(queries: CoroutineDispatcher = Dispatchers.IO): GymLogDatabase =
     Room.inMemoryDatabaseBuilder<GymLogDatabase>()
         .setQueryCoroutineContext(queries)
-        .open(BundledSQLiteDriver())
+        .open(WaitingDriver())
         .also { runBlocking { it.useReaderConnection { } } }
 
 fun openDatabase(file: File): GymLogDatabase =
-    Room.databaseBuilder<GymLogDatabase>(file.path).open(BundledSQLiteDriver())
+    Room.databaseBuilder<GymLogDatabase>(file.path).open(WaitingDriver())
 
 inline fun <T> GymLogDatabase.use(block: (GymLogDatabase) -> T): T = try {
     block(this)
