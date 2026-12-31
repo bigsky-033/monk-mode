@@ -33,6 +33,7 @@ import kotlinx.coroutines.withTimeout
 class AutomaticBackups @Inject constructor(
     @ApplicationContext private val context: Context,
     private val saver: BackupSaver,
+    private val data: GymLogData,
     private val settings: SettingsStore,
     private val imports: BackupImports,
     finished: FinishedWorkouts
@@ -63,7 +64,7 @@ class AutomaticBackups @Inject constructor(
     init {
         scope.launch {
             // What is finished during a Backup leads to only one more, because this skips all numbers but the last
-            finished.count.collect { if (it > 0) safely { save() } }
+            finished.count.collect { if (it > 0) safely { save(isQuiet = false) } }
         }
     }
 
@@ -89,7 +90,7 @@ class AutomaticBackups @Inject constructor(
             before
         }
         if (before != null) giveAccessBack(before)
-        save()
+        save(isQuiet = false)
     }
 
     /** Only after a running Backup, which still needs it, and not when the user has chosen the same folder again. */
@@ -100,20 +101,35 @@ class AutomaticBackups @Inject constructor(
         }
     }
 
+    /**
+     * The app was opened. If the last Backup did not work, or if the app was ended before it was done, this makes up for it.
+     * On a new phone, the first time finds out that the folder is not there. The user only sees it in Settings.
+     */
+    fun tryAgain(): Job = scope.launch {
+        safely { turn.withLock { if (isMissing()) saveNow(isQuiet = true) } }
+    }
+
+    private suspend fun isMissing(): Boolean {
+        val status = status.first()
+        val folder = status.folder ?: return false
+        return status.trouble != null || !open(folder.address).hasAccess ||
+            data.isAnyFinishedSince(status.lastSaved ?: Instant.EPOCH)
+    }
+
     private fun open(address: String) = BackupFolder(context.contentResolver, address.toUri())
 
-    private suspend fun save() = turn.withLock { saveNow() }
+    private suspend fun save(isQuiet: Boolean) = turn.withLock { saveNow(isQuiet) }
 
-    private suspend fun saveNow() {
+    private suspend fun saveNow(isQuiet: Boolean) {
         val folder = settings.backup.first().folder ?: return
-        if (saveTo(folder) == null) return
+        if (saveTo(folder, isQuiet) == null) return
         // It has a time of its own, and the user does not hear of it. The Backup is there, and the next one makes up for it.
         runCatching { inTime { saver.deleteOlder(open(folder.address)) } }
             .onFailure { Log.w("MonkMode", "Older Automatic Backups are still there", it) }
     }
 
     /** Returns null when there is no new one. */
-    private suspend fun saveTo(folder: ChosenFolder): Instant? {
+    private suspend fun saveTo(folder: ChosenFolder, isQuiet: Boolean): Instant? {
         val result = runCatching {
             imports.withoutImport { inTime { saver.saveTo(open(folder.address)) } }
         }
@@ -132,7 +148,8 @@ class AutomaticBackups @Inject constructor(
         val isStored = settings.changeBackup(change).isSuccess
         val now = settings.backup.first()
         unstored.value = if (isStored) null else change(now)
-        if (now.folder == folder) mutableFailure.value = trouble
+        val isNews = trouble == null || !isQuiet
+        if (isNews && now.folder == folder) mutableFailure.value = trouble
         return result.getOrNull()
     }
 

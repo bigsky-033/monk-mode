@@ -49,6 +49,14 @@ class GymLogData @Inject constructor(
     }
 
     /**
+     * Whether a Workout was finished after this [time]. One from the future does not count, because the clock was wrong. It
+     * would be new again each time.
+     */
+    suspend fun isAnyFinishedSince(time: Instant): Boolean = writes.read {
+        database.workouts().isAnyFinished(time.toEpochMilli(), until = clock.millis())
+    }
+
+    /**
      * Puts [new] in the place of everything that is there. [keep] first gets all of that, as from [readAll], and nothing
      * can change in between. It also gets the number that [replacements] will be, and that becomes true in the same moment
      * as the new data is there, also when the phone goes off meanwhile.

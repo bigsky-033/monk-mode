@@ -48,6 +48,7 @@ class BackupTestPhone(root: File) : AutoCloseable {
         AutomaticBackups(
             phone.context,
             BackupSaver(phone.data, settings, clock),
+            phone.data,
             settings,
             imports,
             finished

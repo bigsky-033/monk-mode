@@ -33,6 +33,13 @@ interface WorkoutDao {
     @Query("SELECT EXISTS (SELECT 1 FROM workout WHERE finished = 0)")
     suspend fun isAnyInProgress(): Boolean
 
+    /** Only by the time of the last change, whatever the date of the Workout is. */
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM workout WHERE finished = 1 " +
+            "AND changed_at > :after AND changed_at <= :until)"
+    )
+    suspend fun isAnyFinished(after: Long, until: Long): Boolean
+
     /** All Workouts in progress from before [today] that were changed last before [lastChange]. */
     @Transaction
     @Query(
