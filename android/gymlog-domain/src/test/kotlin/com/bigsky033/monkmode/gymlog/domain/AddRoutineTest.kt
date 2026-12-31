@@ -92,7 +92,9 @@ class AddRoutineTest {
     }
 
     @Test
-    fun `without entries it adds nothing`() {
-        assertEquals(empty, empty.add(newRoutine("맨몸 데이"), exercises))
+    fun `without entries it changes nothing, also not that a Workout is finished`() {
+        listOf(empty, empty.copy(finished = true)).forEach {
+            assertEquals(it, it.add(newRoutine("맨몸 데이"), exercises))
+        }
     }
 }
