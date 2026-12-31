@@ -1,0 +1,116 @@
+{
+  "format": "monk-mode/gym-log",
+  "version": 1,
+  "exportedAt": "2030-05-14T19:32:00+09:00",
+  "exercises": [
+    {
+      "id": "ex-1",
+      "name": "스트레칭",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "done"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-2",
+      "name": "벤치프레스",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "weight_reps",
+          "defaultUnit": "kg"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-3",
+      "name": "에어 스쿼트",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "reps"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-4",
+      "name": "월 싯",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "time"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": true
+    }
+  ],
+  "routines": [
+    {
+      "id": "ro-1",
+      "name": "벤치 데이",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "targetSets": 1,
+          "targetReps": "",
+          "note": ""
+        },
+        {
+          "exerciseId": "ex-2",
+          "targetSets": 5,
+          "targetReps": "5",
+          "note": ""
+        },
+        {
+          "exerciseId": "ex-1",
+          "targetReps": "",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "ro-2",
+      "name": "맨몸 데이",
+      "entries": [
+        {
+          "exerciseId": "ex-3",
+          "targetSets": 4,
+          "targetReps": "20–25",
+          "note": "천천히 내려가기"
+        },
+        {
+          "exerciseId": "ex-4",
+          "targetReps": "45–60",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "ro-3",
+      "name": "벤치 데이",
+      "entries": []
+    }
+  ],
+  "workouts": []
+}

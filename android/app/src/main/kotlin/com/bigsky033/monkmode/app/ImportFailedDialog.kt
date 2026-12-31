@@ -88,6 +88,7 @@ private val BackupProblem.text
         BackupProblem.WrongDate -> R.string.import_wrong_date
         BackupProblem.WrongValues -> R.string.import_wrong_values
         BackupProblem.DifferentWeights -> R.string.import_different_weights
+        BackupProblem.NoTargetSets -> R.string.import_no_target_sets
         BackupProblem.NegativeNumber -> R.string.import_negative_number
         BackupProblem.WrongNumber -> R.string.import_wrong_number
     }

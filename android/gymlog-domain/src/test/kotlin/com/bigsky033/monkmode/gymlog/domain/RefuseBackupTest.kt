@@ -37,9 +37,7 @@ class RefuseBackupTest {
 
     /** They belong to version 1, but this app does not have them yet. */
     @Test
-    fun `a file with Routines and Targets`() {
-        val routine = "{\"id\": \"r\", \"name\": \"Bench day\", \"entries\": []}"
-        assertRefused(BackupProblem.NewerVersion, "\"routines\": []" to "\"routines\": [$routine]")
+    fun `a Workout that was started from a Routine`() {
         val entry = "\"exerciseId\": \"ex-5\""
         listOf("\"routineId\": \"r\"", "\"targetSets\": 3").forEach {
             assertRefused(BackupProblem.NewerVersion, entry to "$entry, $it")

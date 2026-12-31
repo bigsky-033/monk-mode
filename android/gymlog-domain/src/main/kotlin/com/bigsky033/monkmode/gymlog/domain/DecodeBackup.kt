@@ -32,13 +32,13 @@ enum class BackupProblem {
     /** An Exercise Type or a unit that the app does not know. */
     UnknownType,
 
-    /** A Workout uses an Exercise that is not in the file. */
+    /** A Workout or a Routine uses an Exercise that is not in the file. */
     MissingExercise,
 
     /** Two Exercises have the same name, as their own name or as an Alias. Or two Parts of a Superset have. */
     DuplicateName,
 
-    /** An Exercise, a Part, an Alias or a Tag has no name. */
+    /** An Exercise, a Part, an Alias, a Tag or a Routine has no name. */
     MissingName,
 
     /** Two Workouts have the same date. */
@@ -52,6 +52,9 @@ enum class BackupProblem {
 
     /** The Parts of a Superset have different copies of their Shared Weight. */
     DifferentWeights,
+
+    /** The Target of a Routine Entry has 0 Sets. Without a Target, it would have no number at all. */
+    NoTargetSets,
 
     NegativeNumber,
 
@@ -138,16 +141,17 @@ private fun checkLetters(file: InputStream) {
 }
 
 private fun BackupFile.toBackup(): Backup {
-    if (routines.isNotEmpty()) refuse(BackupProblem.NewerVersion)
     val exercises = exercises.map { it.toExercise() }
     if (exercises.map { it.id }.hasRepeated()) refuse(BackupProblem.Damaged)
     val names = exercises.flatMap { it.names }
     if (names.map(::nameKey).hasRepeated()) refuse(BackupProblem.DuplicateName)
 
     val byId = exercises.associateBy { it.id }
+    val routines = routines.map { it.toRoutine(byId.keys) }
+    if (routines.map { it.id }.hasRepeated()) refuse(BackupProblem.Damaged)
     val workouts = workouts.map { it.toWorkout(byId) }
     if (workouts.map { it.workout.date }.hasRepeated()) refuse(BackupProblem.DuplicateDate)
-    return Backup(exercises, routines = emptyList(), workouts)
+    return Backup(exercises, routines, workouts)
 }
 
 private fun List<Any>.hasRepeated() = toSet().size < size
@@ -180,6 +184,21 @@ private fun PartInFile.toPart(): Part {
 
 private fun unitNamed(name: String) =
     WeightUnit.entries.find { it.nameInFile == name } ?: refuse(BackupProblem.UnknownType)
+
+private fun RoutineInFile.toRoutine(exerciseIds: Set<String>): Routine {
+    if (!isName(name)) refuse(BackupProblem.MissingName)
+    return Routine(id, name, entries.map { it.toEntry(exerciseIds) })
+}
+
+private fun RoutineEntryInFile.toEntry(exerciseIds: Set<String>): RoutineEntry {
+    if (exerciseId !in exerciseIds) refuse(BackupProblem.MissingExercise)
+    if (targetSets != null) {
+        if (targetSets < 0) refuse(BackupProblem.NegativeNumber)
+        if (targetSets == 0) refuse(BackupProblem.NoTargetSets)
+        if (targetSets > MOST_TARGET_SETS) refuse(BackupProblem.WrongNumber)
+    }
+    return RoutineEntry(newId(), exerciseId, targetSets, targetReps, note)
+}
 
 private fun WorkoutInFile.toWorkout(exercises: Map<String, Exercise>): SavedWorkout {
     val entries = entries.map {

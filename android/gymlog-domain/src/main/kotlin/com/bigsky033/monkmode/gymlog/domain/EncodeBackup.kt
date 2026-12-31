@@ -35,7 +35,7 @@ private fun Backup.toFile(exportedAt: OffsetDateTime) = BackupFile(
     exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME
         .format(exportedAt.truncatedTo(ChronoUnit.SECONDS)),
     exercises = exercises.map { it.toFile() },
-    routines = emptyList(),
+    routines = routines.map { it.toFile() },
     workouts = workouts.map { it.toFile() }
 )
 
@@ -50,6 +50,14 @@ private fun Exercise.toFile() = ExerciseInFile(
     hidden = hidden
 )
 
+private fun Routine.toFile() = RoutineInFile(
+    id = id,
+    name = name,
+    entries = entries.map {
+        RoutineEntryInFile(it.exerciseId, it.targetSets, it.targetReps, it.note)
+    }
+)
+
 private fun SavedWorkout.toFile() = WorkoutInFile(
     date = workout.date.toString(),
     changedAt = changedAt.toString(),
@@ -60,7 +68,7 @@ private fun SavedWorkout.toFile() = WorkoutInFile(
 
 private fun WorkoutEntry.toFile() = EntryInFile(
     exerciseId = exerciseId,
-    // The next four are only for a Workout that starts from a Routine
+    // The next four are only for a Workout that starts from a Routine, which the app cannot do yet
     routineId = null,
     targetSets = null,
     targetReps = "",

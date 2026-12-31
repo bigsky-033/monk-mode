@@ -37,9 +37,20 @@ internal class ExerciseInFile(
 @Serializable
 internal class PartInFile(val name: String, val type: String, val defaultUnit: String?)
 
-/** The app has no Routines yet. So the list stays empty, and a file with one is refused. */
 @Serializable
-internal class RoutineInFile
+internal class RoutineInFile(
+    val id: String,
+    val name: String,
+    val entries: List<RoutineEntryInFile>
+)
+
+@Serializable
+internal class RoutineEntryInFile(
+    val exerciseId: String,
+    val targetSets: Int?,
+    val targetReps: String,
+    val note: String
+)
 
 @Serializable
 internal class WorkoutInFile(
