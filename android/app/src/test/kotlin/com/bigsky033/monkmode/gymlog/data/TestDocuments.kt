@@ -45,7 +45,13 @@ class TestDocuments : DocumentsProvider() {
     /** What happens before somebody reads a file. */
     var onRead: () -> Unit = {}
 
+    /** What happens before it deletes a file. */
+    var onDelete: () -> Unit = {}
+
     var canDelete = true
+
+    /** Whether it lists everything in a folder twice. */
+    var listsTwice = false
 
     /** What happens before it does anything with a chosen folder. It can throw. */
     var beforeEachCall: () -> Unit = {}
@@ -109,6 +115,7 @@ class TestDocuments : DocumentsProvider() {
     }
 
     override fun deleteDocument(documentId: String) {
+        onDelete()
         if (!canDelete) throw UnsupportedOperationException("Refused by the test")
         // As real ones do, a folder goes with everything that is in it
         file(documentId).deleteRecursively()
@@ -130,7 +137,8 @@ class TestDocuments : DocumentsProvider() {
         sortOrder: String?
     ): Cursor? {
         beforeEachCall()
-        return list(file(parentDocumentId).listFiles().orEmpty().toList())
+        val files = file(parentDocumentId).listFiles().orEmpty().toList()
+        return list(if (listsTwice) files + files else files)
     }
 
     private fun list(files: List<File>) = MatrixCursor(

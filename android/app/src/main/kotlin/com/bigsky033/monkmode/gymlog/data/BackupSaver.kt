@@ -1,18 +1,22 @@
 package com.bigsky033.monkmode.gymlog.data
 
 import android.net.Uri
+import androidx.core.net.toUri
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
 import com.bigsky033.monkmode.gymlog.domain.asInFile
 import com.bigsky033.monkmode.gymlog.domain.automaticBackupName
 import com.bigsky033.monkmode.gymlog.domain.decodeBackup
 import com.bigsky033.monkmode.gymlog.domain.encodeBackup
+import com.bigsky033.monkmode.gymlog.domain.isAutomaticBackup
+import com.bigsky033.monkmode.gymlog.domain.outdatedBackups
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** The app does not get to the folder of the user. */
@@ -63,6 +67,39 @@ class BackupSaver @Inject constructor(
         }
         return time.toInstant()
     }
+
+    /**
+     * Deletes the oldest Automatic Backups, and what is left of one that was interrupted. Only for the time right after a
+     * new one has worked. What cannot be deleted now has another chance after the next one.
+     */
+    suspend fun deleteOlder(folder: BackupFolder) {
+        val status = settings.backup.first()
+        val new = status.files.lastOrNull() ?: return
+        // Never all with such a name: Backups of another phone can be there, too, or from before a new installation
+        val listed = folder.content()
+            .filter { it.isFile && isAutomaticBackup(it.name) }
+            .map { "${it.address}" }
+        val files = status.files.filter { it in listed || it == new }
+        val unknown = files.filter { it in status.unfinished }
+            .associateWith { folder.hasComplete(it) }
+        val complete = files.filter { it !in unknown || unknown[it] == true }
+        val broken = files.filter { unknown[it] == false }
+        // The app behind the folder can have given the new one another name. Then nobody could ever delete it, and only the
+        // old ones would become fewer.
+        val unwanted = if (new in listed) broken + outdatedBackups(complete) else emptyList()
+        val deleted = unwanted.filter {
+            currentCoroutineContext().ensureActive()
+            runCatching { folder.delete(it.toUri()) }.getOrDefault(false)
+        }
+        remember(folder) {
+            it.copy(unfinished = it.unfinished - complete.toSet())
+                .without(status.files - files.toSet() + deleted)
+        }
+    }
+
+    /** Null when it cannot be read right now. */
+    private fun BackupFolder.hasComplete(file: String): Boolean? =
+        runCatching { decodeBackup { read(file.toUri()) } is DecodedBackup.Complete }.getOrNull()
 
     /** Not when the user has chosen another folder meanwhile, or none. */
     private suspend fun remember(folder: BackupFolder, change: (BackupStatus) -> BackupStatus) =
