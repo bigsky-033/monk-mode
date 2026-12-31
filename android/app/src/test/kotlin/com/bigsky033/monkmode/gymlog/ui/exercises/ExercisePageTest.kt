@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +85,58 @@ class ExercisePageTest {
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun `says why a used Exercise cannot have every type, in English`() = assertSaysWhy(
+        fixed = "A workout already uses this exercise, so its type can’t be changed.",
+        onlyWeight = "A workout already uses this exercise, so you can only add a weight."
+    )
+
+    @Test
+    @Config(qualifiers = "ko")
+    fun `says why a used Exercise cannot have every type, in Korean`() = assertSaysWhy(
+        fixed = "이미 기록에 쓴 운동이라 기록 방식을 바꿀 수 없습니다.",
+        onlyWeight = "이미 기록에 쓴 운동이라 무게만 추가할 수 있습니다."
+    )
+
+    private fun assertSaysWhy(fixed: String, onlyWeight: String) {
+        val shown = ExerciseType.entries.associateWith { type ->
+            val exercise = newExercise("Exercise ${type.name}", type, WeightUnit.Kg)
+            showUsed(exercise)
+            waitFor(exercise.name)
+            waitFor(text(R.string.exercise_hide))
+            listOf(fixed, onlyWeight).filter {
+                app.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        val canGetWeight = setOf(ExerciseType.Reps, ExerciseType.Time)
+        assertEquals(
+            ExerciseType.entries.associateWith {
+                listOf(if (it in canGetWeight) onlyWeight else fixed)
+            },
+            shown
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `an unused Exercise has every type instead, and a Superset says that it is fixed`() {
+        val parts = listOf("Box jump", "Burpee")
+            .map { partOf(ExerciseType.Reps, WeightUnit.Kg, it) }
+        val why = hasText("A workout already uses this exercise", substring = true)
+        show(newExercise("Plank", ExerciseType.Time, WeightUnit.Kg))
+        waitFor("Weight + time")
+        ExerciseType.entries.forEach {
+            app.onNode(isSelectable() and hasText(text(it.label))).assertExists()
+        }
+        app.onNode(why).assertDoesNotExist()
+
+        show(newSuperset("Box jump + Burpee", parts))
+        waitFor("The parts of a superset and their types can only be chosen when you create it.")
+        app.onNode(why).assertDoesNotExist()
+    }
+
+    @Test
     fun `hides a used Exercise with one tap, also with two quick ones, and shows it again`() {
         showUsed(newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Kg))
         app.onNodeWithText(text(R.string.exercise_delete)).assertDoesNotExist()
@@ -145,11 +198,13 @@ class ExercisePageTest {
 
     private fun waitFor(text: String) = app.waitUntilExactlyOneExists(hasText(text), WAIT_LIMIT)
 
-    private fun showUsed(exercise: Exercise) {
+    private fun showUsed(exercise: Exercise) = show(exercise, isUsed = true)
+
+    private fun show(exercise: Exercise, isUsed: Boolean = false) {
         val monday = LocalDate.of(2027, 1, 4)
         runBlocking {
             catalog.save(exercise).getOrThrow()
-            workouts.edit(monday) { Workout(monday).add(exercise) }.getOrThrow()
+            if (isUsed) workouts.edit(monday) { Workout(monday).add(exercise) }.getOrThrow()
         }
         val viewModel = ExerciseViewModel(exercise.id, SavedStateHandle(), catalog)
         app.runOnUiThread {

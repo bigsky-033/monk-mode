@@ -192,25 +192,32 @@ private fun Page(
 private fun ExerciseTypes(state: ExerciseState.Shown, viewModel: ExerciseViewModel) {
     val label = stringResource(R.string.create_exercise_type)
     if (state.types.isEmpty()) {
-        Section(label) { Text(state.exercise.typeText()) }
-        if (state.exercise.isSuperset) Parts(state.exercise)
+        val isSuperset = state.exercise.isSuperset
+        Section(label) {
+            Text(state.exercise.typeText())
+            if (!isSuperset) Explanation(stringResource(R.string.exercise_type_fixed))
+        }
+        if (isSuperset) Parts(state.exercise)
         return
     }
     var withWeight by rememberSaveable { mutableStateOf<ExerciseType?>(null) }
     val type = state.exercise.parts.single().type
-    Choice(
-        label = label,
-        options = state.types,
-        selected = type,
-        text = { stringResource(it.label) },
-        onSelect = {
-            when {
-                it == type -> Unit
-                state.isInWorkout -> withWeight = it
-                else -> viewModel.changeType(it)
+    Column {
+        Choice(
+            label = label,
+            options = state.types,
+            selected = type,
+            text = { stringResource(it.label) },
+            onSelect = {
+                when {
+                    it == type -> Unit
+                    state.isInWorkout -> withWeight = it
+                    else -> viewModel.changeType(it)
+                }
             }
-        }
-    )
+        )
+        if (state.isInWorkout) Explanation(stringResource(R.string.exercise_type_only_weight))
+    }
     withWeight?.let { newType ->
         RecordWeightDialog(
             onConfirm = { viewModel.changeType(newType, it) },
@@ -225,6 +232,7 @@ private fun Parts(superset: Exercise) {
     Section(stringResource(R.string.exercise_parts)) {
         superset.parts.forEach { Text(it.name + " · " + stringResource(it.type.label)) }
         if (superset.sharedWeight) Text(stringResource(R.string.create_exercise_same_weight))
+        Explanation(stringResource(R.string.exercise_parts_fixed))
     }
 }
 

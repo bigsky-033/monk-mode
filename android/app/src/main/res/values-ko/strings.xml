@@ -167,6 +167,9 @@
     <string name="exercise_type_cardio">유산소</string>
     <string name="exercise_type_done">완료만</string>
     <string name="exercise_type_superset">슈퍼세트</string>
+    <string name="exercise_type_fixed">이미 기록에 쓴 운동이라 기록 방식을 바꿀 수 없습니다.</string>
+    <string name="exercise_type_only_weight">이미 기록에 쓴 운동이라 무게만 추가할 수 있습니다.</string>
+    <string name="exercise_parts_fixed">슈퍼세트의 동작과 기록 방식은 만들 때만 고를 수 있습니다.</string>
     <string name="exercise_rename">이름 변경</string>
     <string name="exercise_save">저장</string>
     <string name="exercise_add">추가</string>

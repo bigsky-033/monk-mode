@@ -190,6 +190,9 @@
     <string name="exercise_type_cardio">Cardio</string>
     <string name="exercise_type_done">Just done</string>
     <string name="exercise_type_superset">Superset</string>
+    <string name="exercise_type_fixed">A workout already uses this exercise, so its type can’t be changed.</string>
+    <string name="exercise_type_only_weight">A workout already uses this exercise, so you can only add a weight.</string>
+    <string name="exercise_parts_fixed">The parts of a superset and their types can only be chosen when you create it.</string>
     <string name="exercise_rename">Rename</string>
     <string name="exercise_save">Save</string>
     <string name="exercise_add">Add</string>
