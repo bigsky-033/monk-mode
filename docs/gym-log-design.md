@@ -83,7 +83,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 
 ## Backup file
 
-`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. `backup-version-1-routines.json` has the Routines. The fields that link a Workout to its Routine are still missing. Until they are built (#22), an entry has no `routineId` and `targetSets`, and empty texts for the other two:
+`BackupFile` in `:gymlog-domain` describes version 1, and `backup-version-1.json` in its tests is a complete example. `backup-version-1-routines.json` has the Routines, and `backup-version-1-weight-time.json` the Exercise Type weight and time. The fields that link a Workout to its Routine are still missing. Until they are built (#22), an entry has no `routineId` and `targetSets`, and empty texts for the other two:
 
 ```json
 { "exerciseId": "6f0c…", "routineId": "a91d…", "targetSets": 3, "targetReps": "10–12", "routineNote": "", "note": "", "sets": [] }

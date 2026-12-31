@@ -1,0 +1,142 @@
+{
+  "format": "monk-mode/gym-log",
+  "version": 1,
+  "exportedAt": "2030-05-14T19:32:00+09:00",
+  "exercises": [
+    {
+      "id": "ex-1",
+      "name": "플랭크",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "weight_time",
+          "defaultUnit": "kg"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-2",
+      "name": "슈러그 + 월 싯",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "슈러그",
+          "type": "weight_reps",
+          "defaultUnit": "lb"
+        },
+        {
+          "name": "월 싯",
+          "type": "weight_time",
+          "defaultUnit": "lb"
+        }
+      ],
+      "sharedWeight": true,
+      "fixedNote": "",
+      "hidden": false
+    }
+  ],
+  "routines": [],
+  "workouts": [
+    {
+      "date": "2030-05-12",
+      "changedAt": "2030-05-12T10:05:00Z",
+      "finished": true,
+      "note": "",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "천천히",
+              "values": [
+                {
+                  "unit": "kg",
+                  "seconds": 60
+                }
+              ]
+            },
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "weight": 7.5,
+                  "unit": "kg",
+                  "seconds": 45
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-2",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "weight": 35,
+                  "unit": "lb",
+                  "reps": 15
+                },
+                {
+                  "weight": 35,
+                  "unit": "lb",
+                  "seconds": 50
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2030-05-14",
+      "changedAt": "2030-05-14T10:31:40.250Z",
+      "finished": false,
+      "note": "",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": false,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "weight": 10,
+                  "unit": "lb"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

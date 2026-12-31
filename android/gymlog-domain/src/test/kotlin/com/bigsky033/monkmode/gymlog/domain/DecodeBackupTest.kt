@@ -13,7 +13,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 
 class DecodeBackupTest {
-    /** The stored file has every type, both units, all marks, notes and a Workout in progress. */
+    /** The stored file has every type of the first release, both units, all marks, notes and a Workout in progress. */
     @Test
     fun `reads everything in the stored file of version 1`() {
         val decoded = decode(sample)
