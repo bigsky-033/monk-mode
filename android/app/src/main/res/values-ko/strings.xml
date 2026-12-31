@@ -91,6 +91,12 @@
     <string name="unit_kg">킬로그램</string>
     <string name="unit_lb">파운드</string>
 
+    <string name="rest_timer_start">시작</string>
+    <string name="rest_timer_stop">정지</string>
+    <string name="rest_timer_start_spoken">휴식 타이머 시작</string>
+    <string name="rest_timer_stop_spoken">휴식 타이머 정지</string>
+    <string name="rest_timer_time">휴식 타이머 %1$s</string>
+
     <string name="finish">완료</string>
     <string name="finish_done">운동을 완료했습니다</string>
     <string name="finish_nothing_ticked">완료한 세트가 없습니다</string>

@@ -49,6 +49,7 @@ kover {
                     "LoggingView",
                     "PartName",
                     "ReadingView",
+                    "RestTimerBar",
                     "BackupRow",
                     "ExportRow",
                     "ImportRows",

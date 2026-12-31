@@ -38,6 +38,7 @@ import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
+import com.bigsky033.monkmode.gymlog.ui.isKeyboardOpen
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -66,8 +67,10 @@ fun CalendarScreen(
 
     val message by viewModel.message.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Above the keyboard of a phone on its side, there is only room for one field
         val isLow = maxHeight < 200.dp
+        val isTyping = isKeyboardOpen()
+        // Above the keyboard of a phone on its side. A small window without one needs all but the calendar.
+        val isOnlyForField = isLow && isTyping
         Column {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 (state as? CalendarState.OfDate)?.let {
@@ -84,6 +87,7 @@ fun CalendarScreen(
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
+            if (state is CalendarState.Logging && !isOnlyForField) RestTimerBar(viewModel)
         }
     }
 }
