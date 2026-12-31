@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when a signed release can no longer be made, or when the build does not stop where it has to. Without this,
-# nobody would notice before the next release. It uses a key that it throws away, made with the commands in README.md.
+# nobody would notice before the next release. It uses a key that it throws away, made with the commands in
+# docs/releases.md.
 #   .github/scripts/check-release.sh [options for Gradle]
 # It starts Gradle, so on the owner's computer run it with `.claude/bin/heavy build`.
 set -euo pipefail
@@ -44,8 +45,8 @@ commit
 stops_with "There is no key to sign the release with"
 
 # The first commands under this heading, with another home folder
-commands=$(awk '/^### Create the key/ { here = 1 } here && /^```$/ { exit } on { print } here && /^```sh/ { on = 1 }' ../README.md)
-HOME=$work bash -c "$commands" > "$work/log" 2>&1 || fail "The commands in README.md do not create a key"
+commands=$(awk '/^## Create the key/ { here = 1 } here && /^```$/ { exit } on { print } here && /^```sh/ { on = 1 }' ../docs/releases.md)
+HOME=$work bash -c "$commands" > "$work/log" 2>&1 || fail "The commands in docs/releases.md do not create a key"
 
 # For this repository, the file is now a new one that nobody has committed
 git rm -q --cached "$root/LICENSE"

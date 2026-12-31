@@ -292,8 +292,8 @@ abstract class CheckReleaseKey : DefaultTask() {
                 "There is no key to sign the release with. These two files should be there:\n" +
                     "  ${key.file}\n" +
                     "  ${key.password}\n" +
-                    "If you have never made a release, create them. README.md says how, under\n" +
-                    "\"Create the key\".\n" +
+                    "If you have never made a release, create them. docs/releases.md says how,\n" +
+                    "under \"Create the key\".\n" +
                     "If you have, copy both back from your password manager. Do not create a\n" +
                     "new key: the phone would refuse the update, and removing the app deletes\n" +
                     "the training log."
@@ -369,8 +369,8 @@ abstract class CheckReleaseVersion @Inject constructor(processes: ExecOperations
         if (version.get() <= last) {
             throw GradleException(
                 "The versionCode is ${version.get()}, but release $last is already on GitHub.\n" +
-                    "Raise it to ${last + 1} in android/app/build.gradle.kts, as README.md says\n" +
-                    "under \"Raise the version\"."
+                    "Raise it to ${last + 1} in android/app/build.gradle.kts, as\n" +
+                    "docs/releases.md says under \"Raise the version\"."
             )
         }
     }
@@ -391,8 +391,8 @@ abstract class CheckReleaseCode @Inject constructor(processes: ExecOperations) :
                 "A release needs code that is committed, but these files are not:\n" +
                     files.joinToString("") { "  $it\n" } +
                     "If they belong to the release, commit them, and take them into main as\n" +
-                    "README.md says under \"Raise the version\". If not, put them aside with\n" +
-                    "\"git stash -u\". Later, \"git stash pop\" brings them back."
+                    "docs/releases.md says under \"Raise the version\". If not, put them aside\n" +
+                    "with \"git stash -u\". Later, \"git stash pop\" brings them back."
             )
         }
     }
