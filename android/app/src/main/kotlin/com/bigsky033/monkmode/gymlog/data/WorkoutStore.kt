@@ -56,6 +56,9 @@ class WorkoutStore @Inject constructor(
         return goingOn?.let(LocalDate::parse) ?: today
     }
 
+    /** Whether a Workout is in progress, on any date. Only what is saved counts. */
+    suspend fun isAnyInProgress(): Boolean = dao.isAnyInProgress()
+
     /** Every date that has a Workout, the oldest one first, and again when a Workout comes or goes. */
     fun observeDates(): Flow<List<LocalDate>> =
         dao.observeDates().distinctUntilChanged().map { it.map(LocalDate::parse) }

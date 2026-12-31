@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.EndedRest
 import com.bigsky033.monkmode.gymlog.data.RestTimer
 import com.bigsky033.monkmode.gymlog.data.RestTimerState
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -269,7 +270,10 @@ class CalendarViewModel @Inject constructor(
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
         workouts.finishForgotten(onScreen = shown?.date).onSuccess {
-            if (it.isNotEmpty()) offerToBringBack(it)
+            // Every time. The last Workout in progress can also have gone with an import, or just before Android has
+            // ended the app.
+            val rest = stopRestTimerWhenOver()
+            if (it.isNotEmpty()) offerToBringBack(it, rest)
         }
     }
 
@@ -277,12 +281,13 @@ class CalendarViewModel @Inject constructor(
     private var forgottenMessage: Message? = null
 
     /**
-     * Says what has become of the [forgotten] Workouts. When Undo cannot be saved, it is offered again.
+     * Says what has become of the [forgotten] Workouts. Undo brings them back, and also the [rest] that has ended with
+     * them. When it cannot be saved, it is offered again.
      *
      * Only now it tells which Exercises have to stay, although the Workouts have changed already. In between, nobody can
      * have deleted or merged one, because that takes several taps on another screen.
      */
-    private fun offerToBringBack(forgotten: List<Workout>) {
+    private fun offerToBringBack(forgotten: List<Workout>, rest: EndedRest) {
         val undo: () -> Unit = {
             // Undispatched, so that it is in the queue before the app does anything else
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -291,8 +296,9 @@ class CalendarViewModel @Inject constructor(
                         // The user may have gone there to look
                         forgotten.find { it.date == shown?.date }?.let(::openAnEntry)
                     }
-                    .onFailure { offerToBringBack(forgotten) }
+                    .onFailure { offerToBringBack(forgotten, rest) }
             }
+            goOnWithRest(rest)
         }
         forgottenMessage = Message(forgottenText(forgotten), undo)
         say(forgottenMessage, forUndo = forgotten)
@@ -572,6 +578,12 @@ class CalendarViewModel @Inject constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { timer.change() }
     }
 
+    /** Right behind a change that can end the last Workout in progress. Undo gives the result to [goOnWithRest]. */
+    private fun stopRestTimerWhenOver() = EndedRest().also { changeRestTimer { stopWhenOver(it) } }
+
+    /** Right behind an Undo. That can come before the [rest] has even ended, and also fail. */
+    private fun goOnWithRest(rest: EndedRest) = changeRestTimer { goOn(rest) }
+
     fun moveUp(entryId: String) {
         change { it.moveUp(entryId) }
     }
@@ -693,12 +705,14 @@ class CalendarViewModel @Inject constructor(
         addingTo.value = null
         workouts.setForUndo(listOfNotNull(before))
         shown.replace(after)
+        val rest = stopRestTimerWhenOver()
         val openBefore = openEntryId.value
         mutableMessage.value = Message(
             text,
             undo = {
                 shown.replace(before)
                 openEntryId.value = openBefore
+                goOnWithRest(rest)
             }
         )
     }

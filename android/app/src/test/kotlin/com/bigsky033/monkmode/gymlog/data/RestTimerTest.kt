@@ -1,6 +1,9 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import com.bigsky033.monkmode.gymlog.domain.Workout
 import java.time.Duration
+import java.time.LocalDate
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,10 +22,15 @@ class RestTimerTest {
     private val clock = TestClock()
     private val writes = WriteQueue()
     private val settings = SettingsStore(InMemorySettings(), writes)
+    private val database = inMemoryDatabase()
+    private val workouts = WorkoutStore(database, writes, clock)
     private val timer = newTimer()
 
     /** As after a restart of the app: the new one knows only what is stored. */
-    private fun newTimer() = RestTimer(settings, clock)
+    private fun newTimer() = RestTimer(settings, workouts, clock)
+
+    @AfterTest
+    fun close() = database.close()
 
     @Test
     fun `it counts up from zero, and Stop resets it`() = runTest {
@@ -122,6 +130,55 @@ class RestTimerTest {
 
         assertEquals("0:05 runs", shown())
     }
+
+    @Test
+    fun `it goes on as long as any Workout is in progress`() = runTest {
+        val monday = LocalDate.now(clock)
+        workouts.edit(monday) { Workout(monday, finished = true) }.getOrThrow()
+        workouts.edit(monday.minusDays(3)) { Workout(monday.minusDays(3)) }.getOrThrow()
+        timer.start().getOrThrow()
+        clock.time = clock.time.plusMinutes(2)
+
+        timer.stopWhenOver().getOrThrow()
+        assertEquals("2:00 runs", shown())
+
+        workouts.edit(monday.minusDays(3)) { null }.getOrThrow()
+        timer.stopWhenOver().getOrThrow()
+        assertEquals("0:00 stopped", shown())
+    }
+
+    @Test
+    fun `it also stops after an hour while a Workout is in progress`() = runTest {
+        startWorkout()
+        timer.start().getOrThrow()
+
+        clock.time = clock.time.plusHours(1)
+        timer.stopWhenOver().getOrThrow()
+
+        assertNull(settings.restStart.first())
+    }
+
+    @Test
+    fun `what has ended goes on only with a Workout, and never instead of a newer rest`() =
+        runTest {
+            timer.start().getOrThrow()
+            clock.time = clock.time.plusMinutes(2)
+            val ended = EndedRest()
+            timer.stopWhenOver(ended).getOrThrow()
+            timer.goOn(ended).getOrThrow()
+            assertEquals("0:00 stopped", shown())
+
+            startWorkout()
+            timer.goOn(ended).getOrThrow()
+            assertEquals("2:00 runs", shown())
+
+            timer.start().getOrThrow()
+            timer.goOn(ended).getOrThrow()
+            assertEquals("0:00 runs", shown())
+        }
+
+    private suspend fun startWorkout() =
+        LocalDate.now(clock).let { today -> workouts.edit(today) { Workout(today) }.getOrThrow() }
 
     private suspend fun shown(timer: RestTimer = this.timer) = text(timer.state.first())
 

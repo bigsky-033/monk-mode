@@ -30,6 +30,9 @@ interface WorkoutDao {
     )
     suspend fun findInProgress(first: String, last: String, from: Long, to: Long): String?
 
+    @Query("SELECT EXISTS (SELECT 1 FROM workout WHERE finished = 0)")
+    suspend fun isAnyInProgress(): Boolean
+
     /** All Workouts in progress from before [today] that were changed last before [lastChange]. */
     @Transaction
     @Query(

@@ -17,10 +17,13 @@ fun newCalendarViewModel(
     clock: Clock,
     saved: SavedStateHandle = SavedStateHandle(),
     settings: SettingsStore = SettingsStore(InMemorySettings(), writes)
-) = CalendarViewModel(
-    saved,
-    WorkoutStore(database, writes, clock),
-    CatalogStore(database, writes),
-    RestTimer(settings, clock),
-    clock
-)
+): CalendarViewModel {
+    val workouts = WorkoutStore(database, writes, clock)
+    return CalendarViewModel(
+        saved,
+        workouts,
+        CatalogStore(database, writes),
+        RestTimer(settings, workouts, clock),
+        clock
+    )
+}

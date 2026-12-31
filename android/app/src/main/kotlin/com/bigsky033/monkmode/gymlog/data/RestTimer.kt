@@ -4,6 +4,7 @@ import com.bigsky033.monkmode.gymlog.domain.MinutesAndSeconds
 import com.bigsky033.monkmode.gymlog.domain.restTime
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -15,13 +16,22 @@ data class RestTimerState(val time: MinutesAndSeconds, val isRunning: Boolean)
 
 private val Stopped = RestTimerState(MinutesAndSeconds(0, 0), isRunning = false)
 
+/** A rest that has ended although nobody has tapped Stop. So Undo can let it go on. */
+class EndedRest {
+    internal var start: Instant? = null
+}
+
 /**
  * The stopwatch for the rest between two Sets. There is one for the whole app.
  *
  * Only its start is stored, and the time is what the clock says since then. So nothing runs in the background, and the
  * time is right again after Android has ended the app.
  */
-class RestTimer @Inject constructor(private val settings: SettingsStore, private val clock: Clock) {
+class RestTimer @Inject constructor(
+    private val settings: SettingsStore,
+    private val workouts: WorkoutStore,
+    private val clock: Clock
+) {
     /** Counts the seconds, but only while it runs and somebody collects this. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<RestTimerState> = settings.restStart.transformLatest { start ->
@@ -45,7 +55,19 @@ class RestTimer @Inject constructor(private val settings: SettingsStore, private
 
     suspend fun stop() = settings.changeRestStart { null }
 
-    private suspend fun stopWhenOver() = settings.changeRestStart { start ->
-        start?.takeIf { restTime(it, clock.instant()) != null }
+    /**
+     * Stops it when nobody is resting any more: when no Workout is in progress, or when it was forgotten. All changes
+     * before this count. From then on, [ended] knows the rest for [goOn].
+     */
+    suspend fun stopWhenOver(ended: EndedRest = EndedRest()) = settings.changeRestStart { start ->
+        start?.takeIf { isResting(it) }.also { if (it == null) ended.start = start }
     }
+
+    /** Takes [stopWhenOver] back when a Workout is in progress again. A rest that was started since then stays. */
+    suspend fun goOn(ended: EndedRest) = settings.changeRestStart { start ->
+        start ?: ended.start?.takeIf { isResting(it) }
+    }
+
+    private suspend fun isResting(start: Instant) =
+        workouts.isAnyInProgress() && restTime(start, clock.instant()) != null
 }
