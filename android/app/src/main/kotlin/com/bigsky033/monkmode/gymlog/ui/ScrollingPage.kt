@@ -33,6 +33,7 @@ fun ScrollingPage(
     val density = LocalDensity.current
     val field = with(density) { FieldHeight.toPx() }
     val space = with(density) { maxOf(SpaceBelowField, spaceForMessage()).toPx() }
+    val ruleOfContent = LocalBringIntoViewSpec.current
     CompositionLocalProvider(
         LocalBringIntoViewSpec provides remember(field, space) { SpaceBelow(field, space) }
     ) {
@@ -41,7 +42,9 @@ fun ScrollingPage(
                 .verticalScroll(rememberScrollState())
                 .padding(start = sides, end = sides, bottom = spaceForMessage())
         ) {
-            content()
+            // A text field scrolls inside, too. It never has that much space below its cursor, so with this rule it would
+            // try to scroll with every letter, and Compose would move the page instead.
+            CompositionLocalProvider(LocalBringIntoViewSpec provides ruleOfContent) { content() }
         }
     }
 }
