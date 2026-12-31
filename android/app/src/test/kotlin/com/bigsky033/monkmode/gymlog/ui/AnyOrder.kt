@@ -2,8 +2,10 @@ package com.bigsky033.monkmode.gymlog.ui
 
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.GymLogData
 import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
+import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.domain.Backup
@@ -54,6 +56,7 @@ class AnyOrder<T : Any>(
     editable: (GymLogDatabase, WriteQueue) -> Editable<T>
 ) {
     private val writes = WriteQueue()
+    private val catalog = CatalogStore(database, writes)
     private val content = editable(database, writes)
     private val phone = SlowPhone(writes, content)
     private val shown = phone.shown
@@ -67,6 +70,9 @@ class AnyOrder<T : Any>(
     private var lastNumber = 0
     private var isLoaded = false
     private var isRefusing = false
+
+    /** Whether [squat] was merged into [legExtension]. */
+    private var isMerged = false
 
     suspend fun run() {
         // In a queue of its own, because the stores of this one belong to the gym log that comes now
@@ -85,7 +91,7 @@ class AnyOrder<T : Any>(
     }
 
     private suspend fun step() {
-        when (random.nextInt(22)) {
+        when (random.nextInt(23)) {
             in 0..1 -> type()
             2 -> add()
             3 -> remove()
@@ -94,6 +100,7 @@ class AnyOrder<T : Any>(
             in 6..7 -> move()
             in 8..9 -> onScreen { shown.load() }
             in 10..12 -> if (isRefusing) accept() else refuse()
+            13 -> merge()
             else -> goOn()
         }
         check()
@@ -185,7 +192,9 @@ class AnyOrder<T : Any>(
     private fun add() {
         if (!isLoaded) return
         val before = shown.now ?: content.new ?: return
-        shown.replace(content.add(before, exercises.random(random)))
+        // Nobody can find the merged one any more
+        val exercise = exercises.filterNot { isMerged && it == squat }.random(random)
+        shown.replace(content.add(before, exercise))
         val added = shown.now?.let(content::lines).orEmpty() - content.lines(before).toSet()
         expected = expected.orEmpty() + added
         undo = null
@@ -208,6 +217,8 @@ class AnyOrder<T : Any>(
     private fun undo() {
         val (before, linesBefore) = undo ?: return
         undo = null
+        // A merge takes several taps on another screen, and Undo ends when the user goes there
+        if (isMerged && content.lines(before).any { it.exerciseId == squat.id }) return
         shown.replace(before)
         expected = linesBefore
     }
@@ -228,6 +239,19 @@ class AnyOrder<T : Any>(
     }
 
     private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
+
+    /** It is refused as long as a change with [squat] is not saved. */
+    private fun merge() {
+        if (isMerged) return
+        phone.ask({ catalog.merge(from = squat.id, into = legExtension.id) }) { result ->
+            if (result.getOrNull() == MergeResult.Merged) {
+                isMerged = true
+                expected = expected?.map {
+                    if (it.exerciseId == squat.id) it.copy(exerciseId = legExtension.id) else it
+                }
+            }
+        }
+    }
 
     /** By one that has only the [exercises]. */
     private suspend fun replaceGymLog(writes: WriteQueue) {
