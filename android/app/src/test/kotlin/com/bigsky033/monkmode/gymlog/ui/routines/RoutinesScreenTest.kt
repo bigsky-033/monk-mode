@@ -104,7 +104,6 @@ class RoutinesScreenTest {
         app.mainClock.advanceTimeBy(1_000)
         // Saved after everything that the second tap has started
         createAll("Bodyweight day")
-        waitFor(hasText("Bodyweight day") and hasText("0 exercises"))
         app.onAllNodes(hasText("Squat day copy")).assertCountEquals(1)
         waitUntilOrderIs("Squat day", "Squat day copy", "Bench day", "Bodyweight day")
     }
@@ -146,6 +145,8 @@ class RoutinesScreenTest {
     private fun RoutineRobot.createAll(vararg names: String) = names.forEach {
         createRoutine(it)
         goBack()
+        // It can come a moment later. Then the list has just changed, and ignores the next tap.
+        waitFor(hasText(it) and hasText("0 exercises"))
     }
 
     private fun RoutineRobot.waitUntilOrderIs(vararg names: String) =
