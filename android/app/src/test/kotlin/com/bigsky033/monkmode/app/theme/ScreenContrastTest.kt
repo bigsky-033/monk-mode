@@ -319,11 +319,12 @@ class ScreenContrastTest {
 
         app.onNode(search).performTextReplacement("Plank")
         tap(create)
+        tap(isSelectable() and hasText(text(R.string.exercise_type_weight_and_time)))
         tap(hasText(text(R.string.create_exercise_create)))
         app.waitUntilDoesNotExist(addExercise, WAIT_LIMIT)
 
         // A Set with its tick, and one without
-        typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_reps_of_set)
+        typeInFirstSet(R.string.logging_weight_of_set, R.string.logging_seconds_of_set)
         tap(hasContentDescription(text(R.string.logging_tick_of_set, 1)))
         // With all Sets ticked, the unit is not a button
         assertEasyToRead()
@@ -353,6 +354,12 @@ class ScreenContrastTest {
         )
         assertEasyToRead()
         assertFinishing()
+
+        // Used now, so its page says why there is no other type
+        open(Tab.Exercises)
+        tap(hasText("Plank") and hasText(text(R.string.exercise_type_weight_and_time)))
+        waitFor(hasText(text(R.string.exercise_type_fixed)))
+        assertEasyToRead()
     }
 
     private fun assertNotes(darkTheme: Boolean) {
