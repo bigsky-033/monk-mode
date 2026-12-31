@@ -442,11 +442,13 @@ class CalendarViewModel @Inject constructor(
         if (next != null) {
             // The search was open for another date. After a restart on the same one, it opens again.
             if (addingTo.value != date) addingTo.value = null
-            openAnEntry(next.workout.value)
             following?.cancel()
             following = viewModelScope.launch { next.follow() }
         }
-        update(OnScreen(next ?: shown, LocalDate.now(clock), nextView))
+        val nowShown = next ?: shown
+        // Also on the same date, because the open one can have gone with its Exercise meanwhile
+        openAnEntry(nowShown?.workout?.value)
+        update(OnScreen(nowShown, LocalDate.now(clock), nextView))
         return true
     }
 
