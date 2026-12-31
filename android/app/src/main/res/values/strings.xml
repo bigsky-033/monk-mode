@@ -236,7 +236,7 @@
 
     <!-- JSON is the kind of file -->
     <string name="backup">Backup (JSON)</string>
-    <string name="backup_text">All exercises and workouts in one file</string>
+    <string name="backup_text">All exercises, routines and workouts in one file</string>
     <string name="backup_saved">Backup saved</string>
     <string name="export_save">Save</string>
     <string name="export_share">Share</string>
