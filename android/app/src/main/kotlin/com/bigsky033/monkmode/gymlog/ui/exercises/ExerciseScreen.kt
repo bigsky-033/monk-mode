@@ -171,14 +171,14 @@ private fun Page(
             explanation = stringResource(R.string.exercise_merge_text),
             onClick = onMerge
         )
-        if (!state.isInWorkout) Delete(exercise.name, viewModel::delete)
+        if (state.canBeDeleted) Delete(exercise.name, viewModel::delete)
         if (exercise.hidden) {
             LastButton(
                 text = stringResource(R.string.exercise_show_again),
                 explanation = stringResource(R.string.exercise_hidden_text),
                 onClick = { viewModel.setHidden(false) }
             )
-        } else if (state.isInWorkout) {
+        } else if (!state.canBeDeleted) {
             LastButton(
                 text = stringResource(R.string.exercise_hide),
                 explanation = stringResource(R.string.exercise_hide_text),

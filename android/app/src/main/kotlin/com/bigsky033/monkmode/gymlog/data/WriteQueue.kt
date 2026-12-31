@@ -118,6 +118,10 @@ internal data class UnsavedChanges(
     fun isInWorkout(exerciseId: String) = (forUndo + listOfNotNull(onScreen)).any { workout ->
         workout.entries.any { it.exerciseId == exerciseId }
     }
+
+    fun isInRoutine(exerciseId: String) = routines.values.any { routine ->
+        routine.entries.any { it.exerciseId == exerciseId }
+    }
 }
 
 /** Stands for the whole gym log from one import to the next. Two of them are never equal. */

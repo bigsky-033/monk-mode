@@ -37,8 +37,12 @@ sealed interface ExerciseState {
         val tags: List<String>,
         /** What the user has typed, also when it could not be saved. */
         val fixedNote: String,
-        val isInWorkout: Boolean
+        /** Then its type is almost fixed. */
+        val isInWorkout: Boolean,
+        val isInRoutine: Boolean
     ) : ExerciseState {
+        val canBeDeleted get() = !isInWorkout && !isInRoutine
+
         /** The Exercise Types to choose from. Empty when the type is fixed, as it always is in a Superset. */
         val types: List<ExerciseType>
             get() {
@@ -79,12 +83,13 @@ class ExerciseViewModel @AssistedInject constructor(
         combine(
             catalog.observeAll(),
             catalog.observeIsInWorkout(id),
+            catalog.observeIsInRoutine(id),
             typedNote,
             mergingInto
-        ) { exercises, isInWorkout, note, into ->
+        ) { exercises, isInWorkout, isInRoutine, note, into ->
             tags = (tags + exercises.flatMap { it.tags }).sortedTags()
             exercises.find { it.id == id }?.let {
-                ExerciseState.Shown(it, tags, note ?: it.fixedNote, isInWorkout)
+                ExerciseState.Shown(it, tags, note ?: it.fixedNote, isInWorkout, isInRoutine)
             } ?: into?.let(ExerciseState::Merged) ?: ExerciseState.Deleted
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseState.Loading)
 
@@ -123,7 +128,7 @@ class ExerciseViewModel @AssistedInject constructor(
 
     fun setHidden(hidden: Boolean) = edit { it.copy(hidden = hidden) }
 
-    /** Does nothing when a Workout uses the Exercise. */
+    /** Does nothing when a Workout or a Routine uses the Exercise. */
     fun delete() {
         viewModelScope.launch { catalog.delete(id) }
     }

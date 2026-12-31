@@ -6,6 +6,7 @@ import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.MergeResult
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -21,12 +22,15 @@ import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filterIsInstance
@@ -151,6 +155,19 @@ class ExerciseViewModelTest {
         use(legPress)
 
         assertEquals(emptyList(), shown { it.isInWorkout }.types)
+    }
+
+    @Test
+    fun `in a Routine, the Exercise cannot be deleted, but its type can still change`() = runTest {
+        catalog.save(legPress)
+        assertTrue(shown { true }.canBeDeleted)
+
+        val routines = RoutineStore(database, writes)
+        routines.add(newRoutine("스쿼트 데이").add(legPress)).getOrThrow()
+
+        val state = shown { it.isInRoutine }
+        assertFalse(state.canBeDeleted)
+        assertEquals(ExerciseType.entries, state.types)
     }
 
     @Test

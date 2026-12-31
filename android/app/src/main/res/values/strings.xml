@@ -182,11 +182,11 @@
     <string name="exercise_change">Change</string>
     <string name="exercise_fixed_note">Fixed note</string>
     <string name="exercise_hide">Hide</string>
-    <string name="exercise_hide_text">A hidden exercise is gone from the list and the search. It stays in the workouts that use it.</string>
+    <string name="exercise_hide_text">A hidden exercise is gone from the list and the search. It stays in the workouts and routines that use it.</string>
     <string name="exercise_show_again">Show again</string>
-    <string name="exercise_hidden_text">This exercise is hidden. It is only in the workouts that use it. To find it again later, create an exercise with the same name.</string>
+    <string name="exercise_hidden_text">This exercise is hidden. It is only in the workouts and routines that use it. To find it again later, create an exercise with the same name.</string>
     <string name="exercise_delete">Delete</string>
-    <string name="exercise_delete_text">No workout uses this exercise yet, so it can be deleted.</string>
+    <string name="exercise_delete_text">No workout or routine uses this exercise yet, so it can be deleted.</string>
     <string name="exercise_delete_question">Delete “%1$s”?</string>
     <string name="exercise_delete_warning">You cannot undo this.</string>
 

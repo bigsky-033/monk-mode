@@ -33,8 +33,17 @@ class CatalogStore @Inject constructor(
             isSaved || unsaved.isInWorkout(id)
         }
 
+    /** The same for a Routine. */
+    fun observeIsInRoutine(id: String): Flow<Boolean> =
+        combine(dao.observeIsInRoutine(id), writes.unsaved) { isSaved, unsaved ->
+            isSaved || unsaved.isInRoutine(id)
+        }
+
     private suspend fun isInWorkout(id: String) =
         dao.isInWorkout(id) || writes.unsaved.value.isInWorkout(id)
+
+    private suspend fun isInRoutine(id: String) =
+        dao.isInRoutine(id) || writes.unsaved.value.isInRoutine(id)
 
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run(log) {
@@ -48,7 +57,7 @@ class CatalogStore @Inject constructor(
      * Exercise as it is saved. So of several quick edits, none takes back another.
      *
      * Once a Workout uses the Exercise, its Parts and its Shared Weight are fixed. Only the Default Units can change, and
-     * the type of an only Part as [ExerciseType.canBecome] allows.
+     * the type of an only Part as [ExerciseType.canBecome] allows. A Routine has no values, so it fixes nothing.
      */
     suspend fun edit(id: String, change: (Exercise) -> Exercise): Result<SaveResult> =
         writes.run(log) {
@@ -66,10 +75,10 @@ class CatalogStore @Inject constructor(
             }
         }
 
-    /** Deletes the Exercise with this [id], unless a Workout uses it. Returns whether it is gone. */
+    /** Deletes the Exercise with this [id], unless a Workout or a Routine uses it. Returns whether it is gone. */
     suspend fun delete(id: String): Result<Boolean> = writes.run(log) {
         database.withWriteTransaction {
-            val isUsed = isInWorkout(id)
+            val isUsed = isInWorkout(id) || isInRoutine(id)
             if (!isUsed) dao.delete(id)
             !isUsed
         }

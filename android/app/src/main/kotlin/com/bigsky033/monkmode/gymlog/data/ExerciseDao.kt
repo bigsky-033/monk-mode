@@ -29,12 +29,17 @@ interface ExerciseDao {
     )
     suspend fun findOther(id: String, nameKeys: List<String>): ExerciseRows?
 
-    /** Whether a Workout has it. */
     @Query("SELECT EXISTS (SELECT 1 FROM workout_entry WHERE exercise_id = :id)")
     suspend fun isInWorkout(id: String): Boolean
 
     @Query("SELECT EXISTS (SELECT 1 FROM workout_entry WHERE exercise_id = :id)")
     fun observeIsInWorkout(id: String): Flow<Boolean>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM routine_entry WHERE exercise_id = :id)")
+    suspend fun isInRoutine(id: String): Boolean
+
+    @Query("SELECT EXISTS (SELECT 1 FROM routine_entry WHERE exercise_id = :id)")
+    fun observeIsInRoutine(id: String): Flow<Boolean>
 
     @Insert
     suspend fun insert(exercise: ExerciseRow)
@@ -50,11 +55,11 @@ interface ExerciseDao {
         tags: List<ExerciseTagRow>
     )
 
-    /** Fails when a Workout has it. */
+    /** Fails when a Workout or a Routine has it. */
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun delete(id: String)
 
-    /** Fails when there is a Workout with one of them. */
+    /** Fails when there is a Workout or a Routine with one of them. */
     @Query("DELETE FROM exercise")
     suspend fun deleteAll()
 
