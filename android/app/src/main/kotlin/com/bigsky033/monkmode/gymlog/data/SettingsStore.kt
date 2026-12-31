@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -46,8 +47,11 @@ class SettingsStore @Inject constructor(
         .map { saved -> Theme.entries.find { it.name == saved[themeKey] } ?: Theme.Light }
         .distinctUntilChanged()
 
-    suspend fun saveTheme(theme: Theme): Result<Unit> = writes.run {
-        file.edit { it[themeKey] = theme.name }
+    suspend fun saveTheme(theme: Theme): Result<Unit> =
+        writes.run { change { it[themeKey] = theme.name } }
+
+    private suspend fun change(change: (MutablePreferences) -> Unit) {
+        file.edit { change(it) }
         saves.update { it + 1 }
     }
 
