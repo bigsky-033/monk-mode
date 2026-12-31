@@ -53,7 +53,7 @@ enum class BackupProblem {
     /** The Parts of a Superset have different copies of their Shared Weight. */
     DifferentWeights,
 
-    /** The Target of a Routine Entry has 0 Sets. Without a Target, it would have no number at all. */
+    /** A Target has 0 Sets. Without that half, it would have no number at all. */
     NoTargetSets,
 
     NegativeNumber,
@@ -82,7 +82,7 @@ private val BackupJson = Json {
 
 /**
  * Reads what [encodeBackup] has written. The result has everything that is in the file, or says why the file is refused.
- * Nothing is left out or corrected.
+ * Nothing is left out or corrected, apart from the link to a Routine that is not in the file.
  *
  * It asks for the file several times with [open], and never has the whole text in memory. When the file cannot be read,
  * it throws what [open] or its stream throws.
@@ -149,7 +149,8 @@ private fun BackupFile.toBackup(): Backup {
     val byId = exercises.associateBy { it.id }
     val routines = routines.map { it.toRoutine(byId.keys) }
     if (routines.map { it.id }.hasRepeated()) refuse(BackupProblem.Damaged)
-    val workouts = workouts.map { it.toWorkout(byId) }
+    val routineIds = routines.map { it.id }.toSet()
+    val workouts = workouts.map { it.toWorkout(byId, routineIds) }
     if (workouts.map { it.workout.date }.hasRepeated()) refuse(BackupProblem.DuplicateDate)
     return Backup(exercises, routines, workouts)
 }
@@ -192,17 +193,25 @@ private fun RoutineInFile.toRoutine(exerciseIds: Set<String>): Routine {
 
 private fun RoutineEntryInFile.toEntry(exerciseIds: Set<String>): RoutineEntry {
     if (exerciseId !in exerciseIds) refuse(BackupProblem.MissingExercise)
-    if (targetSets != null) {
-        if (targetSets < 0) refuse(BackupProblem.NegativeNumber)
-        if (targetSets == 0) refuse(BackupProblem.NoTargetSets)
-        if (targetSets > MOST_TARGET_SETS) refuse(BackupProblem.WrongNumber)
-    }
+    checkTargetSets(targetSets)
     return RoutineEntry(newId(), exerciseId, targetSets, targetReps, note)
 }
 
-private fun WorkoutInFile.toWorkout(exercises: Map<String, Exercise>): SavedWorkout {
+/** Null when the Target does not say it. */
+private fun checkTargetSets(sets: Int?) {
+    if (sets == null) return
+    if (sets < 0) refuse(BackupProblem.NegativeNumber)
+    if (sets == 0) refuse(BackupProblem.NoTargetSets)
+    if (sets > MOST_TARGET_SETS) refuse(BackupProblem.WrongNumber)
+}
+
+private fun WorkoutInFile.toWorkout(
+    exercises: Map<String, Exercise>,
+    routineIds: Set<String>
+): SavedWorkout {
     val entries = entries.map {
-        it.toEntry(exercises[it.exerciseId] ?: refuse(BackupProblem.MissingExercise))
+        val exercise = exercises[it.exerciseId] ?: refuse(BackupProblem.MissingExercise)
+        it.toEntry(exercise, routineIds)
     }
     // It would look as if all of them were done
     val hasOpenSets = entries.any { entry -> entry.sets.any { !it.performed } }
@@ -227,12 +236,20 @@ private fun <T> time(parse: () -> T): T = try {
     refuse(BackupProblem.WrongDate)
 }
 
-private fun EntryInFile.toEntry(exercise: Exercise): WorkoutEntry {
-    val isFromRoutine = routineId != null || targetSets != null ||
-        targetReps.isNotEmpty() || routineNote.isNotEmpty()
-    if (isFromRoutine) refuse(BackupProblem.NewerVersion)
+private fun EntryInFile.toEntry(exercise: Exercise, routineIds: Set<String>): WorkoutEntry {
     if (sets.isEmpty()) refuse(BackupProblem.Damaged)
-    return WorkoutEntry(newId(), exercise.id, sets.map { it.toSet(exercise) }, note)
+    checkTargetSets(targetSets)
+    return WorkoutEntry(
+        id = newId(),
+        exerciseId = exercise.id,
+        sets = sets.map { it.toSet(exercise) },
+        note = note,
+        // The same as when a Routine is deleted. The Workout stays as it was, only without the link.
+        routineId = routineId?.takeIf { it in routineIds },
+        targetSets = targetSets,
+        targetReps = targetReps,
+        routineNote = routineNote
+    )
 }
 
 private fun SetInFile.toSet(exercise: Exercise): WorkoutSet {

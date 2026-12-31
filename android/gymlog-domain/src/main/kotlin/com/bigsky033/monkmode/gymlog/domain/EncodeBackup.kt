@@ -68,11 +68,10 @@ private fun SavedWorkout.toFile() = WorkoutInFile(
 
 private fun WorkoutEntry.toFile() = EntryInFile(
     exerciseId = exerciseId,
-    // The next four are only for a Workout that starts from a Routine, which the app cannot do yet
-    routineId = null,
-    targetSets = null,
-    targetReps = "",
-    routineNote = "",
+    routineId = routineId,
+    targetSets = targetSets,
+    targetReps = targetReps,
+    routineNote = routineNote,
     note = note,
     sets = sets.map { it.toFile() }
 )

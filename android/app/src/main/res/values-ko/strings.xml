@@ -322,7 +322,7 @@
     <string name="import_wrong_date">파일에 잘못된 날짜나 시각이 있습니다.</string>
     <string name="import_wrong_values">파일에 운동의 기록 방식과 맞지 않는 세트가 있습니다.</string>
     <string name="import_different_weights">모든 동작에 같은 무게를 쓰는 슈퍼세트인데, 동작마다 무게가 다른 세트가 파일에 있습니다.</string>
-    <string name="import_no_target_sets">파일에 목표가 0세트인 루틴이 있습니다.</string>
+    <string name="import_no_target_sets">파일에 목표가 0세트인 루틴이나 운동 기록이 있습니다.</string>
     <string name="import_negative_number">파일에 0보다 작은 숫자가 있습니다.</string>
     <string name="import_wrong_number">파일에 너무 크거나 소수 자릿수가 너무 많은 숫자가 있습니다.</string>
     <string name="import_no_file_dialog">이 휴대폰에는 파일을 고르는 앱이 없습니다.</string>

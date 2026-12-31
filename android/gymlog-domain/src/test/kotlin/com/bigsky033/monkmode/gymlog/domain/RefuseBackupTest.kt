@@ -35,19 +35,6 @@ class RefuseBackupTest {
         )
     }
 
-    /** They belong to version 1, but this app does not have them yet. */
-    @Test
-    fun `a Workout that was started from a Routine`() {
-        val entry = "\"exerciseId\": \"ex-5\""
-        listOf("\"routineId\": \"r\"", "\"targetSets\": 3").forEach {
-            assertRefused(BackupProblem.NewerVersion, entry to "$entry, $it")
-        }
-        listOf("targetReps", "routineNote").forEach {
-            val empty = "$entry[^}]*?\"$it\": \"".toRegex()
-            assertRefused(BackupProblem.NewerVersion, sample.replaceOnce(empty, "$010–12"))
-        }
-    }
-
     @Test
     fun `a file that was cut off, wherever that was`() {
         val bytes = sample.encodeToByteArray()

@@ -371,7 +371,7 @@
     <string name="import_wrong_date">The file has a date or a time that does not exist.</string>
     <string name="import_wrong_values">The file has a set whose numbers do not fit its exercise.</string>
     <string name="import_different_weights">The file has a superset with the same weight for all parts, but one of its sets has different weights.</string>
-    <string name="import_no_target_sets">A routine in the file has a target of 0 sets.</string>
+    <string name="import_no_target_sets">A routine or a workout in the file has a target of 0 sets.</string>
     <string name="import_negative_number">The file has a negative number.</string>
     <string name="import_wrong_number">The file has a number that is too large or has too many decimal places.</string>
     <string name="import_no_file_dialog">This phone has no app for choosing a file.</string>

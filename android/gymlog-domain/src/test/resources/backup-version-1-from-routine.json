@@ -1,0 +1,145 @@
+{
+  "format": "monk-mode/gym-log",
+  "version": 1,
+  "exportedAt": "2030-05-14T19:32:00+09:00",
+  "exercises": [
+    {
+      "id": "ex-1",
+      "name": "에어 스쿼트",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "reps"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    },
+    {
+      "id": "ex-2",
+      "name": "월 싯",
+      "aliases": [],
+      "tags": [],
+      "parts": [
+        {
+          "name": "",
+          "type": "time"
+        }
+      ],
+      "sharedWeight": false,
+      "fixedNote": "",
+      "hidden": false
+    }
+  ],
+  "routines": [
+    {
+      "id": "ro-1",
+      "name": "맨몸 데이",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "targetSets": 5,
+          "targetReps": "20–25",
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "workouts": [
+    {
+      "date": "2030-05-12",
+      "changedAt": "2030-05-12T10:05:00Z",
+      "finished": true,
+      "note": "",
+      "entries": [
+        {
+          "exerciseId": "ex-1",
+          "routineId": "ro-1",
+          "targetSets": 4,
+          "targetReps": "20–25",
+          "routineNote": "천천히 내려가기",
+          "note": "출장지 헬스장",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "reps": 25
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-2",
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": true,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {
+                  "seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2030-05-14",
+      "changedAt": "2030-05-14T10:31:40.250Z",
+      "finished": false,
+      "note": "",
+      "entries": [
+        {
+          "exerciseId": "ex-2",
+          "routineId": "ro-1",
+          "targetReps": "45–60",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": false,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {}
+              ]
+            }
+          ]
+        },
+        {
+          "exerciseId": "ex-1",
+          "targetSets": 4,
+          "targetReps": "",
+          "routineNote": "",
+          "note": "",
+          "sets": [
+            {
+              "performed": false,
+              "warmUp": false,
+              "label": "",
+              "note": "",
+              "values": [
+                {}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
