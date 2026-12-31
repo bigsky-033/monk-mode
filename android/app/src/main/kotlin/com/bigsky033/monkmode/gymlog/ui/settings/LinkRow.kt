@@ -15,9 +15,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Opens something else, such as another screen. */
+/** Opens something else, such as another screen. The [problem] stands out, because the user has to do something. */
 @Composable
-fun LinkRow(label: String, onClick: () -> Unit, description: String? = null) {
+fun LinkRow(
+    label: String,
+    onClick: () -> Unit,
+    description: String? = null,
+    problem: String? = null
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -31,6 +36,13 @@ fun LinkRow(label: String, onClick: () -> Unit, description: String? = null) {
             Text(
                 text = description,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        if (problem != null) {
+            Text(
+                text = problem,
+                color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
         }

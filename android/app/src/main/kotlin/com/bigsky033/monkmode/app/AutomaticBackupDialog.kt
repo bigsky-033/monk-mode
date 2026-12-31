@@ -23,6 +23,7 @@ import com.bigsky033.monkmode.gymlog.ui.hasJustOpened
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.settings.AutomaticBackupViewModel
 import com.bigsky033.monkmode.gymlog.ui.settings.rememberFolderPicker
+import com.bigsky033.monkmode.gymlog.ui.settings.text
 
 /**
  * Asks once for a folder for Automatic Backups, and says when one has failed. Whatever else the screen says, such as that a
@@ -54,13 +55,7 @@ fun AutomaticBackupDialog(viewModel: AutomaticBackupViewModel = hiltViewModel())
     } else if (trouble != null) {
         FolderDialog(
             title = R.string.backup_failed,
-            texts = listOf(
-                when (trouble) {
-                    BackupTrouble.FolderLost -> R.string.backup_folder_lost
-                    BackupTrouble.NotSaved -> R.string.backup_not_saved
-                    BackupTrouble.NoFolderPicker -> R.string.backup_no_folder_picker
-                }
-            ),
+            texts = listOf(trouble.text),
             close = R.string.ok,
             onChoose = chooseFolder.takeIf { trouble != BackupTrouble.NoFolderPicker },
             onClose = viewModel::close
