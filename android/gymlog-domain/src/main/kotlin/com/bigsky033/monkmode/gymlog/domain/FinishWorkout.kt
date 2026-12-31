@@ -34,5 +34,27 @@ private val Workout.hasNote: Boolean
 private fun WorkoutSet.withoutOriginalWeight() =
     copy(values = values.map { it.copy(originalWeight = null) })
 
+/**
+ * This Workout from before, with the units that its entries have in the [newer] one and not here. An Exercise that gets a
+ * weight gives its unit to all Sets it has, and the user has changed nothing about them. A Set that is only here gets the
+ * same unit as the others in its entry.
+ */
+fun Workout.withNewUnitsOf(newer: Workout): Workout {
+    val newerEntries = newer.entries.associateBy { it.id }
+    return copy(
+        entries = entries.map { entry ->
+            val newerSet = newerEntries[entry.id]?.sets?.firstOrNull()
+            if (newerSet == null) {
+                entry
+            } else {
+                entry.copy(sets = entry.sets.map { it.withNewUnitsOf(newerSet) })
+            }
+        }
+    )
+}
+
+private fun WorkoutSet.withNewUnitsOf(newer: WorkoutSet) =
+    copy(values = values.zip(newer.values) { old, new -> old.copy(unit = old.unit ?: new.unit) })
+
 /** Makes a finished Workout one in progress again, with everything it has. */
 fun Workout.reopen(): Workout = copy(finished = false)

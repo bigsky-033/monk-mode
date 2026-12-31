@@ -90,6 +90,24 @@ class FinishWorkoutTest {
     }
 
     @Test
+    fun `a Workout from before gets only the units that it does not have yet`() {
+        val reps = PartValues(reps = 25)
+        val inKg = PartValues(2_200, WeightUnit.Kg, reps = 15)
+        fun setOf(id: String, values: PartValues) = WorkoutSet(id, listOf(values))
+        val newer = workoutOf(
+            entry("a", setOf("1", PartValues(4_500, WeightUnit.Lb, reps = 8))),
+            entry("b", setOf("3", inKg.copy(unit = WeightUnit.Lb)))
+        )
+        fun before(unit: WeightUnit?) = workoutOf(
+            entry("a", setOf("1", reps.copy(unit = unit)), setOf("2", reps.copy(unit = unit))),
+            entry("b", setOf("3", inKg)),
+            entry("c", setOf("4", reps))
+        )
+
+        assertEquals(before(WeightUnit.Lb), before(unit = null).withNewUnitsOf(newer))
+    }
+
+    @Test
     fun `a finished Workout that is edited again is in progress, with all its Sets`() {
         val workout = workoutOf(entry("a", set("1", performed = true)))
 
