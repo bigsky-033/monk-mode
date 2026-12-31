@@ -138,6 +138,7 @@
     <string name="forgotten_finished_and_deleted">Earlier workouts finished, those without ticks deleted</string>
     <string name="forgotten_changed">Can’t undo edited workouts</string>
     <string name="workout_edit">Edit</string>
+    <string name="workout_saved_as_routine">Saved as a new routine</string>
     <string name="workout_delete">Delete</string>
     <string name="workout_menu_delete">Delete workout</string>
     <string name="workout_delete_question">Delete the workout of %1$s?</string>

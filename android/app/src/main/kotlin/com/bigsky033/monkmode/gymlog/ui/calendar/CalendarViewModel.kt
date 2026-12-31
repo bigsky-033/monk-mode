@@ -39,8 +39,10 @@ import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.swap
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
+import com.bigsky033.monkmode.gymlog.domain.toRoutine
 import com.bigsky033.monkmode.gymlog.domain.untick
 import com.bigsky033.monkmode.gymlog.ui.Message
+import com.bigsky033.monkmode.gymlog.ui.routines.RoutineNameDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.Duration
@@ -146,7 +148,7 @@ class CalendarViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val workouts: WorkoutStore,
     catalog: CatalogStore,
-    routines: RoutineStore,
+    private val routines: RoutineStore,
     private val timer: RestTimer,
     private val finished: FinishedWorkouts,
     private val clock: Clock
@@ -748,6 +750,31 @@ class CalendarViewModel @Inject constructor(
     fun delete(date: LocalDate) {
         if (shown?.date == date) replaceWithUndo(null, R.string.delete_done)
     }
+
+    /** The name of a new Routine from the finished Workout on screen. */
+    val newRoutine = RoutineNameDraft(saved)
+
+    private var savingRoutine: Job? = null
+
+    /**
+     * Saves the finished Workout of the [date] as a new Routine. The Workout stays as it is.
+     *
+     * Does nothing on a second quick tap. When it could not be saved, the user still has the name, and can try again.
+     */
+    fun saveAsRoutine(date: LocalDate) {
+        saveAgain()
+        val name = newRoutine.state.value?.takeIf { it.canSave } ?: return
+        val workout = shown?.takeIf { it.date == date }?.workout?.value ?: return
+        if (!workout.finished || savingRoutine?.isActive == true) return
+        val routine = workout.toRoutine(name.text)
+        // Undispatched, so that it is in the queue before the app does anything else
+        savingRoutine = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            routines.add(routine).onSuccess { newRoutine.markSaved(routine.id) }
+        }
+    }
+
+    /** Says that there is a new Routine, as soon as the user sees the Workout again. */
+    fun tellOfNewRoutine() = say(Message(R.string.workout_saved_as_routine))
 
     fun undo(message: Message) {
         // The second of two quick taps finds nothing, and neither does one that comes after a change
