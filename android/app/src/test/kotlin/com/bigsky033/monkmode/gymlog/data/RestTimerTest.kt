@@ -11,7 +11,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -30,12 +29,8 @@ class RestTimerTest {
     /** As after a restart of the app: the new one knows only what is stored. */
     private fun newTimer() = RestTimer(settings, workouts, clock)
 
-    /** Not while a timer that is over still asks for a Workout in progress, which it does after it has said so. */
     @AfterTest
-    fun close() = runBlocking {
-        writes.run { }
-        database.close()
-    }
+    fun close() = database.close()
 
     @Test
     fun `it counts up from zero, and Stop resets it`() = runTest {

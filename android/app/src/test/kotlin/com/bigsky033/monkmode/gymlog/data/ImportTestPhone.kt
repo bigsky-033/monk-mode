@@ -19,7 +19,6 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.robolectric.RuntimeEnvironment
 
 /** The storage of a phone, with an app that can import. */
@@ -39,11 +38,8 @@ class ImportTestPhone(folder: File) : AutoCloseable {
     val routines get() = RoutineStore(database, writes)
     val workouts get() = WorkoutStore(database, writes, clock)
 
-    private val started = mutableListOf<BackupImports>()
-
     /** Each one stands for the next start of the app. */
     fun start() = BackupImports(context, data, PreviousDataFiles(context, clock))
-        .also { started += it }
 
     /**
      * A gym log that differs from the one with another [name]. Its Workout is in progress, and either has only a note, or
@@ -76,19 +72,7 @@ class ImportTestPhone(folder: File) : AutoCloseable {
     /** What is in the app now, without the IDs that no file has. */
     suspend fun content(): Backup = data.readAll().asInFile()
 
-    /**
-     * Waits until no import uses the database any more, also when the test does not care about its end. When somebody closes
-     * a database during a read, SQLite can crash the whole process, or damage its memory for the tests after this one.
-     */
-    override fun close() {
-        runBlocking {
-            started.forEach { imports ->
-                imports.start.join()
-                imports.step.first { it == null || it is ImportStep.Asking }
-            }
-        }
-        database.close()
-    }
+    override fun close() = database.close()
 }
 
 suspend fun BackupImports.question(): ImportStep.Asking =
