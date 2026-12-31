@@ -116,6 +116,16 @@ class RoutinesViewModelTest {
         assertEquals(listOf("스쿼트 데이", "스쿼트 데이 복사본", "벤치 데이"), saved().map { it.name })
     }
 
+    @Test
+    fun `deletes a Routine`() = runTest {
+        listOf(squat, bench).forEach { routines.add(it).getOrThrow() }
+
+        viewModel.delete(squat.id)
+        writes.run { }
+
+        assertEquals(listOf(bench), saved())
+    }
+
     /** Such as after the phone had no free space for a moment. */
     @Test
     fun `the next change also saves what could not be saved before`() = runTest {

@@ -20,6 +20,7 @@ fun RoutineMenu(
     place: Int,
     count: Int,
     viewModel: RoutinesViewModel,
+    onDelete: () -> Unit,
     onClose: () -> Unit
 ) {
     MenuSheet(routine.name, onClose) {
@@ -39,6 +40,12 @@ fun RoutineMenu(
                     isCopied = true
                     viewModel.copy(routine, nameOfCopy)
                     slideOut(onClose)
+                }
+            }
+            MenuAction(stringResource(R.string.routine_delete)) {
+                slideOut {
+                    onClose()
+                    onDelete()
                 }
             }
         }

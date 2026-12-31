@@ -4,11 +4,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
@@ -104,6 +107,40 @@ class RoutinesScreenTest {
         waitFor(hasText("Bodyweight day") and hasText("0 exercises"))
         app.onAllNodes(hasText("Squat day copy")).assertCountEquals(1)
         waitUntilOrderIs("Squat day", "Squat day copy", "Bench day", "Bodyweight day")
+    }
+
+    @Test
+    fun `a Routine is deleted only after a question`() = with(robot) {
+        openTab()
+        createAll("Squat day", "Bench day")
+        val question = hasText(text(R.string.routine_delete_question, "Squat day"))
+
+        openMenuOf("Squat day")
+        tap(R.string.routine_delete)
+        waitFor(question)
+        tap(R.string.cancel)
+        waitUntilGone(question)
+        waitUntilOrderIs("Squat day", "Bench day")
+
+        openMenuOf("Squat day")
+        tap(R.string.routine_delete)
+        waitFor(question)
+        // Longer than a double tap
+        app.mainClock.advanceTimeBy(1_000)
+        app.mainClock.autoAdvance = false
+        app.onNode(hasText(text(R.string.routine_delete)) and hasAnyAncestor(isDialog()))
+            .performClick()
+        // Saving takes real time. The clock of the screen is much slower here, so the next tap is still a quick one.
+        waitUntil {
+            app.mainClock.advanceTimeBy(1, ignoreFrameDuration = true)
+            app.onAllNodes(hasText("Squat day")).fetchSemanticsNodes().isEmpty()
+        }
+        app.onNode(hasText("Bench day")).performClick()
+        app.mainClock.autoAdvance = true
+        app.mainClock.advanceTimeBy(1_000)
+
+        // Not its page
+        waitFor(hasText("Bench day") and hasText("0 exercises"))
     }
 
     private fun RoutineRobot.createAll(vararg names: String) = names.forEach {

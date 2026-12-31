@@ -51,6 +51,10 @@ class RoutinesViewModel @Inject constructor(
         run { routines.move(id, places = 1) }
     }
 
+    fun delete(id: String) {
+        run { routines.delete(id) }
+    }
+
     /** When it has worked, a change to a Routine that could not be saved before may work now, too. */
     private fun run(change: suspend () -> Result<Unit>): Job =
         // Undispatched, so that it is in the queue before the app does anything else, even if the scope has just ended

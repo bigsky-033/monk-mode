@@ -61,7 +61,8 @@ private fun Routines(
     onOpen: (routineId: String) -> Unit
 ) {
     var menuOf by rememberSaveable { mutableStateOf<String?>(null) }
-    // The second tap of a double tap would hit another one
+    var askedAbout by rememberSaveable { mutableStateOf<String?>(null) }
+    // The second tap of a double tap on "Delete" would open another one
     val hasSomethingMoved = hasJustChanged(routines.map { it.id })
     LazyColumn(
         modifier = Modifier.ignoreTaps(hasSomethingMoved),
@@ -97,7 +98,15 @@ private fun Routines(
             place = routines.indexOf(it) + 1,
             count = routines.size,
             viewModel = viewModel,
+            onDelete = { askedAbout = it.id },
             onClose = { menuOf = null }
+        )
+    }
+    routines.find { it.id == askedAbout }?.let {
+        DeleteRoutineDialog(
+            name = it.name,
+            onConfirm = { viewModel.delete(it.id) },
+            onClose = { askedAbout = null }
         )
     }
 }

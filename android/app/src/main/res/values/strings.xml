@@ -152,6 +152,9 @@
     <string name="routine_copy">Copy</string>
     <!-- The name of a copy. The user can change it -->
     <string name="routine_copy_name">%1$s copy</string>
+    <string name="routine_delete">Delete</string>
+    <string name="routine_delete_question">Delete “%1$s”?</string>
+    <string name="routine_delete_text">Your past workouts stay as they are. You cannot undo this.</string>
     <!-- Between two fields, such as 4 sets × 20–25 -->
     <string name="routine_sets_times">sets ×</string>
     <string name="routine_target_sets">Number of sets</string>
