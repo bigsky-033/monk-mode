@@ -23,7 +23,7 @@ One weight that two or more **Parts** of a **Superset** use together, such as th
 _Avoid_: Common weight, same weight. Only on screen, where they explain themselves, the app says "Same weight for all parts" and "공통 무게".
 
 **Exercise Type**:
-What a **Part** is measured by: weight and reps, reps only, time, cardio (speed, minutes, incline), or just done.
+What a **Part** is measured by: weight and reps, reps only, weight and time, time, cardio (speed, minutes, incline), or just done.
 _Avoid_: Category, kind
 
 **Default Unit**:
