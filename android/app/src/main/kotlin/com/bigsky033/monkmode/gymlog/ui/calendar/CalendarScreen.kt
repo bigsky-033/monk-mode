@@ -118,29 +118,7 @@ private fun SelectedDate(
                 )
         }
     ) {
-        // Such as after Finish: the second tap of a double tap would land on something else
-        Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
-            // The same one for every date. Otherwise a screen reader would not notice that it has changed.
-            ScreenTitle(
-                text = dateText(state.date),
-                shortText = dateText(state.date, R.string.date_pattern_short),
-                // Today can be outside of the week above, and nobody should log on another date by mistake
-                detail = if (isLogging && state.date != state.calendar.today) {
-                    distanceText(state.date, state.calendar.today)
-                } else {
-                    null
-                },
-                isLive = true
-            ) {
-                if (isLogging) {
-                    FinishButton(viewModel::finish)
-                    // It is about one date, so it closes when another one is shown
-                    key(state.date) { WorkoutMenu(onDelete = { askedDate = state.date }) }
-                } else {
-                    WorkoutButtons(state.calendar, viewModel)
-                }
-            }
-        }
+        DateTitle(state, viewModel, onDelete = { askedDate = state.date })
         // Apart from the title, where the arrows can be tapped several times quickly
         Column(Modifier.ignoreTaps(hasJustChanged(state::class))) {
             Workout(
@@ -168,6 +146,38 @@ private fun SelectedDate(
             onConfirm = { viewModel.delete(state.date) },
             onClose = { askedDate = null }
         )
+    }
+}
+
+@Composable
+private fun DateTitle(
+    state: CalendarState.OfDate,
+    viewModel: CalendarViewModel,
+    onDelete: () -> Unit
+) {
+    val isLogging = state is CalendarState.Logging
+    // Such as after Finish: the second tap of a double tap would land on something else
+    Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
+        // The same one for every date. Otherwise a screen reader would not notice that it has changed.
+        ScreenTitle(
+            text = dateText(state.date),
+            shortText = dateText(state.date, R.string.date_pattern_short),
+            // Today can be outside of the week above, and nobody should log on another date by mistake
+            detail = if (isLogging && state.date != state.calendar.today) {
+                distanceText(state.date, state.calendar.today)
+            } else {
+                null
+            },
+            isLive = true
+        ) {
+            if (isLogging) {
+                FinishButton(viewModel::finish)
+                // It is about one date, so it closes when another one is shown
+                key(state.date) { WorkoutMenu(onDelete) }
+            } else {
+                WorkoutButtons(state.calendar, viewModel)
+            }
+        }
     }
 }
 
