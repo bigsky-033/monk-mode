@@ -166,8 +166,8 @@ class WorkoutStore @Inject constructor(
 
     /**
      * Tells of a [workout] that is on screen but not saved yet, and with null, that there is none any more. Until then,
-     * nobody can merge an Exercise that it has into another one, or change its type. Otherwise it could never be saved.
-     * When one is deleted, it is left out of the [workout], and the user was told so.
+     * nobody can merge an Exercise that it has into another one, or give it a type that does not fit its Sets.
+     * Otherwise it could never be saved. When one is deleted, it is left out of the [workout], and the user was told so.
      */
     fun setUnsaved(workout: Workout?) {
         writes.updateUnsaved(log) { it.copy(onScreen = workout) }
