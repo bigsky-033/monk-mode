@@ -11,6 +11,7 @@ import com.bigsky033.monkmode.gymlog.domain.mergeProblem
 import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import com.bigsky033.monkmode.gymlog.domain.useOfExercise
+import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -67,9 +68,6 @@ class CatalogStore @Inject constructor(
     private suspend fun isInWorkout(id: String) =
         dao.isInWorkout(id) || writes.unsaved.value.isInWorkout(id)
 
-    private suspend fun isInRoutine(id: String) =
-        dao.isInRoutine(id) || writes.unsaved.value.isInRoutine(id)
-
     /** Adds a new [exercise], unless one of its names is taken. */
     suspend fun save(exercise: Exercise): Result<SaveResult> = writes.run(log) {
         database.withWriteTransaction {
@@ -100,19 +98,35 @@ class CatalogStore @Inject constructor(
             }
         }
 
-    /** Deletes the Exercise with this [id], unless a Workout or a Routine uses it. Returns whether it is gone. */
-    suspend fun delete(id: String): Result<Boolean> = writes.run(log) {
-        val isGone = database.withWriteTransaction {
-            val isUsed = isInWorkout(id) || isInRoutine(id)
-            if (!isUsed) dao.delete(id)
-            !isUsed
+    /**
+     * Deletes the Exercise with this [id] and all its entries, in Workouts and in Routines. A finished Workout that had
+     * nothing else and has no note goes, too. It does all of this or nothing, and nothing else changes.
+     *
+     * [confirmed] is what the user has agreed to lose. If [observeUse] would tell something else by now, nothing is
+     * deleted. Returns whether the Exercise is gone.
+     */
+    suspend fun delete(id: String, confirmed: ExerciseUse = ExerciseUse()): Result<Boolean> =
+        writes.run(log) {
+            val isGone = database.withWriteTransaction {
+                val workouts = database.workouts().findWith(id)
+                val routines = database.routines().findWith(id)
+                val isConfirmed = writes.unsaved.value.useOf(id, workouts, routines) == confirmed
+                if (isConfirmed) {
+                    workouts.map { it.toWorkout() }
+                        .filter { it.withoutExercises(setOf(id)) == null }
+                        .forEach { database.workouts().delete(it.date.toString()) }
+                    database.workouts().deleteEntriesOf(id)
+                    database.routines().deleteEntriesOf(id)
+                    dao.delete(id)
+                }
+                isConfirmed
+            }
+            // Not before the database has done it. No other write comes in between.
+            if (isGone) {
+                writes.updateUnsaved(log) { it.copy(deletedExercises = it.deletedExercises + id) }
+            }
+            isGone
         }
-        // Not before the database has done it. No other write comes in between.
-        if (isGone) {
-            writes.updateUnsaved(log) { it.copy(deletedExercises = it.deletedExercises + id) }
-        }
-        isGone
-    }
 
     /**
      * Merges the Exercise [from] into the one with the ID [into], and deletes it. All its entries, in Workouts and in

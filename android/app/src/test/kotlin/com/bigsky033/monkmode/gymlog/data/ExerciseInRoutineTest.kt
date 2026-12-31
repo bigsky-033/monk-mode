@@ -35,18 +35,19 @@ class ExerciseInRoutineTest {
     fun close() = database.close()
 
     @Test
-    fun `an Exercise that a Routine uses cannot be deleted`() = runTest {
-        saveAll()
-        assertTrue(catalog.observeIsInRoutine(airSquat.id).first())
-        assertFalse(catalog.observeIsInWorkout(airSquat.id).first())
+    fun `an Exercise that a Routine uses is not deleted, unless the user has agreed to it`() =
+        runTest {
+            saveAll()
+            assertTrue(catalog.observeIsInRoutine(airSquat.id).first())
+            assertFalse(catalog.observeIsInWorkout(airSquat.id).first())
 
-        assertEquals(Result.success(false), catalog.delete(airSquat.id))
-        assertEquals(setOf(airSquat, wallSit), catalog.observeAll().first().toSet())
+            assertEquals(Result.success(false), catalog.delete(airSquat.id))
+            assertEquals(setOf(airSquat, wallSit), catalog.observeAll().first().toSet())
 
-        routines.delete(routine.id).getOrThrow()
-        assertFalse(catalog.observeIsInRoutine(airSquat.id).first())
-        assertEquals(Result.success(true), catalog.delete(airSquat.id))
-    }
+            routines.delete(routine.id).getOrThrow()
+            assertFalse(catalog.observeIsInRoutine(airSquat.id).first())
+            assertEquals(Result.success(true), catalog.delete(airSquat.id))
+        }
 
     @Test
     fun `it can be hidden, and stays in the Routine`() = runTest {
@@ -69,7 +70,7 @@ class ExerciseInRoutineTest {
     }
 
     @Test
-    fun `an Exercise of a Routine that is not saved yet cannot be deleted`() = runTest {
+    fun `the same is true for a Routine that is not saved yet`() = runTest {
         saveAll()
         val unused = newExercise("일립티컬", ExerciseType.Cardio, WeightUnit.Kg)
         catalog.save(unused).getOrThrow()

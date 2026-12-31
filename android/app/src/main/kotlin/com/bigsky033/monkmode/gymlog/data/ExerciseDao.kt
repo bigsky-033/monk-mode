@@ -36,9 +36,6 @@ interface ExerciseDao {
     fun observeIsInWorkout(id: String): Flow<Boolean>
 
     @Query("SELECT EXISTS (SELECT 1 FROM routine_entry WHERE exercise_id = :id)")
-    suspend fun isInRoutine(id: String): Boolean
-
-    @Query("SELECT EXISTS (SELECT 1 FROM routine_entry WHERE exercise_id = :id)")
     fun observeIsInRoutine(id: String): Flow<Boolean>
 
     @Insert
@@ -55,7 +52,7 @@ interface ExerciseDao {
         tags: List<ExerciseTagRow>
     )
 
-    /** Fails when a Workout or a Routine has it. */
+    /** Fails when a Workout or a Routine still has it. */
     @Query("DELETE FROM exercise WHERE id = :id")
     suspend fun delete(id: String)
 

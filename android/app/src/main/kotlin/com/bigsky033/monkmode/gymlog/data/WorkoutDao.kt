@@ -24,6 +24,10 @@ interface WorkoutDao {
     /** Every Workout with the Exercise, with everything that it has. */
     @Transaction
     @Query(WORKOUTS_WITH_EXERCISE)
+    suspend fun findWith(exerciseId: String): List<WorkoutRows>
+
+    @Transaction
+    @Query(WORKOUTS_WITH_EXERCISE)
     fun observeWith(exerciseId: String): Flow<List<WorkoutRows>>
 
     /**
@@ -96,6 +100,10 @@ interface WorkoutDao {
         sets: List<WorkoutSetRow>,
         values: List<SetValueRow>
     )
+
+    /** Deletes all entries of the Exercise with their Sets, in every Workout. */
+    @Query("DELETE FROM workout_entry WHERE exercise_id = :exerciseId")
+    suspend fun deleteEntriesOf(exerciseId: String)
 
     /** Gives all entries of the Exercise [from] to the Exercise [into], in every Workout. */
     @Query("UPDATE workout_entry SET exercise_id = :into WHERE exercise_id = :from")

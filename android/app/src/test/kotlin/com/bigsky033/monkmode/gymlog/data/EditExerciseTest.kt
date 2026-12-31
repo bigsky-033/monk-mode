@@ -299,20 +299,21 @@ class EditExerciseTest {
     }
 
     @Test
-    fun `does not delete an Exercise that a Workout uses, until that one is gone`() = runTest {
-        catalog.save(squat)
-        val before = workoutWith(squat, PartValues(6_250, WeightUnit.Kg, reps = 5))
+    fun `does not delete an Exercise that a Workout uses, unless the user has agreed to it`() =
+        runTest {
+            catalog.save(squat)
+            val before = workoutWith(squat, PartValues(6_250, WeightUnit.Kg, reps = 5))
 
-        assertEquals(Result.success(false), catalog.delete(squat.id))
-        // The database itself refuses it too
-        assertFails { database.exercises().delete(squat.id) }
+            assertEquals(Result.success(false), catalog.delete(squat.id))
+            // The database itself refuses it too
+            assertFails { database.exercises().delete(squat.id) }
 
-        assertEquals(listOf(squat), exercises())
-        assertEquals(before, workout())
+            assertEquals(listOf(squat), exercises())
+            assertEquals(before, workout())
 
-        workouts.edit(monday) { null }
-        assertEquals(Result.success(true), catalog.delete(squat.id))
-    }
+            workouts.edit(monday) { null }
+            assertEquals(Result.success(true), catalog.delete(squat.id))
+        }
 
     @Test
     fun `a Workout that is not saved yet counts too, for deleting and for the type`() = runTest {

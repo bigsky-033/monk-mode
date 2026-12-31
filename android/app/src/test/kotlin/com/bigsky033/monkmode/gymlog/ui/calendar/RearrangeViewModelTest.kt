@@ -222,20 +222,17 @@ class RearrangeViewModelTest {
     }
 
     @Test
-    fun `an Exercise that only Undo knows of cannot be deleted`() = onScreen(workout) {
-        val changes = listOf<() -> Unit>(
-            { viewModel.removeEntry("squat") },
-            { viewModel.swap("squat", benchPress) }
-        )
-        changes.forEach { change ->
-            change()
-            saved()
+    fun `Undo does nothing, and does not fail, when the removed Exercise was deleted`() =
+        onScreen(workout) {
+            viewModel.removeEntry("squat")
+            val withoutSquat = saved()
+            assertEquals(Result.success(true), catalog.delete(backSquat.id))
 
-            assertEquals(Result.success(false), catalog.delete(backSquat.id))
             viewModel.undo(offered())
-            assertEquals(workout, saved())
+
+            assertEquals(withoutSquat, saved())
+            assertNull(writes.failure.value)
         }
-    }
 
     @Test
     fun `a note counts until its entry is gone, and does not end Undo after that`() =

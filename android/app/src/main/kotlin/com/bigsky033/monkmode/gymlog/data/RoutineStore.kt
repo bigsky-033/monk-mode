@@ -82,8 +82,8 @@ class RoutineStore @Inject constructor(
 
     /**
      * Tells of a [routine] that is on screen but not saved yet. It stays unsaved until [edit] has saved this very one, also
-     * when the user leaves the screen meanwhile. Until then, nobody can delete an Exercise that it has, or merge it into
-     * another one.
+     * when the user leaves the screen meanwhile. Until then, nobody can merge an Exercise that it has into another one. When
+     * one is deleted, it is left out of the [routine], and the user was told so.
      */
     fun setUnsaved(routine: Routine) =
         updateUnsaved { it + (routine.id to UnsavedRoutine(routine)) }

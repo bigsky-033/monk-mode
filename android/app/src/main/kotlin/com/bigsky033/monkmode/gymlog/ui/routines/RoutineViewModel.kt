@@ -133,7 +133,7 @@ class RoutineViewModel @AssistedInject constructor(
 
     /**
      * The user goes to another screen or app. It tries again to save what could not be saved before. Undo ends here,
-     * because on another screen, nothing knows that it could bring back an Exercise.
+     * because on another screen, where an Exercise can be merged, nothing knows that it could bring that one back.
      */
     fun leave() {
         mutableMessage.value = null

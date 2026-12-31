@@ -246,7 +246,6 @@ class ForgottenViewModelTest {
         open()
         viewModel.goTo(monday).join()
         state<CalendarState.Reading>(monday)
-        assertEquals(Result.success(false), catalog.delete(legCurl.id))
 
         viewModel.undo(offered())
 
@@ -287,19 +286,18 @@ class ForgottenViewModelTest {
     }
 
     @Test
-    fun `nobody can delete an Exercise that only Undo would bring back`() = test(ticked(monday)) {
-        open()
+    fun `Undo brings back everything but an Exercise that was deleted meanwhile`() =
+        test(ticked(monday)) {
+            open()
+            // Leg Curl has no tick, so only Undo still knows of it
+            assertEquals(Result.success(true), catalog.delete(legCurl.id))
 
-        // Leg Curl has no tick
-        assertEquals(Result.success(false), catalog.delete(legCurl.id))
-        viewModel.undo(offered())
-        assertEquals(ticked(monday), saved(monday))
+            viewModel.undo(offered())
 
-        clock.time = wednesday.atTime(10, 0)
-        leaveAndOpen()
-        viewModel.closeMessage(offered())
-        assertEquals(Result.success(true), catalog.delete(legCurl.id))
-    }
+            val others = ticked(monday).entries.filter { it.exerciseId != legCurl.id }
+            assertEquals(ticked(monday).copy(entries = others), saved(monday))
+            assertNull(writes.failure.value)
+        }
 
     @Test
     fun `the Workout that the user has chosen a moment ago is not finished on screen`() =

@@ -216,13 +216,12 @@ class FinishViewModelTest {
         }
 
     @Test
-    fun `whatever Undo would bring back stays as it is, for as long as Undo is offered`() =
+    fun `whatever Undo would bring back keeps its type, for as long as Undo is offered`() =
         onScreen(workout) {
             // Leg Curl has no tick. So after Finish, only Undo knows of it.
             viewModel.finish()
             assertEquals(workout.finish(), saved())
 
-            assertEquals(Result.success(false), catalog.delete(legCurl.id))
             val asTime = catalog.edit(legCurl.id) {
                 it.changeType(ExerciseType.Time, WeightUnit.Kg)
             }
@@ -231,6 +230,19 @@ class FinishViewModelTest {
             viewModel.undo(offered())
             assertEquals(workout, saved())
             assertEquals("Leg Curl", logging().entries.last().exercise.name)
+        }
+
+    @Test
+    fun `Undo brings back everything but an Exercise that was deleted meanwhile`() =
+        onScreen(workout) {
+            viewModel.finish()
+            saved()
+            assertEquals(Result.success(true), catalog.delete(legCurl.id))
+
+            viewModel.undo(offered())
+
+            assertEquals(workout.copy(entries = workout.entries.take(1)), saved())
+            assertNull(writes.failure.value)
         }
 
     @Test
@@ -298,7 +310,7 @@ class FinishViewModelTest {
             viewModel.undo(offered())
             assertEquals(workout.finish(), saved())
             assertEquals(workout.entries, logging().entries.map { it.entry })
-            // Nobody can delete the Exercise that only the Workout on screen has
+            // The Exercise counts as used, although only the Workout on screen has it
             assertEquals(true, catalog.observeIsInWorkout(legCurl.id).first())
 
             saveAgain()
@@ -355,7 +367,6 @@ class FinishViewModelTest {
             assertEquals(R.string.logging_entry_removed, offered().text)
             assertEquals(noted.entries.take(1), saved()?.entries)
             assertEquals(listOf(true), logging().entries.map { it.isOpen })
-            assertEquals(Result.success(false), catalog.delete(legCurl.id))
 
             viewModel.undo(offered())
             assertEquals(listOf(false, true), logging().entries.map { it.isOpen })

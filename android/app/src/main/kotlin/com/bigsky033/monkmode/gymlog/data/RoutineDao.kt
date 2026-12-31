@@ -31,6 +31,10 @@ interface RoutineDao {
     /** Every Routine with the Exercise, with everything that it has. */
     @Transaction
     @Query(ROUTINES_WITH_EXERCISE)
+    suspend fun findWith(exerciseId: String): List<RoutineRows>
+
+    @Transaction
+    @Query(ROUTINES_WITH_EXERCISE)
     fun observeWith(exerciseId: String): Flow<List<RoutineRows>>
 
     @Insert
@@ -54,6 +58,10 @@ interface RoutineDao {
     /** Deletes every Routine, with all its entries. */
     @Query("DELETE FROM routine")
     suspend fun deleteAll()
+
+    /** Deletes all entries of the Exercise, in every Routine. */
+    @Query("DELETE FROM routine_entry WHERE exercise_id = :exerciseId")
+    suspend fun deleteEntriesOf(exerciseId: String)
 
     /** Gives all entries of the Exercise [from] to the Exercise [into], in every Routine. */
     @Query("UPDATE routine_entry SET exercise_id = :into WHERE exercise_id = :from")

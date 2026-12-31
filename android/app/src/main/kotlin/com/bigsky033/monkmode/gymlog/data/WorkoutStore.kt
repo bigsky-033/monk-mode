@@ -152,8 +152,8 @@ class WorkoutStore @Inject constructor(
 
     /**
      * Tells of a [workout] that is on screen but not saved yet, and with null, that there is none any more. Until then,
-     * nobody can delete an Exercise that it has, merge it into another one, or change its type. Otherwise it could never
-     * be saved.
+     * nobody can merge an Exercise that it has into another one, or change its type. Otherwise it could never be saved.
+     * When one is deleted, it is left out of the [workout], and the user was told so.
      */
     fun setUnsaved(workout: Workout?) {
         writes.updateUnsaved(log) { it.copy(onScreen = workout) }
@@ -161,7 +161,8 @@ class WorkoutStore @Inject constructor(
 
     /**
      * The same for the [workouts] that Undo would bring back. It has to be told before they change, and to stay until
-     * Undo is not offered any more. Then Undo can always save what it brings back.
+     * Undo is not offered any more. Then Undo can always save what it brings back. The user is not told how much of it
+     * goes with a deleted Exercise, because it is not there now.
      */
     fun setForUndo(workouts: List<Workout>) {
         writes.updateUnsaved(log) { it.copy(forUndo = workouts) }
