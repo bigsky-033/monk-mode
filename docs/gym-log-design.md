@@ -76,7 +76,7 @@ Still missing in the file of `SettingsStore`: the backup folder, the last automa
 
 - Each screen has a ViewModel that exposes one `StateFlow` of immutable UI state and functions for user actions. The database is the source of truth.
 - The Workout on screen changes only through `ShownWorkout`, which shows a change at once and saves it right behind. That includes deleting it and bringing it back.
-- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. Every other change takes the message away, and so does leaving the screen.
+- What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`, and so will starting from a Routine (#22). It shows a `Message`, and Undo is a change back to the earlier Workout. For #22, that takes a Workout away, so it also has to call `stopRestTimerWhenOver`. Every other change takes the message away, and so does leaving the screen.
 - After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
 - An import and an export never run at the same time. So far, only `BackupViewModel.isBusy` sees to that. A Table Export (#28) and an automatic Backup (#29) have to look at `BackupImports.step`, too, and an import has to wait for them.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can delete them, merge them into others or change their type, and Undo can always save what it brings back.
