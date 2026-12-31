@@ -1,0 +1,51 @@
+package com.bigsky033.monkmode.gymlog.ui.routines
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.ui.MainButton
+import com.bigsky033.monkmode.gymlog.ui.Sheet
+import com.bigsky033.monkmode.gymlog.ui.TextInput
+import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
+
+/**
+ * Asks for the name of a Routine, as long as the [draft] has one. The [button] does [onSave]. When that has worked, the
+ * sheet closes.
+ */
+@Composable
+fun RoutineNameSheet(draft: RoutineNameDraft, title: String, button: String, onSave: () -> Unit) {
+    val state = draft.state.collectAsStateWithLifecycle().value ?: return
+    Sheet(title, onClose = draft::close, hasTypedText = true) {
+        val field = remember { FocusRequester() }
+        LaunchedEffect(Unit) { field.requestFocus() }
+        LaunchedEffect(state.savedAs) {
+            if (state.savedAs != null) slideOut(draft::close)
+        }
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TextInput(
+                text = rememberTextInput(state.text, onChange = draft::change),
+                label = stringResource(R.string.routine_name),
+                modifier = Modifier.focusRequester(field),
+                onDone = onSave
+            )
+            MainButton(button, onSave, enabled = state.canSave)
+        }
+    }
+}

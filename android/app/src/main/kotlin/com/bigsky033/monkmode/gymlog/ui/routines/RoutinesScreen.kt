@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,12 +34,18 @@ fun RoutinesScreen(viewModel: RoutinesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column {
         ScreenTitle(stringResource(R.string.tab_routines))
-        state?.let { Routines(it) }
+        state?.let { Routines(it, viewModel) }
     }
+    RoutineNameSheet(
+        draft = viewModel.newName,
+        title = stringResource(R.string.routines_new),
+        button = stringResource(R.string.routines_create),
+        onSave = viewModel::create
+    )
 }
 
 @Composable
-private fun Routines(routines: List<Routine>) {
+private fun Routines(routines: List<Routine>, viewModel: RoutinesViewModel) {
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -53,6 +61,16 @@ private fun Routines(routines: List<Routine>) {
         }
         items(routines, key = Routine::id) {
             RoutineCard(it)
+        }
+        item(key = "new") {
+            TextButton(
+                onClick = { viewModel.newName.start() },
+                modifier = Modifier.heightIn(min = 48.dp),
+                // In line with the cards
+                contentPadding = PaddingValues()
+            ) {
+                Text(stringResource(R.string.routines_new_button))
+            }
         }
     }
 }

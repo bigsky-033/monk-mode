@@ -1,14 +1,20 @@
 package com.bigsky033.monkmode.gymlog.ui.routines
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -23,7 +29,8 @@ class RoutinesViewModelTest {
     private val database = inMemoryDatabase()
     private val writes = WriteQueue()
     private val routines = RoutineStore(database, writes)
-    private val viewModel = RoutinesViewModel(routines)
+    private val savedState = SavedStateHandle()
+    private val viewModel = RoutinesViewModel(savedState, routines)
     private val squat = newRoutine("스쿼트 데이")
     private val bench = newRoutine("벤치 데이")
 
@@ -41,4 +48,55 @@ class RoutinesViewModelTest {
 
         assertEquals(listOf(squat, bench), viewModel.state.first { it != null })
     }
+
+    @Test
+    fun `creates one Routine with a double tap, and says which one it is`() = runTest {
+        assertEquals(emptyList(), viewModel.state.first { it != null })
+        viewModel.newName.start()
+        assertFalse(viewModel.newName.state.value!!.canSave)
+        viewModel.create()
+        viewModel.newName.change(" 스쿼트 데이 ")
+
+        repeat(2) { viewModel.create() }
+
+        val id = viewModel.newName.state.first { it?.savedAs != null }?.savedAs
+        viewModel.create()
+        writes.run { }
+        assertEquals(Routine(id!!, "스쿼트 데이"), saved().single())
+        viewModel.newName.close()
+        assertNull(viewModel.newName.state.value)
+    }
+
+    @Test
+    fun `a name that could not be saved stays, and can be saved later`() = runTest {
+        viewModel.newName.change("스쿼트 데이")
+        execute(REFUSE_ROUTINES)
+
+        viewModel.create()
+        writes.failure.first { it != null }
+        assertEquals(RoutineNameState("스쿼트 데이"), viewModel.newName.state.value)
+
+        execute("DROP TRIGGER refuse")
+        viewModel.create()
+        viewModel.newName.state.first { it?.savedAs != null }
+        assertEquals(listOf("스쿼트 데이"), saved().map { it.name })
+    }
+
+    @Test
+    fun `a half typed name is there again after Android has ended the app, but not a saved one`() =
+        runTest {
+            viewModel.newName.change("스쿼트")
+            assertEquals("스쿼트", RoutineNameDraft(savedState).state.value?.text)
+
+            viewModel.create()
+            viewModel.newName.state.first { it?.savedAs != null }
+            assertNull(RoutineNameDraft(savedState).state.value)
+        }
+
+    private suspend fun saved() = routines.observeAll().first()
+
+    private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
 }
+
+private const val REFUSE_ROUTINES = "CREATE TRIGGER refuse BEFORE INSERT ON routine " +
+    "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
