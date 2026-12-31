@@ -40,7 +40,7 @@ fun Backup.asInFile(): Backup = copy(
 private fun WorkoutSet.asInFile() =
     copy(id = "", values = values.map { it.copy(originalWeight = null) })
 
-private val FileTime = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
+internal val FileTime = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
 
 /** The name for the file of a Backup from this [time], such as `gym-log-20300514-193200.json`. */
 fun backupFileName(time: LocalDateTime): String = "gym-log-${FileTime.format(time)}.json"
