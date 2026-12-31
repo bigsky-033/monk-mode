@@ -23,16 +23,23 @@ data class WorkoutRow(
     tableName = "workout_entry",
     foreignKeys = [
         ForeignKey(WorkoutRow::class, ["date"], ["workout_date"], onDelete = ForeignKey.CASCADE),
-        ForeignKey(ExerciseRow::class, ["id"], ["exercise_id"], onDelete = ForeignKey.RESTRICT)
+        ForeignKey(ExerciseRow::class, ["id"], ["exercise_id"], onDelete = ForeignKey.RESTRICT),
+        // The Workout stays as it is when its Routine is deleted
+        ForeignKey(RoutineRow::class, ["id"], ["routine_id"], onDelete = ForeignKey.SET_NULL)
     ],
-    indices = [Index("workout_date"), Index("exercise_id")]
+    indices = [Index("workout_date"), Index("exercise_id"), Index("routine_id")]
 )
 data class WorkoutEntryRow(
     @PrimaryKey val id: String,
     @ColumnInfo("workout_date") val workoutDate: String,
     val position: Int,
     @ColumnInfo("exercise_id") val exerciseId: String,
-    val note: String
+    val note: String,
+    @ColumnInfo("routine_id") val routineId: String?,
+    @ColumnInfo("target_sets") val targetSets: Int?,
+    // The entries from before version 3 have the default ones
+    @ColumnInfo("target_reps", defaultValue = "") val targetReps: String,
+    @ColumnInfo("routine_note", defaultValue = "") val routineNote: String
 )
 
 @Entity(

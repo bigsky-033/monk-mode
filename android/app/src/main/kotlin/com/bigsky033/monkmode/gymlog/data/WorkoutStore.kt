@@ -239,7 +239,7 @@ internal suspend fun WorkoutDao.insert(workout: Workout, changedAt: Long) {
     insert(
         WorkoutRow(date, workout.finished, changedAt, workout.note),
         workout.entries.mapIndexed { position, it ->
-            WorkoutEntryRow(it.id, date, position, it.exerciseId, it.note)
+            it.toRow(date, position)
         },
         workout.entries.flatMap { entry ->
             entry.sets.mapIndexed { position, it -> it.toRow(entry.id, position) }
@@ -275,11 +275,27 @@ internal fun WorkoutRows.toWorkout() = Workout(
     note = workout.note
 )
 
+private fun WorkoutEntry.toRow(date: String, position: Int) = WorkoutEntryRow(
+    id = id,
+    workoutDate = date,
+    position = position,
+    exerciseId = exerciseId,
+    note = note,
+    routineId = routineId,
+    targetSets = targetSets,
+    targetReps = targetReps,
+    routineNote = routineNote
+)
+
 private fun WorkoutEntryRows.toEntry() = WorkoutEntry(
     id = entry.id,
     exerciseId = entry.exerciseId,
     sets = sets.sortedBy { it.set.position }.map { it.toSet() },
-    note = entry.note
+    note = entry.note,
+    routineId = entry.routineId,
+    targetSets = entry.targetSets,
+    targetReps = entry.targetReps,
+    routineNote = entry.routineNote
 )
 
 private fun WorkoutSet.toRow(entryId: String, position: Int) = WorkoutSetRow(

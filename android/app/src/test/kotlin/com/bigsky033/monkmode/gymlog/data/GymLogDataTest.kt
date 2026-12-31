@@ -86,7 +86,12 @@ class GymLogDataTest {
                     PartValues(900, WeightUnit.Lb, 12),
                     PartValues(900, WeightUnit.Lb, 11)
                 ),
-                entry(wallSit, PartValues(seconds = 60)),
+                entry(wallSit, PartValues(seconds = 60)).copy(
+                    routineId = "2",
+                    targetSets = 3,
+                    targetReps = "45–60",
+                    routineNote = "벨트 없이"
+                ),
                 entry(squat, PartValues(6250, WeightUnit.Kg, 5, originalWeight = 13_800))
             )
         )
@@ -232,7 +237,16 @@ class GymLogDataTest {
             "note"
         ),
         "workout" to setOf("date", "finished", "changed_at", "note"),
-        "workout_entry" to setOf("workout_date", "position", "exercise_id", "note"),
+        "workout_entry" to setOf(
+            "workout_date",
+            "position",
+            "exercise_id",
+            "note",
+            "routine_id",
+            "target_sets",
+            "target_reps",
+            "routine_note"
+        ),
         "workout_set" to setOf("entry_id", "position", "performed", "warm_up", "label", "note"),
         "set_value" to
             setOf(

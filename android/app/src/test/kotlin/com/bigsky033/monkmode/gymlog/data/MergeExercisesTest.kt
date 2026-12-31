@@ -14,6 +14,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.mergeWith
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
 import java.time.LocalDate
@@ -264,6 +265,8 @@ class MergeExercisesTest {
     /** Both on two days, with everything that a Workout can have. On Tuesday, it is still in progress. */
     private suspend fun train() {
         listOf(squat, duplicate, deadlift).forEach { catalog.save(it).getOrThrow() }
+        val squatDay = newRoutine("스쿼트 데이")
+        RoutineStore(database, writes).add(squatDay).getOrThrow()
         val inLb = PartValues(6_500, WeightUnit.Lb, reps = 5)
         val inKg = PartValues(6_250, WeightUnit.Kg, reps = 5)
         val switched = PartValues(900, WeightUnit.Kg, reps = 11, originalWeight = 2_000)
@@ -277,7 +280,12 @@ class MergeExercisesTest {
             ).copy(note = "벨트 없이"),
             entry("b", squat, set("3", inKg).copy(label = "내로우")),
             entry("c", deadlift, set("4", inKg)),
-            entry("d", duplicate, set("5", inLb))
+            entry("d", duplicate, set("5", inLb)).copy(
+                routineId = squatDay.id,
+                targetSets = 4,
+                targetReps = "8–12",
+                routineNote = "벨트 없이"
+            )
         )
         val inProgress = listOf(
             entry("e", squat, set("6", inKg)),

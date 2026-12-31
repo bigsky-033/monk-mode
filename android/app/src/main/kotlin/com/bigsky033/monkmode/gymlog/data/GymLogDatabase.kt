@@ -3,11 +3,14 @@ package com.bigsky033.monkmode.gymlog.data
 import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 
 @Database(
-    version = 2,
+    version = 3,
     entities = [
         ExerciseRow::class,
         ExerciseNameRow::class,
@@ -20,7 +23,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
         RoutineRow::class,
         RoutineEntryRow::class
     ],
-    // Room writes them itself, from the saved schemas of both versions
+    // Room writes it itself, from the saved schemas of both versions
     autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 abstract class GymLogDatabase : RoomDatabase() {
@@ -37,4 +40,21 @@ abstract class GymLogDatabase : RoomDatabase() {
  * older phones. The tests have the same SQLite, with a driver that also lets them close a database.
  */
 fun RoomDatabase.Builder<GymLogDatabase>.open(driver: SQLiteDriver): GymLogDatabase =
-    setDriver(driver).build()
+    setDriver(driver).addMigrations(From2To3).build()
+
+/**
+ * A Workout entry can come from a Routine. Room could write this itself, too, but because of the link to the Routine, it
+ * would copy all entries into a new table and delete the old one. This only adds to the table that is there.
+ */
+private val From2To3 = object : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        listOf(
+            "ALTER TABLE workout_entry ADD COLUMN routine_id TEXT " +
+                "REFERENCES routine(id) ON UPDATE NO ACTION ON DELETE SET NULL",
+            "ALTER TABLE workout_entry ADD COLUMN target_sets INTEGER",
+            "ALTER TABLE workout_entry ADD COLUMN target_reps TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE workout_entry ADD COLUMN routine_note TEXT NOT NULL DEFAULT ''",
+            "CREATE INDEX index_workout_entry_routine_id ON workout_entry (routine_id)"
+        ).forEach(connection::execSQL)
+    }
+}

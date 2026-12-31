@@ -1,12 +1,15 @@
 package com.bigsky033.monkmode.gymlog.data
 
-import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import java.io.File
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -21,50 +24,88 @@ class MigrationTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val file by lazy { File(folder.root, "gym-log.db") }
-
     @Test
-    fun `from version 1 to 2, every row stays as it is`() = runTest {
-        createDatabase(file, version = 1, *logOfVersion1)
-        val before = rows()
-        assertEquals(tablesOfVersion1, before.keys)
-        // Otherwise nobody would notice when some of them are lost
-        before.forEach { (table, rows) -> assertTrue(rows.size > 1, table) }
+    fun `from every older version, every row stays as it is`() = runTest {
+        logs.forEach { (version, log) ->
+            val file = create(version, log)
+            val before = rows(file)
+            // Otherwise nobody would notice when some of them are lost
+            before.forEach { (table, rows) -> assertTrue(rows.size > 1, table) }
 
-        openDatabase(file).use { assertEquals(emptyList(), it.routines().findAll()) }
+            openDatabase(file).use { it.workouts().findAll() }
 
-        val after = rows()
-        assertEquals(before, after.filterKeys { it in tablesOfVersion1 })
-        assertEquals(setOf("routine", "routine_entry"), after.keys - tablesOfVersion1)
-        assertEquals(listOf(listOf("2")), read { it.rows("PRAGMA user_version") })
-    }
-
-    @Test
-    fun `from version 1 to 2, the number of imports stays`() = runTest {
-        createDatabase(file, version = 1, *logOfVersion1, "PRAGMA application_id = 3")
-
-        openDatabase(file).use {
-            assertEquals(3, GymLogData(it, WriteQueue(), TestClock()).replacements())
+            val after = rows(file)
+            before.forEach { (table, rows) ->
+                val columns = rows.first().keys
+                val same = after.getValue(table).map { row -> row.filterKeys { it in columns } }
+                assertEquals(rows, same, "$table of version $version")
+            }
+            assertEquals(tablesOfVersion1 + tablesOfVersion2, after.keys)
+            assertEquals("3", read(file, "PRAGMA user_version").single().values.single())
         }
     }
 
     @Test
-    fun `after the migration from version 1, a Routine can have the old Exercises`() = runTest {
-        createDatabase(file, version = 1, *logOfVersion1)
-        val routine = newRoutine("스쿼트 데이")
+    fun `entries from before version 3 have no Routine, no Target and no note from there`() =
+        runTest {
+            logs.forEach { (version, log) ->
+                val file = create(version, log)
 
-        openDatabase(file).use { database ->
-            val exercise = CatalogStore(database, WriteQueue()).observeAll().first().first()
-            val routines = RoutineStore(database, WriteQueue())
-            routines.add(routine).getOrThrow()
-            routines.edit(routine.id) { it.add(exercise) }.getOrThrow()
+                openDatabase(file).use { database ->
+                    val workouts = WorkoutStore(database, WriteQueue(), TestClock())
+                    val entries = listOf(12, 14).flatMap {
+                        workouts.observe(LocalDate.of(2030, 5, it)).first()!!.entries
+                    }
+                    val withoutRoutine =
+                        entries.map { WorkoutEntry(it.id, it.exerciseId, it.sets, it.note) }
+                    assertEquals(3, entries.size)
+                    assertEquals(withoutRoutine, entries)
+                }
+            }
         }
 
-        openDatabase(file).use {
-            val saved = RoutineStore(it, WriteQueue()).observeAll().first().single()
-            assertEquals(1, saved.entries.size)
+    @Test
+    fun `from every older version, the number of imports stays`() = runTest {
+        logs.forEach { (version, log) ->
+            val file = create(version, log + "PRAGMA application_id = 3")
+
+            openDatabase(file).use {
+                assertEquals(3, GymLogData(it, WriteQueue(), TestClock()).replacements())
+            }
         }
     }
+
+    @Test
+    fun `after the migration, a Routine and a Workout can have the old Exercises`() = runTest {
+        logs.forEach { (version, log) ->
+            val file = create(version, log)
+            val routine = newRoutine("스쿼트 데이")
+            val date = LocalDate.of(2030, 5, 15)
+
+            openDatabase(file).use { database ->
+                val exercises = CatalogStore(database, WriteQueue()).observeAll().first()
+                val routines = RoutineStore(database, WriteQueue())
+                routines.add(routine).getOrThrow()
+                routines.edit(routine.id) { it.add(exercises.first()) }.getOrThrow()
+                val full = routines.observe(routine.id).first()!!
+                WorkoutStore(database, WriteQueue(), TestClock())
+                    .edit(date) { Workout(date).add(full, exercises) }.getOrThrow()
+            }
+
+            openDatabase(file).use { database ->
+                val workouts = WorkoutStore(database, WriteQueue(), TestClock())
+                assertEquals(
+                    routine.id,
+                    workouts.observe(date).first()!!.entries.single().routineId
+                )
+                RoutineStore(database, WriteQueue()).delete(routine.id).getOrThrow()
+                assertNull(workouts.observe(date).first()!!.entries.single().routineId)
+            }
+        }
+    }
+
+    private fun create(version: Int, log: Array<String>) =
+        File(folder.root, "version-$version.db").also { createDatabase(it, version, *log) }
 
     private val tablesOfVersion1 = setOf(
         "exercise",
@@ -76,6 +117,7 @@ class MigrationTest {
         "workout_set",
         "set_value"
     )
+    private val tablesOfVersion2 = setOf("routine", "routine_entry")
 
     private val logOfVersion1 = arrayOf(
         "INSERT INTO exercise VALUES ('sq', 0, '벤치 낮은 쪽', 0), ('ch', 1, '', 1)",
@@ -99,22 +141,36 @@ class MigrationTest {
             "('s4', 0, 4536, 'Kg', NULL, NULL, NULL, NULL, 10000)"
     )
 
-    /** What is in each table that belongs to the app. */
-    private fun rows(): Map<String, List<List<String?>>> = read { connection ->
-        val tables = connection.rows(
+    private val logOfVersion2 = logOfVersion1 + arrayOf(
+        "INSERT INTO routine VALUES ('A', '스쿼트 데이', 0), ('C', '맨몸 데이', 1)",
+        "INSERT INTO routine_entry VALUES ('r1', 'A', 0, 'sq', 4, '5', ''), " +
+            "('r2', 'A', 1, 'ch', NULL, '10–12', '천천히 내려가기'), " +
+            "('r3', 'C', 0, 'sq', NULL, '', '')"
+    )
+
+    /** What each older version can have left on a phone. */
+    private val logs = mapOf(1 to logOfVersion1, 2 to logOfVersion2)
+
+    /** What is in each table that belongs to the app, by its columns. */
+    private fun rows(file: File): Map<String, List<Map<String, String?>>> {
+        val tables = read(
+            file,
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'room_master_table'"
         )
-        tables.map { it.single()!! }.associateWith { connection.rows("SELECT * FROM $it") }
+        return tables.map {
+            it.getValue("name")!!
+        }.associateWith { read(file, "SELECT * FROM $it") }
     }
 
-    private fun <T> read(block: (SQLiteConnection) -> T): T =
-        BundledSQLiteDriver().open(file.path).use(block)
-
-    private fun SQLiteConnection.rows(sql: String): List<List<String?>> = prepare(sql).use { row ->
-        generateSequence { if (row.step()) row else null }.map {
-            List(it.getColumnCount()) { column ->
-                if (it.isNull(column)) null else it.getText(column)
+    private fun read(file: File, sql: String): List<Map<String, String?>> =
+        BundledSQLiteDriver().open(file.path).use { connection ->
+            connection.prepare(sql).use { row ->
+                generateSequence { if (row.step()) row else null }.map {
+                    (0 until it.getColumnCount()).associate { column ->
+                        val value = if (it.isNull(column)) null else it.getText(column)
+                        it.getColumnName(column) to value
+                    }
+                }.toList()
             }
-        }.toList()
-    }
+        }
 }
