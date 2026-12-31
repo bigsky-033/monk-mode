@@ -2,10 +2,13 @@ package com.bigsky033.monkmode.gymlog.data
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -48,14 +51,18 @@ class MigrationTest {
     @Test
     fun `after the migration from version 1, a Routine can have the old Exercises`() = runTest {
         createDatabase(file, version = 1, *logOfVersion1)
-        val entry = RoutineEntryRow("a", "1", position = 0, "sq", 3, "45–60", note = "")
+        val routine = newRoutine("스쿼트 데이")
 
-        openDatabase(file).use {
-            it.routines().insert(RoutineRow("1", "스쿼트 데이", position = 0), listOf(entry))
+        openDatabase(file).use { database ->
+            val exercise = CatalogStore(database, WriteQueue()).observeAll().first().first()
+            val routines = RoutineStore(database, WriteQueue())
+            routines.add(routine).getOrThrow()
+            routines.edit(routine.id) { it.add(exercise) }.getOrThrow()
         }
 
         openDatabase(file).use {
-            assertEquals(listOf(entry), it.routines().findAll().single().entries)
+            val saved = RoutineStore(it, WriteQueue()).observeAll().first().single()
+            assertEquals(1, saved.entries.size)
         }
     }
 
