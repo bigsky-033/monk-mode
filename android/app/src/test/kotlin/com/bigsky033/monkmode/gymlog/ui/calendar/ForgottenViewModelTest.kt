@@ -346,11 +346,17 @@ class ForgottenViewModelTest {
 
     @Test
     fun `two checks at once say it only once`() = test(ticked(monday)) {
+        // Otherwise the first one could be done before the user leaves, and its message would go with them
+        val slowDatabase = CompletableDeferred<Unit>()
+        launch { writes.run { slowDatabase.await() } }
+        runCurrent()
         val first = viewModel.comeToFront()
         runCurrent()
         viewModel.leave()
-        open()
-        first.join()
+        val second = viewModel.comeToFront()
+        runCurrent()
+        slowDatabase.complete(Unit)
+        joinAll(first, second)
 
         assertEquals(R.string.forgotten_finished, offered().text)
         viewModel.undo(offered())
