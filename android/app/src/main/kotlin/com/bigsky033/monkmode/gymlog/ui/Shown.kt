@@ -77,7 +77,10 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
             edit { shown }.onSuccess { lastSaved = maxOf(lastSaved, number) }
             if (lastSaved == lastChange) setUnsaved(null)
             // A load() that is not shown yet can have read what was there before this save. The new one takes its place.
-            if (lastShown < lastLoad && lastSaved == lastChange) load()
+            // This save does not wait for it, so it does not end with whoever has asked for this save.
+            if (lastShown < lastLoad && lastSaved == lastChange) {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { load() }
+            }
         }
         return lastSaved == lastChange
     }

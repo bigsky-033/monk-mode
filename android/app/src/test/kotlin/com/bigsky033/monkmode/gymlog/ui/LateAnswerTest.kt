@@ -25,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -137,6 +138,37 @@ class LateAnswerTest {
         screen.catchUp()
 
         assertEquals("" to legExtension.id, page.noteAndExercise(page.content.value))
+    }
+
+    @Test
+    fun `a Workout shows a merge, also when nobody waits for its save`() = endedSave(::workoutPage)
+
+    @Test
+    fun `a Routine shows a merge, also when nobody waits for its save`() = endedSave(::routinePage)
+
+    /**
+     * As long as a change cannot be saved, the screen does not show a merge. The change is saved on the way to another date,
+     * but then the user turns back.
+     */
+    private fun <T : Any> endedSave(open: (CoroutineScope) -> Page<T>) = onPage(open) { page ->
+        catalog.merge(from = squat.id, into = legExtension.id).getOrThrow()
+        refuse(page)
+        page.shown.change { page.changeNote(it, "천천히 내려가기") }
+        writes.failure.first { it != null }
+        page.shown.load()
+        execute("DROP TRIGGER refuse")
+
+        val screen = BusyScreen()
+        val maySave = holdQueue()
+        screen.scope.launch(start = CoroutineStart.UNDISPATCHED) { page.shown.save() }
+        val mayRead = holdQueue()
+        maySave.complete(Unit)
+        // It hears that the change is saved, and wants to read what is there now
+        screen.takeUpNext()
+        screen.scope.cancel()
+        mayRead.complete(Unit)
+
+        page.content.first { page.noteAndExercise(it) == "천천히 내려가기" to legExtension.id }
     }
 
     private suspend fun refuse(page: Page<*>) = execute(
