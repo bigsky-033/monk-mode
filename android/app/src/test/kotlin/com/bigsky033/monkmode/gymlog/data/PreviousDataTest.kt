@@ -4,6 +4,7 @@ import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
 import com.bigsky033.monkmode.gymlog.domain.asInFile
 import com.bigsky033.monkmode.gymlog.domain.decodeBackup
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.summary
 import java.time.OffsetDateTime
 import kotlin.test.AfterTest
@@ -11,6 +12,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -110,6 +112,41 @@ class PreviousDataTest {
         assertEquals(now.asInFile(), read(last = 2).asInFile())
         val outdated = files.findOutdated(last = 2).map { it.name }.sorted()
         assertEquals(listOf("1.json", "1.notes"), outdated)
+    }
+
+    /** The first version of the app with an import had no Routines, and its notes do not mention them. */
+    @Test
+    fun `the notes of an older version stay readable`() {
+        val now = phone.log("Back squat")
+        val withRoutine = now.copy(routines = listOf(newRoutine("Bench day")))
+        files.keep(withRoutine, phone.log("Wall sit"), Replacement.Restore, next = 1)
+        assertEquals(1, files.find(last = 1)?.content?.routines)
+        val notes = phone.previousData.resolve("1.notes")
+
+        val text = notes.readText()
+        val older = text.replace(",\"routines\":1", "")
+        assertNotEquals(older, text)
+        notes.writeText(older)
+
+        // Only the notes know that it was a restore
+        val time = OffsetDateTime.now(phone.clock)
+        val expected = PreviousData(time, Replacement.Restore, now.summary())
+        assertEquals(expected, files.find(last = 1))
+    }
+
+    @Test
+    fun `a gym log with nothing but a Routine is kept`() {
+        val now = empty.copy(routines = listOf(newRoutine("Bench day")))
+        assertEquals(Kept.Now, files.planFor(now, Replacement.Import, last = 0))
+
+        files.keep(now, phone.log("Wall sit"), Replacement.Import, next = 1)
+
+        assertEquals(now, read(last = 1))
+        // A Routine that the user has added since the import is a change
+        val fromFile = phone.log("Wall sit")
+        files.keep(now, fromFile, Replacement.Import, next = 2)
+        val changed = fromFile.copy(routines = now.routines)
+        assertEquals(Kept.NowInsteadOfOlder, files.planFor(changed, Replacement.Import, last = 2))
     }
 
     @Test

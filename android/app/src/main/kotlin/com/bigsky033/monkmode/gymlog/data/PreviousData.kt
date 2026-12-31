@@ -187,6 +187,8 @@ private class Notes(
     private val workouts: Int,
     private val firstDate: String?,
     private val lastDate: String?,
+    /** Missing in the notes of an app that had no Routines yet. */
+    private val routines: Int = 0,
     /** What the last import has brought. A restore that goes back behind it does not change this. */
     val imported: ImportedData?
 ) {
@@ -199,6 +201,7 @@ private class Notes(
         replacement = replacement,
         madeAt = "$time",
         exercises = content.exercises,
+        routines = content.routines,
         workouts = content.workouts,
         firstDate = content.dates?.start?.toString(),
         lastDate = content.dates?.endInclusive?.toString(),
@@ -211,7 +214,7 @@ private class Notes(
     @Transient
     val content = BackupSummary(
         exercises = exercises,
-        routines = 0,
+        routines = routines,
         workouts = workouts,
         dates = firstDate?.let { LocalDate.parse(it)..LocalDate.parse(lastDate) }
     )

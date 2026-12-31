@@ -2,6 +2,8 @@ package com.bigsky033.monkmode.gymlog.data
 
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.ValueType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
@@ -15,15 +17,22 @@ import com.bigsky033.monkmode.gymlog.domain.changeLabel
 import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfEntry
 import com.bigsky033.monkmode.gymlog.domain.changeNoteOfSet
+import com.bigsky033.monkmode.gymlog.domain.changeTargetReps
+import com.bigsky033.monkmode.gymlog.domain.changeTargetSets
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
+import com.bigsky033.monkmode.gymlog.domain.duplicate
 import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.markWarmUp
+import com.bigsky033.monkmode.gymlog.domain.moveDown
 import com.bigsky033.monkmode.gymlog.domain.moveUp
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
+import com.bigsky033.monkmode.gymlog.domain.removeEntry
+import com.bigsky033.monkmode.gymlog.domain.rename
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
@@ -34,6 +43,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -48,6 +58,7 @@ class ImportRoundTripTest {
 
     @Test
     fun `everything comes back after the data of the app was cleared`() = runTest {
+        val routines = mutableListOf<Routine>()
         val sets = (0 until 25).flatMap { seed ->
             val old = ImportTestPhone(folder.newFolder())
             old.previousData.deleteRecursively()
@@ -64,9 +75,11 @@ class ImportRoundTripTest {
             new.clock.time = time
             assertEquals(text, BackupMaker(new.data, new.clock).text(), "Seed $seed")
             new.close()
+            routines += before.routines
             before.workouts.flatMap { it.workout.entries }.flatMap { it.sets }
         }
         assertHasEverything(sets)
+        assertHasEverything(routines)
     }
 
     /** Otherwise, the test above would not say much. */
@@ -79,6 +92,18 @@ class ImportRoundTripTest {
         assertEquals(4, marks.size)
         assertTrue(sets.any { it.label != "" } && sets.any { it.note != "" })
         assertTrue(sets.any { it.values.size > 1 })
+    }
+
+    @JvmName("assertRoutinesHaveEverything")
+    private fun assertHasEverything(routines: List<Routine>) {
+        val entries = routines.flatMap { it.entries }
+        listOf<(RoutineEntry) -> Boolean>(
+            { it.targetSets == null && it.targetReps != "" },
+            { it.targetSets != null && it.targetReps == "" },
+            { it.note != "" }
+        ).forEach { assertTrue(entries.any(it)) }
+        assertTrue(routines.any { it.entries.isEmpty() })
+        assertTrue(routines.groupingBy { it.name }.eachCount().any { it.value > 1 })
     }
 }
 
@@ -113,11 +138,43 @@ private class RandomUser(private val phone: ImportTestPhone, private val random:
                 it.changeType(ExerciseType.WeightAndReps, WeightUnit.entries.random(random))
             }.getOrThrow()
         }
+        repeat(random.nextInt(1, 5)) { phone.changeRoutines(exercises) }
         val onScreen = workout(phone.clock.time.toLocalDate(), exercises)
         if (random.nextBoolean()) phone.workouts.setUnsaved(onScreen)
     }
 
     private fun text() = texts.random(random)
+
+    /** Makes a new Routine or a copy, and changes something about the others. */
+    private suspend fun ImportTestPhone.changeRoutines(exercises: List<Exercise>) {
+        val all = routines.observeAll().first()
+        val original = all.randomOrNull(random).takeIf { random.nextBoolean() }
+        val new = original?.duplicate(original.name) ?: newRoutine(text() + ".")
+        routines.add(new, below = original?.id).getOrThrow()
+        routines.move(
+            (all + new).random(random).id,
+            places = listOf(-1, 1).random(random)
+        ).getOrThrow()
+        if (random.nextInt(4) > 0) {
+            val changed = (0 until 20).fold(new) { routine, _ -> routine.change(exercises) }
+            routines.edit(new.id) { changed }.getOrThrow()
+            if (random.nextBoolean()) routines.setUnsaved(changed.change(exercises))
+        }
+    }
+
+    private fun Routine.change(exercises: List<Exercise>): Routine {
+        val entry = entries.randomOrNull(random)?.id.orEmpty()
+        return when (random.nextInt(8)) {
+            0 -> rename("${text()}!")
+            1 -> moveUp(entry)
+            2 -> moveDown(entry)
+            3 -> removeEntry(entry)
+            4 -> changeTargetSets(entry, (1..99).random(random).takeIf { random.nextBoolean() })
+            5 -> changeTargetReps(entry, listOf("", "8–12", text()).random(random))
+            6 -> changeNoteOfEntry(entry, text())
+            else -> add(exercises.random(random))
+        }
+    }
 
     private fun exercise(number: Int): Exercise {
         val unit = WeightUnit.entries.random(random)

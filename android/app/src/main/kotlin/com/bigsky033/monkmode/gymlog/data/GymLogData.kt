@@ -24,8 +24,9 @@ class GymLogData @Inject constructor(
     private val clock: Clock
 ) {
     /**
-     * Reads everything as it is at one moment, together with every change that the user has made before. A Workout that
-     * could not be saved is there as it is on screen, because the Backup may be the only place that can still have it.
+     * Reads everything as it is at one moment, together with every change that the user has made before. A Workout or a
+     * Routine that could not be saved is there as the user has left it, because the Backup may be the only place that can
+     * still have it.
      */
     suspend fun readAll(): Backup = writes.read { readNow() }
 
@@ -61,8 +62,12 @@ class GymLogData @Inject constructor(
             keep(readNow(), number)
             database.withWriteTransaction {
                 database.workouts().deleteAll()
+                database.routines().deleteAll()
                 database.exercises().deleteAll()
                 new.exercises.forEach { database.exercises().insert(it) }
+                new.routines.forEachIndexed { position, it ->
+                    database.routines().insert(it, position)
+                }
                 new.workouts.forEach {
                     database.workouts().insert(it.workout, it.changedAt.toEpochMilli())
                 }
@@ -91,13 +96,14 @@ class GymLogData @Inject constructor(
 
     private suspend fun readNow(): Backup = database.withReadTransaction {
         val saved = readSaved()
-        val unsaved = writes.unsaved.value.onScreen
-        if (unsaved == null) saved else saved.with(unsaved)
+        val unsaved = writes.unsaved.value
+        val withRoutines = saved.copy(routines = saved.routines.with(unsaved))
+        unsaved.onScreen?.let { withRoutines.with(it) } ?: withRoutines
     }
 
     private suspend fun readSaved() = Backup(
         exercises = database.exercises().findAll().map { it.toExercise() },
-        routines = emptyList(),
+        routines = database.routines().findAll().map { it.toRoutine() },
         workouts = database.workouts().findAll().map {
             SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
         }
@@ -148,7 +154,8 @@ internal fun Backup.inOrder() = copy(
 private const val REPLACEMENTS = "PRAGMA application_id"
 
 private const val COUNT_FIRST_ONES =
-    "SELECT EXISTS (SELECT 1 FROM exercise) + EXISTS (SELECT 1 FROM workout)"
+    "SELECT EXISTS (SELECT 1 FROM exercise) + EXISTS (SELECT 1 FROM routine) + " +
+        "EXISTS (SELECT 1 FROM workout)"
 
 private fun WorkoutEntry.withUnits(parts: List<Part>) = copy(
     sets = sets.map { set ->

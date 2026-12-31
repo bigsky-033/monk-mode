@@ -4,12 +4,16 @@ import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -34,6 +38,7 @@ class ReplaceGymLogTest {
     private val writes = WriteQueue()
     private val clock = TestClock(LocalDateTime.of(2030, 5, 14, 19, 0))
     private val catalog = CatalogStore(database, writes)
+    private val routines = RoutineStore(database, writes)
     private val workouts = WorkoutStore(database, writes, clock)
     private val data = GymLogData(database, writes, clock)
 
@@ -60,7 +65,19 @@ class ReplaceGymLogTest {
     /** Neither the names nor the dates are in order. */
     private val new = Backup(
         exercises = listOf(wallSit, elliptical),
-        routines = emptyList(),
+        // Not in the order of their names or IDs either
+        routines = listOf(
+            Routine("2", "맨몸 데이", listOf(RoutineEntry("b", wallSit.id, 3, "45–60"))),
+            Routine("3", "데드리프트 데이"),
+            Routine(
+                id = "1",
+                name = "스쿼트 데이",
+                entries = listOf(
+                    RoutineEntry("c", elliptical.id, targetSets = 1),
+                    RoutineEntry("a", wallSit.id, note = "천천히 내려가기")
+                )
+            )
+        ),
         workouts = listOf(
             SavedWorkout(Workout(date, emptyList()), Instant.parse("2030-05-14T10:31:40.250Z")),
             SavedWorkout(
@@ -74,6 +91,7 @@ class ReplaceGymLogTest {
     fun `everything is as in the Backup, also the time of each change`() = runTest {
         catalog.save(squat).getOrThrow()
         workouts.edit(date) { workout(squat) }.getOrThrow()
+        routines.add(newRoutine("벤치 데이").add(squat)).getOrThrow()
 
         data.replaceAll(new) { _, _ -> }
 
@@ -164,12 +182,27 @@ class ReplaceGymLogTest {
         assertTrue(workouts.bringBack(listOf(workout(wallSit))).isFailure)
         workouts.setUnsaved(workout(squat))
         workouts.setForUndo(listOf(workout(squat)))
+        assertTrue(routines.add(newRoutine("벤치 데이")).isFailure)
+        assertTrue(routines.edit("1") { it.add(wallSit) }.isFailure)
+        assertTrue(routines.move("1", places = -1).isFailure)
+        assertTrue(routines.delete("1").isFailure)
+        routines.setUnsaved(new.routines.first().add(squat))
 
         assertEquals(after, data.readAll())
-        assertEquals(emptyList(), writes.unsaved.value.forUndo)
+        assertEquals(UnsavedChanges(writes.currentLog), writes.unsaved.value)
         // The change belongs to nothing that is still there, so the user has lost nothing
         assertNull(writes.failure.value)
         WorkoutStore(database, writes, clock).edit(date) { workout(wallSit) }.getOrThrow()
+    }
+
+    /** An older one, or one that somebody has made without them. */
+    @Test
+    fun `a Backup without Routines leaves none behind`() = runTest {
+        routines.add(newRoutine("벤치 데이")).getOrThrow()
+
+        data.replaceAll(new.copy(routines = emptyList())) { _, _ -> }
+
+        assertEquals(emptyList(), data.readAll().routines)
     }
 
     @Test

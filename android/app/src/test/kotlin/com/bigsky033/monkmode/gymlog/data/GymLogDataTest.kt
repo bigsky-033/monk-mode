@@ -6,12 +6,15 @@ import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
 import java.io.File
@@ -21,6 +24,8 @@ import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +49,7 @@ class GymLogDataTest {
     private val writes = WriteQueue()
     private val clock = TestClock(LocalDateTime.of(2030, 5, 12, 19, 0))
     private val catalog = CatalogStore(database, writes)
+    private val routines = RoutineStore(database, writes)
     private val workouts = WorkoutStore(database, writes, clock)
     private val data = GymLogData(database, writes, clock)
 
@@ -67,7 +73,7 @@ class GymLogDataTest {
         .copy(hidden = true)
 
     @Test
-    fun `it has every Exercise and every Workout, also one in progress`() = runTest {
+    fun `it has every Exercise, Routine and Workout, also one in progress`() = runTest {
         // Neither the names nor the dates are in the order of the Backup
         listOf(wallSit, elliptical, squat, curls).forEach { catalog.save(it).getOrThrow() }
         val finished = Workout(
@@ -90,6 +96,9 @@ class GymLogDataTest {
                 entry(elliptical, PartValues(seconds = 240, speed = 650, incline = 100))
             )
         )
+        val squatDay = Routine("2", "Squat day", listOf(RoutineEntry("a", wallSit.id, 3, "45–60")))
+        val benchDay = Routine("1", "Bench day")
+        listOf(squatDay, benchDay).forEach { routines.add(it).getOrThrow() }
         clock.time = LocalDateTime.of(2030, 5, 14, 19, 32)
         workouts.edit(inProgress.date) { inProgress }.getOrThrow()
         val firstChange = clock.instant()
@@ -99,7 +108,7 @@ class GymLogDataTest {
         assertEquals(
             Backup(
                 exercises = listOf(squat, curls, elliptical, wallSit),
-                routines = emptyList(),
+                routines = listOf(squatDay, benchDay),
                 workouts = listOf(
                     SavedWorkout(finished, clock.instant()),
                     SavedWorkout(inProgress, firstChange)
@@ -107,6 +116,15 @@ class GymLogDataTest {
             ),
             data.readAll()
         )
+    }
+
+    @Test
+    fun `a gym log with nothing but a Routine is not empty`() = runTest {
+        assertTrue(data.isEmpty())
+
+        routines.add(newRoutine("Bench day")).getOrThrow()
+
+        assertFalse(data.isEmpty())
     }
 
     @Test
@@ -178,8 +196,11 @@ class GymLogDataTest {
      */
     @Test
     fun `no column of the database is forgotten`() {
-        val schema = File("schemas/${GymLogDatabase::class.qualifiedName}/1.json").readText()
-        val tables = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
+        val schemas = File("schemas/${GymLogDatabase::class.qualifiedName}").listFiles().orEmpty()
+        val newest = schemas.maxBy { it.nameWithoutExtension.toInt() }
+        val tables = Json.parseToJsonElement(
+            newest.readText()
+        ).jsonObject.getValue("database").jsonObject
             .getValue("entities").jsonArray.map { it.jsonObject }
         val columns = tables.associate { table ->
             table.getValue("tableName").jsonPrimitive.content to
@@ -201,6 +222,15 @@ class GymLogDataTest {
         "exercise_name" to setOf("exercise_id", "name", "is_main", "position"),
         "exercise_part" to setOf("exercise_id", "position", "name", "type", "default_unit"),
         "exercise_tag" to setOf("exercise_id", "tag"),
+        "routine" to setOf("id", "name", "position"),
+        "routine_entry" to setOf(
+            "routine_id",
+            "position",
+            "exercise_id",
+            "target_sets",
+            "target_reps",
+            "note"
+        ),
         "workout" to setOf("date", "finished", "changed_at", "note"),
         "workout_entry" to setOf("workout_date", "position", "exercise_id", "note"),
         "workout_set" to setOf("entry_id", "position", "performed", "warm_up", "label", "note"),
@@ -221,6 +251,7 @@ class GymLogDataTest {
         // Comes from the name
         "exercise_name" to setOf("name_key"),
         // An import creates new IDs
+        "routine_entry" to setOf("id"),
         "workout_entry" to setOf("id"),
         "workout_set" to setOf("id"),
         // No record of what was done

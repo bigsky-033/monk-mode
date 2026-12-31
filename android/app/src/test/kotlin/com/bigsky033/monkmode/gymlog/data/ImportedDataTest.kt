@@ -8,8 +8,10 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
 import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.reopen
 import java.time.Instant
 import java.time.LocalDate
@@ -32,9 +34,11 @@ class ImportedDataTest {
     private val untouched = workout(date.minusDays(1), set("3", null, performed = false))
     private val finished = workout(date.minusDays(2), set("4", 4, true)).copy(finished = true)
 
+    private val routine = newRoutine("스쿼트 데이").add(squat)
+
     private fun log(vararg workouts: Workout?, time: Long = 0) = Backup(
         listOf(squat),
-        emptyList(),
+        listOf(routine),
         workouts.filterNotNull().map { SavedWorkout(it, Instant.ofEpochSecond(time)) }
     )
 
@@ -77,5 +81,13 @@ class ImportedDataTest {
         val renamed = log(finished, untouched, inProgress)
             .copy(exercises = listOf(squat.copy(aliases = listOf("백 스쿼트"))))
         assertFalse(imported.isSameAs(renamed))
+        listOf(
+            emptyList(),
+            listOf(routine.add(squat)),
+            listOf(routine, routine.copy(id = "2"))
+        ).forEach {
+            val withOthers = log(finished, untouched, inProgress).copy(routines = it)
+            assertFalse(imported.isSameAs(withOthers))
+        }
     }
 }

@@ -35,6 +35,7 @@ class ImportTestPhone(folder: File) : AutoCloseable {
 
     /** As every screen, a new one after each import. */
     val catalog get() = CatalogStore(database, writes)
+    val routines get() = RoutineStore(database, writes)
     val workouts get() = WorkoutStore(database, writes, clock)
 
     /** Each one stands for the next start of the app. */
