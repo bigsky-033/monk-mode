@@ -278,34 +278,49 @@ class CalendarViewModel @Inject constructor(
             val rest = stopRestTimerWhenOver()
             // Those with nothing ticked are deleted, and not finished
             if (it.any { workout -> workout.finishForgotten() != null }) finished.add()
-            if (it.isNotEmpty()) offerToBringBack(it, rest)
+            if (it.isNotEmpty()) {
+                offerToBringBack(forgottenText(it), it, rest, after = Workout::finishForgotten)
+            }
         }
     }
 
-    /** The last one about forgotten Workouts. */
-    private var forgottenMessage: Message? = null
+    /** The last one from [offerToBringBack]. */
+    private var messageOfOtherDates: Message? = null
+
+    /** Says the [text]. Its Undo does [bringBack]. */
+    private fun offerToBringBack(
+        @StringRes text: Int,
+        before: List<Workout>,
+        rest: EndedRest,
+        after: (Workout) -> Workout?
+    ) {
+        val undo = { bringBack(text, before, rest, after) }
+        messageOfOtherDates = Message(text, undo)
+        say(messageOfOtherDates, forUndo = before)
+    }
 
     /**
-     * Says what has become of the [forgotten] Workouts. Undo brings them back, and also the [rest] that has ended with
-     * them. When it cannot be saved, it is offered again. When one was changed meanwhile, that one stays, and the user is
-     * told.
+     * Undo for Workouts that are not on screen. They come back as they were [before], and so does the [rest] that has ended
+     * with them. When it cannot be saved, it is offered again with the same [text]. When one is not as the change has left
+     * it, which [after] says, that one stays, and the user is told.
      */
-    private fun offerToBringBack(forgotten: List<Workout>, rest: EndedRest) {
-        val undo: () -> Unit = {
-            // Undispatched, so that it is in the queue before the app does anything else
-            viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                workouts.bringBack(forgotten, after = Workout::finishForgotten)
-                    .onSuccess { broughtBack ->
-                        // The user may have gone there to look
-                        broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
-                        if (broughtBack != forgotten) say(Message(R.string.forgotten_changed))
-                    }
-                    .onFailure { offerToBringBack(forgotten, rest) }
-            }
-            goOnWithRest(rest)
+    private fun bringBack(
+        @StringRes text: Int,
+        before: List<Workout>,
+        rest: EndedRest,
+        after: (Workout) -> Workout?
+    ) {
+        // Undispatched, so that it is in the queue before the app does anything else
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            workouts.bringBack(before, after)
+                .onSuccess { broughtBack ->
+                    // The user may have gone there to look
+                    broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
+                    if (broughtBack != before) say(Message(R.string.forgotten_changed))
+                }
+                .onFailure { offerToBringBack(text, before, rest, after) }
         }
-        forgottenMessage = Message(forgottenText(forgotten), undo)
-        say(forgottenMessage, forUndo = forgotten)
+        goOnWithRest(rest)
     }
 
     private fun isBackSoon(): Boolean {
@@ -318,9 +333,9 @@ class CalendarViewModel @Inject constructor(
     fun goTo(date: LocalDate): Job = goTo(date, latestView.copy(otherMonth = null))
 
     private fun goTo(date: LocalDate, newView: CalendarView): Job {
-        // Any other Undo is for the date so far. But to see what has become of a forgotten Workout, the user goes there.
+        // Any other Undo is for the date so far. But to see what has become of a Workout elsewhere, the user goes there.
         val isLeaving = date != shown?.date
-        if (isLeaving && mutableMessage.value != forgottenMessage) say(null)
+        if (isLeaving && mutableMessage.value != messageOfOtherDates) say(null)
         return move(newView, to = date) { choose(date) }
     }
 
