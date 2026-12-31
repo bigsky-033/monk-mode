@@ -39,16 +39,16 @@ fun ExportRow(label: String, description: String, onSave: () -> Unit, onShare: (
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExportButton(stringResource(R.string.export_save), label, onSave)
-            ExportButton(stringResource(R.string.export_share), label, onShare)
+            RowButton(stringResource(R.string.export_save), label, onSave)
+            RowButton(stringResource(R.string.export_share), label, onShare)
         }
     }
     HorizontalDivider()
 }
 
-/** Every row has the same buttons, so a screen reader also says [what] they are for. */
+/** Several rows have the same buttons, so a screen reader also says [what] they are for. */
 @Composable
-private fun ExportButton(text: String, what: String, onClick: () -> Unit) {
+fun RowButton(text: String, what: String, onClick: () -> Unit) {
     val spoken = stringResource(R.string.export_button_spoken, what, text)
     AssistChip(
         onClick = onClick,
