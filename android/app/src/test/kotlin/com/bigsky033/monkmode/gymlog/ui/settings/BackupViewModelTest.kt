@@ -58,8 +58,12 @@ class BackupViewModelTest {
         forgetSharedFolder()
     }
 
+    /** Not while the [imports] still read at their start. SQLite can crash when its database is closed below a read. */
     @AfterTest
-    fun close() = database.close()
+    fun close() {
+        runBlocking { imports.start.join() }
+        database.close()
+    }
 
     /** Each time the user comes to Settings, there is a new one. */
     private fun newViewModel() = BackupViewModel(BackupMaker(data, clock), files, imports)
@@ -127,7 +131,7 @@ class BackupViewModelTest {
         assertNotNull(viewModel.startSaving())
         viewModel.save(null)
 
-        database.close()
+        close()
         viewModel.share()
         waitFor { viewModel.startSaving() }
         assertEquals(ExportFailure.NotMade, files.failure.value)
