@@ -112,10 +112,24 @@ class GymLogData @Inject constructor(
     private suspend fun readSaved() = Backup(
         exercises = database.exercises().findAll().map { it.toExercise() },
         routines = database.routines().findAll().map { it.toRoutine() },
-        workouts = database.workouts().findAll().map {
-            SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
-        }
+        workouts = readWorkouts()
     ).inOrder()
+
+    /**
+     * In parts, and only within a transaction. Room keeps the 25 queries that it has used last, and closes every other one,
+     * even while it still runs. Reading 5,000 Workouts at once needs more queries than that for their entries and Sets. So
+     * it would fail.
+     */
+    private suspend fun readWorkouts(): List<SavedWorkout> = buildList {
+        var last = ""
+        do {
+            val part = database.workouts().findNext(after = last, count = 100)
+            part.mapTo(this) {
+                SavedWorkout(it.toWorkout(), Instant.ofEpochMilli(it.workout.changedAt))
+            }
+            last = part.lastOrNull()?.workout?.date ?: last
+        } while (part.isNotEmpty())
+    }
 
     private suspend fun Backup.with(unsaved: Workout) =
         copy(workouts = workouts.with(unsaved, exercises))

@@ -1,5 +1,7 @@
 package com.bigsky033.monkmode.gymlog.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.bigsky033.monkmode.gymlog.domain.Backup
@@ -71,6 +73,42 @@ class GymLogDataTest {
     private val elliptical = newExercise("Elliptical", ExerciseType.Cardio, WeightUnit.Kg)
     private val wallSit = newExercise("Wall sit", ExerciseType.Time, WeightUnit.Kg)
         .copy(hidden = true)
+
+    /** So many that Room cannot read them all at once. Straight into the tables, because a store takes too long. */
+    @Test
+    fun `it has every Workout of a very long gym log`() = runTest {
+        val count = 15_000
+        catalog.save(wallSit).getOrThrow()
+        database.useWriterConnection {
+            it.executeSQL(
+                "WITH RECURSIVE day(number) AS " +
+                    "(SELECT 1 UNION ALL SELECT number + 1 FROM day WHERE number < $count) " +
+                    "INSERT INTO workout (date, finished, changed_at, note) " +
+                    "SELECT date('2030-05-12', '-' || number || ' days'), 1, 0, number FROM day"
+            )
+            // More and more seldom. Room needs a new query for each other number of entries that it looks for at once.
+            it.executeSQL(
+                "INSERT INTO workout_entry (id, workout_date, position, exercise_id, note) " +
+                    "SELECT note, date, 0, '${wallSit.id}', '' FROM workout " +
+                    "WHERE note % (1 + note / 1000) = 0"
+            )
+            it.executeSQL(
+                "INSERT INTO workout_set " +
+                    "(id, entry_id, position, performed, warm_up, label, note) " +
+                    "SELECT id, id, 0, 1, 0, '', '' FROM workout_entry"
+            )
+        }
+
+        val saved = data.readAll().workouts.map { it.workout }
+
+        val numbers = count downTo 1
+        val last = LocalDate.of(2030, 5, 12)
+        assertEquals(numbers.map { last.minusDays(it.toLong()) }, saved.map { it.date })
+        assertEquals(
+            numbers.map { if (it % (1 + it / 1_000) == 0) listOf("$it") else emptyList() },
+            saved.map { workout -> workout.entries.flatMap { it.sets }.map { it.id } }
+        )
+    }
 
     @Test
     fun `it has every Exercise, Routine and Workout, also one in progress`() = runTest {

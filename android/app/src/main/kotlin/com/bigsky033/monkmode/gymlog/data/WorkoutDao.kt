@@ -16,10 +16,10 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE date = :date")
     suspend fun find(date: String): WorkoutRows?
 
-    /** The oldest one first. */
+    /** The next Workouts after the date [after], up to [count] of them. The oldest one is the first. */
     @Transaction
-    @Query("SELECT * FROM workout ORDER BY date")
-    suspend fun findAll(): List<WorkoutRows>
+    @Query("SELECT * FROM workout WHERE date > :after ORDER BY date LIMIT :count")
+    suspend fun findNext(after: String, count: Int): List<WorkoutRows>
 
     /** Every Workout with the Exercise, with everything that it has. */
     @Transaction

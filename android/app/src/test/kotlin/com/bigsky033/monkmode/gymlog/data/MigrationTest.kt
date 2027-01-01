@@ -32,7 +32,7 @@ class MigrationTest {
             // Otherwise nobody would notice when some of them are lost
             before.forEach { (table, rows) -> assertTrue(rows.size > 1, table) }
 
-            openDatabase(file).use { it.workouts().findAll() }
+            openDatabase(file).use { it.exercises().findAll() }
 
             val after = rows(file)
             before.forEach { (table, rows) ->
