@@ -142,7 +142,10 @@ class UndoOnAnotherDateTest {
         goTo(monday)
         viewModel.undo(again)
 
-        val state = viewModel.state.first { it is CalendarState.Logging } as CalendarState.Logging
+        // Its entry can open a moment after it is there
+        val state = viewModel.state.first { state ->
+            state is CalendarState.Logging && state.entries.any { it.isOpen }
+        } as CalendarState.Logging
         assertEquals(workout.entries, state.entries.map { it.entry })
         assertEquals(listOf(false, true), state.entries.map { it.isOpen })
         assertEquals(workout, saved(monday))
