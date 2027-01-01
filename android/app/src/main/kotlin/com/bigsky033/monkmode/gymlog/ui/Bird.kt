@@ -17,7 +17,8 @@ import androidx.compose.ui.semantics.testTag
 import com.bigsky033.monkmode.R
 
 enum class BirdPose(@param:DrawableRes val drawing: Int) {
-    Awake(R.drawable.bird_awake)
+    Awake(R.drawable.bird_awake),
+    Asleep(R.drawable.bird_asleep)
 }
 
 /** A friendly touch, and nothing else: it cannot be tapped, taps go through it, and a screen reader skips it. */

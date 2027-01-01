@@ -10,6 +10,7 @@
     <attr name="birdFeet" format="color" />
     <attr name="birdBranch" format="color" />
     <attr name="birdLeaves" format="color" />
+    <attr name="birdSleep" format="color" />
 
     <style name="Bird.Light" parent="">
         <item name="birdBody">#FFFFFF</item>
@@ -21,6 +22,7 @@
         <item name="birdFeet">#2C4159</item>
         <item name="birdBranch">#9DB3CC</item>
         <item name="birdLeaves">#CFE2FA</item>
+        <item name="birdSleep">#56677C</item>
     </style>
 
     <style name="Bird.Dark" parent="">
@@ -33,5 +35,6 @@
         <item name="birdFeet">#A3B4C8</item>
         <item name="birdBranch">#4C6480</item>
         <item name="birdLeaves">#254870</item>
+        <item name="birdSleep">#A3B4C8</item>
     </style>
 </resources>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same bird asleep: sunk down on its branch, and leaning to one side. It is large, but it does not move, so it is
+     drawn only once. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="212dp"
+    android:height="146dp"
+    android:viewportWidth="212"
+    android:viewportHeight="146"
+    tools:ignore="VectorRaster">
+    <group
+        android:translateY="2">
+        <path
+            android:fillColor="?birdLeaves"
+            android:pathData="@string/bird_leaves" />
+        <path
+            android:pathData="@string/bird_branch"
+            android:strokeWidth="6"
+            android:strokeColor="?birdBranch"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="@string/bird_twig"
+            android:strokeWidth="3"
+            android:strokeColor="?birdBranch"
+            android:strokeLineCap="round" />
+        <group
+            android:pivotX="100"
+            android:pivotY="122"
+            android:rotation="-8"
+            android:scaleX="1.03"
+            android:scaleY="0.93"
+            android:translateY="4">
+            <path
+                android:fillColor="?birdWing"
+                android:pathData="@string/bird_wing" />
+            <path
+                android:fillColor="?birdShoulder"
+                android:pathData="@string/bird_shoulder" />
+            <group
+                android:pivotX="100"
+                android:scaleX="-1">
+                <path
+                    android:fillColor="?birdWing"
+                    android:pathData="@string/bird_wing" />
+                <path
+                    android:fillColor="?birdShoulder"
+                    android:pathData="@string/bird_shoulder" />
+            </group>
+            <path
+                android:fillColor="?birdBody"
+                android:pathData="@string/bird_ball"
+                android:strokeWidth="2"
+                android:strokeColor="?birdEdge" />
+            <path
+                android:fillColor="?birdShade"
+                android:pathData="@string/bird_shade" />
+            <group
+                android:pivotX="103"
+                android:pivotY="50"
+                android:rotation="-6"
+                android:translateX="-3"
+                android:translateY="4">
+                <path
+                    android:fillColor="?birdCheeks"
+                    android:pathData="@string/bird_cheeks" />
+                <path
+                    android:pathData="@string/bird_shut_eyes"
+                    android:strokeWidth="2.8"
+                    android:strokeColor="#1C2B3D"
+                    android:strokeLineCap="round" />
+                <path
+                    android:fillColor="#1C2B3D"
+                    android:pathData="@string/bird_beak" />
+            </group>
+        </group>
+        <path
+            android:pathData="M74,126.5 V131 M81,126 V131.5 M88,125.5 V130.5 M113,123.5 V128.5 M120,122.5 V128 M127,121.5 V126.5"
+            android:strokeWidth="5"
+            android:strokeColor="?birdFeet"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="?birdSleep"
+            android:pathData="M140.4,19 H146 V20.4 L142.6,24.6 H146 V26 H140.4 V24.6 L143.8,20.4 H140.4 Z M152.5,2.9 H159.9 V4.7 L155.4,10.2 H159.9 V12 H152.5 V10.2 L157,4.7 H152.5 Z" />
+    </group>
+</vector>
