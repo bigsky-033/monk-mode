@@ -22,8 +22,8 @@ import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -266,14 +266,15 @@ class FillInViewModelTest {
         assertTrue(extra in listOf(emptyList(), listOf(shrugs)))
     }
 
-    /** The user does [meanwhile] after the [tap], before the database has answered. */
+    /** The user does [meanwhile] after the [tap], before the database has answered to that. */
     private suspend fun TestScope.whileSlow(tap: () -> Job, meanwhile: suspend () -> Unit) {
-        queries.isSlow = true
-        val filling = tap()
-        runCurrent()
+        val filling = queries.hold {
+            tap().also { runCurrent() }
+        }
         assertTrue(filling.isActive)
         meanwhile()
-        queries.isSlow = false
+        assertTrue(filling.isActive)
+        queries.goOn()
         filling.join()
     }
 
@@ -316,7 +317,7 @@ class FillInViewModelTest {
             viewModel.state.first { it is CalendarState.NoWorkout }
             test()
         } finally {
-            queries.isSlow = false
+            queries.goOn()
             screen.cancel()
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
             writes.run { }
@@ -324,17 +325,36 @@ class FillInViewModelTest {
     }
 }
 
-/** While it [isSlow], the database does nothing. Everything waits for its turn. */
+/**
+ * Keeps what the test asks the database during [hold] until [goOn]. Everything else has its answer as soon as ever.
+ *
+ * Only one thread, the one of the test, ever holds something or lets it go on. So no query can be forgotten in between. The
+ * other threads have queries that are running already. Holding one of those would hold up all others.
+ */
 private class SlowQueries : CoroutineDispatcher() {
-    private val waiting = ConcurrentLinkedQueue<Runnable>()
+    private val testThread = Thread.currentThread()
+    private val waiting = mutableListOf<Runnable>()
+    private var isHolding = false
 
-    @Volatile var isSlow = false
-        set(value) {
-            field = value
-            while (!field) waiting.poll()?.let { dispatch(Dispatchers.IO, it) } ?: break
+    fun <T> hold(ask: () -> T): T {
+        isHolding = true
+        return try {
+            ask()
+        } finally {
+            isHolding = false
         }
+    }
+
+    fun goOn() {
+        waiting.forEach { Dispatchers.IO.dispatch(EmptyCoroutineContext, it) }
+        waiting.clear()
+    }
 
     override fun dispatch(context: CoroutineContext, block: Runnable) {
-        if (isSlow) waiting += block else Dispatchers.IO.dispatch(context, block)
+        if (Thread.currentThread() == testThread && isHolding) {
+            waiting += block
+        } else {
+            Dispatchers.IO.dispatch(context, block)
+        }
     }
 }
