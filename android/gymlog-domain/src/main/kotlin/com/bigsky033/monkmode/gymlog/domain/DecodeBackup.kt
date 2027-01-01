@@ -310,7 +310,7 @@ private fun JsonPrimitive.hundredths(): Int {
  * The largest number that the app can have. The user can type up to four digits. Only a weight can become larger, when
  * its unit is switched, but switching back leads to no more than this.
  */
-private fun ValueType.largest(unit: WeightUnit?): Int = when (this) {
+internal fun ValueType.largest(unit: WeightUnit?): Int = when (this) {
     ValueType.Weight -> if (unit == WeightUnit.Lb) 22_046_00 else 10_000_00
     ValueType.Reps, ValueType.Seconds -> 9_999
     ValueType.Minutes -> 9_999 * 60 + 54
