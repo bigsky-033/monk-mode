@@ -5,9 +5,6 @@ import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
-import java.io.OutputStream
-import java.security.DigestOutputStream
-import java.security.MessageDigest
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import kotlinx.serialization.Serializable
@@ -51,13 +48,8 @@ private fun fingerprint(workout: Workout?): String {
 
 /** The same for the same content, whenever it was changed. */
 private fun Backup.fingerprint(): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    val nowhere = object : OutputStream() {
-        override fun write(byte: Int) = Unit
-    }
     val timeless = copy(workouts = workouts.map { it.copy(changedAt = NoTime.toInstant()) })
-    encodeBackup(timeless.inOrder(), NoTime, DigestOutputStream(nowhere, digest))
-    return digest.digest().joinToString("") { "%02x".format(it) }
+    return fingerprint { encodeBackup(timeless.inOrder(), NoTime, it) }
 }
 
 private val NoTime = OffsetDateTime.of(2000, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC)
