@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.app.theme
 
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilNodeCount
 import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.SavedStateHandle
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.AutomaticBackupDialog
 import com.bigsky033.monkmode.app.ExportFailedDialog
@@ -55,6 +57,7 @@ import com.bigsky033.monkmode.gymlog.data.ImportProblem
 import com.bigsky033.monkmode.gymlog.data.ImportTestPhone
 import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.Replacement
+import com.bigsky033.monkmode.gymlog.data.TableMaker
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
@@ -66,8 +69,12 @@ import com.bigsky033.monkmode.gymlog.ui.exercises.DeleteExerciseDialog
 import com.bigsky033.monkmode.gymlog.ui.exercises.MergeRefusedDialog
 import com.bigsky033.monkmode.gymlog.ui.isNumberField
 import com.bigsky033.monkmode.gymlog.ui.licenses.withLineBreaks
+import com.bigsky033.monkmode.gymlog.ui.settings.AllowedDates
 import com.bigsky033.monkmode.gymlog.ui.settings.AutomaticBackupRow
 import com.bigsky033.monkmode.gymlog.ui.settings.AutomaticBackupViewModel
+import com.bigsky033.monkmode.gymlog.ui.settings.ChooseDateDialog
+import com.bigsky033.monkmode.gymlog.ui.settings.TableExport
+import com.bigsky033.monkmode.gymlog.ui.settings.TableExportViewModel
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -180,6 +187,14 @@ class ScreenContrastTest {
 
     @Test
     fun `importing a Backup is easy to read in the dark theme`() = assertImporting(darkTheme = true)
+
+    @Test
+    fun `exporting a table is easy to read in the light theme`() =
+        assertExportingTable(darkTheme = false)
+
+    @Test
+    fun `exporting a table is easy to read in the dark theme`() =
+        assertExportingTable(darkTheme = true)
 
     @Test
     fun `a lost backup folder is easy to read in the light theme`() =
@@ -658,6 +673,34 @@ class ScreenContrastTest {
         imports.cancel(imports.step.value!!)
         imports.report(Replacement.Import, ImportProblem.NotKept)
         waitFor(hasText(text(R.string.import_failed)))
+        assertEasyToRead()
+    }
+
+    private fun assertExportingTable(darkTheme: Boolean) {
+        val phone = ImportTestPhone(folder.root)
+        val imports = phone.start()
+        val viewModel = TableExportViewModel(
+            saved = SavedStateHandle(),
+            tables = TableMaker(phone.data, imports, phone.clock),
+            files = ExportFiles(phone.context),
+            imports = imports
+        )
+        // The color of a sheet
+        show(darkTheme) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                TableExport(viewModel, onPlaceChosen = {})
+            }
+        }
+        waitFor(hasText(text(R.string.finish_nothing_ticked)))
+        click(hasText(text(R.string.table_dates)))
+        waitFor(hasText(text(R.string.table_nothing_in_period)))
+        assertEasyToRead()
+
+        // Without a limit, because a date that cannot be chosen is pale
+        val title = text(R.string.table_first_date)
+        val date = phone.clock.time.toLocalDate()
+        show(darkTheme) { ChooseDateDialog(title, date, AllowedDates(), {}, {}) }
+        waitFor(hasText(title))
         assertEasyToRead()
     }
 

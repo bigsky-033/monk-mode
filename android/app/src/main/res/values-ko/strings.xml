@@ -262,6 +262,13 @@
     <string name="backup">백업 (JSON)</string>
     <string name="backup_text">모든 운동, 루틴, 기록을 파일 하나로 내보냅니다</string>
     <string name="backup_saved">백업을 저장했습니다</string>
+    <string name="table">표로 내보내기 (CSV)</string>
+    <string name="table_period">기간</string>
+    <string name="table_everything">전체</string>
+    <string name="table_dates">날짜 선택</string>
+    <string name="table_first_date">시작일</string>
+    <string name="table_last_date">종료일</string>
+    <string name="table_nothing_in_period">이 기간에 완료한 세트가 없습니다</string>
     <string name="table_saved">표를 저장했습니다</string>
     <string name="export_save">저장</string>
     <string name="export_share">공유</string>

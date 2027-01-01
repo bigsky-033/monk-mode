@@ -300,6 +300,14 @@
     <string name="backup">Backup (JSON)</string>
     <string name="backup_text">All exercises, routines and workouts in one file</string>
     <string name="backup_saved">Backup saved</string>
+    <!-- A table of the ticked sets, as a file for an AI agent or a spreadsheet. CSV is the kind of file -->
+    <string name="table">Export table (CSV)</string>
+    <string name="table_period">Period</string>
+    <string name="table_everything">Everything</string>
+    <string name="table_dates">Choose dates</string>
+    <string name="table_first_date">First date</string>
+    <string name="table_last_date">Last date</string>
+    <string name="table_nothing_in_period">No ticked sets in this period</string>
     <string name="table_saved">Table saved</string>
     <string name="export_save">Save</string>
     <string name="export_share">Share</string>
