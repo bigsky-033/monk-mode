@@ -12,25 +12,21 @@ Building starts when the owner asks for it in the session. From then on, take op
 |---|---|
 | Name anything in code, UI or docs | `GLOSSARY.md`. Use its words, and add a term there when a new one is needed |
 | Build a ticket | The GitHub issue, and the issues it is blocked by. |
-| Build or change behaviour that is not built yet | `docs/gym-log-spec.md` |
-| Touch data, files, modules, versions, tests or CI | `docs/gym-log-design.md` |
-| Build a screen | `docs/mockup/gym-log.html`, opened in a browser at phone width |
+| Change reading, saving, Undo or merges | ADR 0005, `FailedReads.kt`, `Shown.kt` and `WriteQueue.kt` |
+| Change tables or the Backup | `GymLogDatabase.kt` and `BackupFile.kt` |
 | Go against something that looks odd | `docs/adr/` |
-
-If a document has already been deleted, its part is built: read the code and tests.
 
 ## Documents
 
-Code and tests are the source of truth for what the app does. The spec and design cover only what is **not built yet**: the work that finishes a part also deletes it from them.
-
-When the spec leaves a behaviour open, choose the simplest option that fits it, write the choice into the spec in its own commit, and mention it in the issue. Ask the owner only when the choice could lose or change recorded data, needs a permission, goes against the approved spec, or costs money.
+- Code, comments and tests are the source of truth. What they do not show becomes a comment, or an ADR when it is hard to change.
+- When an issue leaves a behaviour open, choose the simplest option that fits, and say so there. Ask the owner only when the choice could lose or change recorded data, needs a permission, goes against an ADR or the issue, takes away something that the app does today, or costs money.
 
 ## Guardrails
 
 - **Public repository:** tracked files, commit messages and issues contain only made-up data. `private/` holds the owner's personal notes. It is git-ignored: read it for context, and keep its contents out of everything tracked.
 - **Copyright:** everything tracked is made for this project. Draw icons and write texts and code yourself. Something from elsewhere may come in only when its license allows it, with its notice kept next to it. That rules out code from Stack Overflow and articles, and images, icons, fonts, sounds and texts from other apps. Libraries in the app need one of the licenses listed in `docs/third-party.md`.
 - **Permissions:** the manifest asks for none. Adding one, `INTERNET` above all, needs the owner's approval.
-- **Versions:** stable releases only, in `android/gradle/libs.versions.toml`. The design explains why Kotlin is held back.
+- **Versions:** stable releases only, in `android/gradle/libs.versions.toml`.
 - **Data:** the owner's training log lives only on their phone. A saved schema never changes, every database change ships with a tested migration, and every Backup version stays readable.
 
 ## Code
@@ -72,7 +68,6 @@ There are no pull requests, except those from Dependabot. Its minor and patch up
 - Every end state item of the issue is verified, in the way the issue describes.
 - CI is green on `main`.
 - New text exists in Korean and English, and new screens were looked at in light and dark mode.
-- What was built is deleted from the design, and from the spec once the user can see it in the app.
 
 ## Issues and labels
 

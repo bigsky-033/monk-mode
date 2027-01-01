@@ -41,7 +41,7 @@ It runs the tests, and checks the test coverage, Android Lint, the formatting, t
 |---|---|
 | [docs/releases.md](docs/releases.md) | Make a release, and install it on a phone without losing data |
 | [GLOSSARY.md](GLOSSARY.md) | The words that the code and the documents use |
-| [docs/](docs) | What is planned but not built yet, and [why](docs/adr) some things are the way they are |
+| [docs/adr/](docs/adr) | Why some things are the way they are |
 | [CLAUDE.md](CLAUDE.md) | How the work on this project is done |
 
 The code is in `android/`: the app in `app`, and the rules of the gym log in plain Kotlin in `gymlog-domain`.
