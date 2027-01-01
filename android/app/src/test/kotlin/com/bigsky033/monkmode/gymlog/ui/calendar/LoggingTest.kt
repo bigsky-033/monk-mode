@@ -377,6 +377,8 @@ class LoggingTest {
         app.runOnUiThread { repeat(2) { tap.action?.invoke() } }
 
         waitForSheetToClose()
+        // The new entry comes a moment later, and then the first one closes
+        waitFor("0/1")
         app.onAllNodesWithText("Leg Press").assertCountEquals(2)
     }
 
