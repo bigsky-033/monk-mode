@@ -2,12 +2,13 @@
 
 A personal Android app of discipline tools, in Korean and English. The first tool is a gym log that is quick to use between two sets:
 
+- start with a routine, and with the numbers of last time already filled in
 - log weight and reps, time, cardio and supersets, and time the rest in between
 - find every workout on a calendar, and the history of every exercise
 - give an exercise other names and tags, so that it exists only once
-- save everything as a file, and read it back
+- save a backup after every workout, read it back, and export a table for a spreadsheet
 
-All data stays on the phone. The app needs no account, no internet and no permission.
+The app needs no account, no internet and no permission. Your data is only on the phone, in the files that you save or share, and in the copy that [Android can make](docs/releases.md#what-android-saves-by-itself) in your Google account.
 
 ## Build and run
 
