@@ -13,4 +13,6 @@
     <string name="bird_wing" translatable="false">M54,56 C42,65 34.5,80 36,95 C36.5,99.5 40.5,100.5 43.5,98 L72,80 Z</string>
     <string name="bird_shoulder" translatable="false">M54,56 C47,61 42,67.5 39,75 L60,80 L66,60 Z</string>
     <string name="bird_foot" translatable="false">M79,121 L70.5,127.5 M79,121 L78.5,130 M79,121 L87,127.5</string>
+    <string name="bird_raised_wing" translatable="false">M70,58 C56,54 43,41 36,22 C34,16.5 27.5,18 28,24 L29.5,31 C24,27.5 19,31.5 21.5,37.5 L26,45 C21,43.5 18,48.5 21,53 C30,66 46,75 64,76 Z</string>
+    <string name="bird_feathers" translatable="false">M54,53 C46,46 39,37 35,27 M49,60 C40,54 33,46 28,37 M46,67 C38,63 31,58 26,51</string>
 </resources>

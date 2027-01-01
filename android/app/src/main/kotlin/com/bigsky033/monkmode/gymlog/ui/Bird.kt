@@ -18,7 +18,8 @@ import com.bigsky033.monkmode.R
 
 enum class BirdPose(@param:DrawableRes val drawing: Int) {
     Awake(R.drawable.bird_awake),
-    Asleep(R.drawable.bird_asleep)
+    Asleep(R.drawable.bird_asleep),
+    Cheering(R.drawable.bird_cheering)
 }
 
 /** A friendly touch, and nothing else: it cannot be tapped, taps go through it, and a screen reader skips it. */
