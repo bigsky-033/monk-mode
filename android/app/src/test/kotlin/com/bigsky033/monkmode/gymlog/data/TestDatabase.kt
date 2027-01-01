@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.data
 
 import androidx.room3.Room
 import androidx.room3.useReaderConnection
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import java.io.File
@@ -18,13 +19,15 @@ import kotlinx.serialization.json.jsonPrimitive
  * It is already open. A test can cancel its first query, and if that one had to open the database, Room would lose the only
  * connection, and with it all tables. In the app, they are in a file, which the next connection opens again.
  *
- * Its queries run on [queries], as they do in the app, unless a test needs something else.
+ * Its queries run on [queries], and [driver] has the SQLite of the app, unless a test needs something else.
  */
-fun inMemoryDatabase(queries: CoroutineDispatcher = Dispatchers.IO): GymLogDatabase =
-    Room.inMemoryDatabaseBuilder<GymLogDatabase>()
-        .setQueryCoroutineContext(queries)
-        .open(WaitingDriver())
-        .also { runBlocking { it.useReaderConnection { } } }
+fun inMemoryDatabase(
+    queries: CoroutineDispatcher = Dispatchers.IO,
+    driver: SQLiteDriver = BundledSQLiteDriver()
+): GymLogDatabase = Room.inMemoryDatabaseBuilder<GymLogDatabase>()
+    .setQueryCoroutineContext(queries)
+    .open(WaitingDriver(driver = driver))
+    .also { runBlocking { it.useReaderConnection { } } }
 
 fun openDatabase(file: File): GymLogDatabase =
     Room.databaseBuilder<GymLogDatabase>(file.path).open(WaitingDriver())
