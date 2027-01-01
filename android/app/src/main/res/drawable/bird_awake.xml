@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bird sits on its branch, and looks at the user. It is large, but it does not move, so it is
+     drawn only once. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="212dp"
+    android:height="146dp"
+    android:viewportWidth="212"
+    android:viewportHeight="146"
+    tools:ignore="VectorRaster">
+    <group
+        android:translateY="2">
+        <path
+            android:fillColor="?birdLeaves"
+            android:pathData="@string/bird_leaves" />
+        <path
+            android:pathData="@string/bird_branch"
+            android:strokeWidth="6"
+            android:strokeColor="?birdBranch"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="@string/bird_twig"
+            android:strokeWidth="3"
+            android:strokeColor="?birdBranch"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="?birdWing"
+            android:pathData="@string/bird_wing" />
+        <path
+            android:fillColor="?birdShoulder"
+            android:pathData="@string/bird_shoulder" />
+        <group
+            android:pivotX="100"
+            android:scaleX="-1">
+            <path
+                android:fillColor="?birdWing"
+                android:pathData="@string/bird_wing" />
+            <path
+                android:fillColor="?birdShoulder"
+                android:pathData="@string/bird_shoulder" />
+        </group>
+        <path
+            android:fillColor="?birdBody"
+            android:pathData="@string/bird_ball"
+            android:strokeWidth="2"
+            android:strokeColor="?birdEdge" />
+        <path
+            android:fillColor="?birdShade"
+            android:pathData="@string/bird_shade" />
+        <path
+            android:pathData="@string/bird_foot"
+            android:strokeWidth="5"
+            android:strokeColor="?birdFeet"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <group
+            android:pivotX="100"
+            android:scaleX="-1">
+            <path
+                android:pathData="@string/bird_foot"
+                android:strokeWidth="5"
+                android:strokeColor="?birdFeet"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+        <path
+            android:fillColor="?birdCheeks"
+            android:pathData="@string/bird_cheeks" />
+        <path
+            android:fillColor="#1C2B3D"
+            android:pathData="M78.8,48 a4.2,4.2 0 1 0 8.4,0 a4.2,4.2 0 1 0 -8.4,0 Z M112.8,48 a4.2,4.2 0 1 0 8.4,0 a4.2,4.2 0 1 0 -8.4,0 Z" />
+        <path
+            android:fillColor="#1C2B3D"
+            android:pathData="@string/bird_beak" />
+    </group>
+</vector>

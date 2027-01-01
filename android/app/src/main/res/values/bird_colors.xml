@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon has colors of its own. These two styles are for the bird inside the app. -->
+<resources>
+    <attr name="birdBody" format="color" />
+    <attr name="birdEdge" format="color" />
+    <attr name="birdShade" format="color" />
+    <attr name="birdCheeks" format="color" />
+    <attr name="birdWing" format="color" />
+    <attr name="birdShoulder" format="color" />
+    <attr name="birdFeet" format="color" />
+    <attr name="birdBranch" format="color" />
+    <attr name="birdLeaves" format="color" />
+
+    <style name="Bird.Light" parent="">
+        <item name="birdBody">#FFFFFF</item>
+        <item name="birdEdge">#BFD2E8</item>
+        <item name="birdShade">#E6EEF8</item>
+        <item name="birdCheeks">#F6DAD8</item>
+        <item name="birdWing">#2C4159</item>
+        <item name="birdShoulder">#E9C6C4</item>
+        <item name="birdFeet">#2C4159</item>
+        <item name="birdBranch">#9DB3CC</item>
+        <item name="birdLeaves">#CFE2FA</item>
+    </style>
+
+    <style name="Bird.Dark" parent="">
+        <item name="birdBody">#F4F8FD</item>
+        <item name="birdEdge">#F4F8FD</item>
+        <item name="birdShade">#D5E1EF</item>
+        <item name="birdCheeks">#F0CFCD</item>
+        <item name="birdWing">#4C6684</item>
+        <item name="birdShoulder">#D9AFAE</item>
+        <item name="birdFeet">#A3B4C8</item>
+        <item name="birdBranch">#4C6480</item>
+        <item name="birdLeaves">#254870</item>
+    </style>
+</resources>
