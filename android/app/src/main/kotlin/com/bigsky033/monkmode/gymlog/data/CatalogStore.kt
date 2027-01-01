@@ -149,8 +149,8 @@ class CatalogStore @Inject constructor(
             val remaining = get(into)
             val problem = removed.mergeProblem(remaining)
             if (problem != null) return@withWriteTransaction MergeResult.DoesNotFit(problem)
-            // With the removed one, [WorkoutStore.bringBack] could never save what Undo brings back. The Workout on screen
-            // has to be saved first, too.
+            // A screen with a change that is not saved yet does not read what the merge has saved. So it would not show the
+            // entries of the removed Exercise any more. What Undo would bring back counts, too.
             if (writes.unsaved.value.isInWorkout(from)) {
                 return@withWriteTransaction MergeResult.WorkoutNotSaved
             }

@@ -925,6 +925,9 @@ class CalendarViewModel @Inject constructor(
      * For a change that the user may want to take back. Without [after], the whole Workout goes. The [text] says what
      * happened.
      *
+     * Every Undo for the Workout on screen starts here, and is a change back to the one from before. The next change ends
+     * it, and so does [leave].
+     *
      * Undo also opens the entry that is open now. So whoever opens another one does it after this.
      */
     private fun replaceWithUndo(after: Workout?, @StringRes text: Int) {
@@ -939,6 +942,7 @@ class CalendarViewModel @Inject constructor(
         mutableMessage.value = Message(
             text,
             undo = {
+                // Without one from before, there is nothing to bring back on any date. Only the new one goes again.
                 if (before == null || onScreen.value.shown == shown) {
                     shown.replace(before)
                     openEntryId.value = openBefore

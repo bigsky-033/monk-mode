@@ -139,7 +139,8 @@ internal data class UnsavedChanges(
     val log: LogId = LogId(),
     /**
      * The Workout on screen. After a failed write, it can take a while until it is saved. There is only one place for it,
-     * because the date does not change until then.
+     * because the date does not change until then. One that Undo brings back on another date is never here, but in
+     * [forUndo].
      */
     val onScreen: UnsavedWorkout? = null,
     /** What Undo would bring back, as long as it is offered. */

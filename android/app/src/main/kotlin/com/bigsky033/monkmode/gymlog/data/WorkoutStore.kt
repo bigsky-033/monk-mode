@@ -231,8 +231,9 @@ class WorkoutStore @Inject constructor(
 
     /**
      * The same for the [workouts] that Undo would bring back. It has to be told before another write can come in
-     * between, and to stay until Undo is not offered any more. Then Undo can always save what it brings back. The user
-     * is not told how much of it goes with a deleted Exercise, because it is not there now.
+     * between, and to stay until Undo is not offered any more. Then Undo can save what it brings back. Only what was saved a
+     * moment before can still be in its way, such as a new type, and [bringBack] looks at that. The user is not told how
+     * much of it goes with a deleted Exercise, because it is not there now.
      */
     fun setForUndo(workouts: List<Workout>) {
         writes.updateUnsaved(log) { it.copy(forUndo = workouts) }
