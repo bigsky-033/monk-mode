@@ -21,12 +21,13 @@ class RoutineStore @Inject constructor(
 
     /** In the order of the user, and as they have left them, also when a change could not be saved. */
     fun observeAll(): Flow<List<Routine>> =
-        combine(dao.observeAll(), writes.unsaved) { saved, unsaved ->
+        combine(dao.observeAll().untilItCanBeRead(), writes.unsaved) { saved, unsaved ->
             saved.map { it.toRoutine() }.with(unsaved)
         }.distinctUntilChanged()
 
     /** The Routine with this [id] as it is saved, and again after each change. Null when there is none. */
-    fun observe(id: String): Flow<Routine?> = dao.observe(id).map { it?.toRoutine() }
+    fun observe(id: String): Flow<Routine?> =
+        dao.observe(id).untilItCanBeRead().map { it?.toRoutine() }
 
     /** Adds a new [routine] right below the one with the ID [below], or else at the end. */
     suspend fun add(routine: Routine, below: String? = null): Result<Unit> = writes.run(log) {
