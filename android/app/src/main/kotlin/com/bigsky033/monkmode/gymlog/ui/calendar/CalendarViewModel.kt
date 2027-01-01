@@ -138,6 +138,9 @@ private data class OnScreen(
     val view: CalendarView
 )
 
+/** A [message] that can come late, because it waits for the database. Its Undo brings back the Workouts [forUndo]. */
+private class LateMessage(val message: Message, val forUndo: List<Workout> = emptyList())
+
 private val Workout?.isInProgress get() = this != null && !finished
 
 /** Long enough to look something up in another app. */
@@ -246,13 +249,45 @@ class CalendarViewModel @Inject constructor(
     /** Apart from [state], because it comes and goes by itself. */
     val message: StateFlow<Message?> = mutableMessage.asStateFlow()
 
+    /** What to say as soon as the Undo of the [message] ends. */
+    private val waiting = mutableListOf<LateMessage>()
+
     /**
      * Says it instead of the last [message]. The Undo of that one ends, and so nothing has to wait for it any more, but
-     * for what the new one brings back.
+     * for what the new one brings back. Without a new one, it is the turn of the first one that is [waiting].
      */
     private fun say(message: Message?, forUndo: List<Workout> = emptyList()) {
+        val next = if (message == null) waiting.removeFirstOrNull() else null
+        if (next != null) return say(next)
         mutableMessage.value = message
-        workouts.setForUndo(forUndo)
+        setForUndo(forUndo)
+    }
+
+    private fun say(next: LateMessage) {
+        lastLate = next.message
+        say(next.message, next.forUndo)
+    }
+
+    /** When the user can undo something newer by then, this has to wait. Otherwise that Undo would be lost without a word. */
+    private fun sayLate(next: LateMessage) {
+        if (message.value?.undo == null) return say(next)
+        waiting += next
+        setForUndo(forUndo)
+    }
+
+    /** Ends every Undo, also those that are [waiting], because nobody sees the screen any more. */
+    private fun sayNothing() {
+        waiting.clear()
+        say(null)
+    }
+
+    /** What the Undo of the [message] brings back. */
+    private var forUndo = emptyList<Workout>()
+
+    /** The Exercises of what is [waiting] count as used, too. */
+    private fun setForUndo(before: List<Workout>) {
+        forUndo = before
+        workouts.setForUndo(before + waiting.flatMap { it.forUndo })
     }
 
     private fun entries(
@@ -316,8 +351,8 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
-    /** The last one from [offerToBringBack]. */
-    private var messageOfOtherDates: Message? = null
+    /** The last [LateMessage] that was said. It can be about any date. */
+    private var lastLate: Message? = null
 
     /** Says the [text]. Its Undo does [bringBack]. */
     private fun offerToBringBack(
@@ -327,8 +362,7 @@ class CalendarViewModel @Inject constructor(
         after: (Workout) -> Workout?
     ) {
         val undo = { bringBack(text, before, rest, after) }
-        messageOfOtherDates = Message(text, undo)
-        say(messageOfOtherDates, forUndo = before)
+        sayLate(LateMessage(Message(text, undo), forUndo = before))
     }
 
     /**
@@ -348,12 +382,14 @@ class CalendarViewModel @Inject constructor(
                 .onSuccess { broughtBack ->
                     // The user may have gone there to look
                     broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
-                    if (broughtBack != before) say(Message(R.string.forgotten_changed))
+                    if (broughtBack != before) sayLate(cannotUndo())
                 }
                 .onFailure { offerToBringBack(text, before, rest, after) }
         }
         goOnWithRest(rest)
     }
+
+    private fun cannotUndo() = LateMessage(Message(R.string.forgotten_changed))
 
     private fun isBackSoon(): Boolean {
         val away = Duration.between(Instant.ofEpochMilli(leftAt.value), clock.instant())
@@ -367,7 +403,7 @@ class CalendarViewModel @Inject constructor(
     private fun goTo(date: LocalDate, newView: CalendarView): Job {
         // Any other Undo is for the date so far. But to see what has become of a Workout elsewhere, the user goes there.
         val isLeaving = date != shown?.date
-        if (isLeaving && mutableMessage.value != messageOfOtherDates) say(null)
+        if (isLeaving && message.value != lastLate) say(null)
         return move(newView, to = date) { choose(date) }
     }
 
@@ -440,7 +476,7 @@ class CalendarViewModel @Inject constructor(
         isInSight = false
         isInFront = false
         leftAt.value = clock.millis()
-        say(null)
+        sayNothing()
         saveAgain()
     }
 
@@ -452,7 +488,7 @@ class CalendarViewModel @Inject constructor(
     /** What is still not saved is lost now, and so is Undo. They must not hold on to their Exercises any more. */
     override fun onCleared() {
         shown?.let { workouts.setUnsaved(null, screen = it) }
-        say(null)
+        sayNothing()
     }
 
     /** Does something only after a failed write. Every change does the same by itself. */
@@ -536,15 +572,19 @@ class CalendarViewModel @Inject constructor(
      */
     private fun startOn(start: suspend (LocalDate) -> Unit) {
         if (starting?.isActive == true) return
-        // The Undo of a deleted Workout would take away the new one
-        say(null)
+        // The Undo of a deleted Workout would take away the new one. What is waiting comes after the start, because the
+        // Undo of a Routine would take its place at once.
+        mutableMessage.value = null
+        setForUndo(emptyList())
         starting = move(newView = CalendarView()) {
             // Such as that the last Workout was deleted. On the same date, the new one would be the old one again, and
             // on another date, the old one would come back.
-            if (shown?.saveAll() == false) return@move
-            val today = LocalDate.now(clock)
-            val date = chosenDate.value ?: today
-            if (date <= today) start(date)
+            if (shown?.saveAll() != false) {
+                val today = LocalDate.now(clock)
+                val date = chosenDate.value ?: today
+                if (date <= today) start(date)
+            }
+            if (message.value == null) say(null)
         }
     }
 
@@ -815,8 +855,10 @@ class CalendarViewModel @Inject constructor(
     private fun changeAlsoFinished(change: (Workout) -> Workout): Workout? {
         val before = shown?.workout?.value
         val after = shown?.change(change)
-        // Its Undo would take away this change, too
-        if (after != before) say(null)
+        if (after != before) {
+            // Its Undo would take away this change, too
+            say(null)
+        }
         return after
     }
 
@@ -831,7 +873,7 @@ class CalendarViewModel @Inject constructor(
         val before = shown.workout.value
         if (after == before) return saveAgain()
         addingTo.value = null
-        workouts.setForUndo(listOfNotNull(before))
+        setForUndo(listOfNotNull(before))
         shown.replace(after)
         val rest = stopRestTimerWhenOver()
         val openBefore = openEntryId.value

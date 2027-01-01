@@ -1,11 +1,13 @@
 package com.bigsky033.monkmode.gymlog.ui.calendar
 
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.MergeResult
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.SaveResult
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -15,9 +17,12 @@ import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
+import com.bigsky033.monkmode.gymlog.domain.Routine
+import com.bigsky033.monkmode.gymlog.domain.RoutineEntry
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.changeValue
 import com.bigsky033.monkmode.gymlog.domain.columns
@@ -32,22 +37,27 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.fail
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 
@@ -65,6 +75,7 @@ class UndoMeanwhileTest {
     private val writes = WriteQueue()
     private val workouts = WorkoutStore(database, writes, clock)
     private val catalog = CatalogStore(database, writes)
+    private val routines = RoutineStore(database, writes)
     private val viewModel by lazy { newCalendarViewModel(database, writes, clock) }
 
     private val monday = LocalDate.of(2027, 1, 4)
@@ -152,6 +163,129 @@ class UndoMeanwhileTest {
         assertCannotUndo()
     }
 
+    @Test
+    fun `when it is refused late, a newer Undo stays, and then it is offered again`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+
+        val ofSunday = undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+
+        assertSame(ofSunday, viewModel.message.value)
+        // Both can still come back
+        assertEquals(MergeResult.WorkoutNotSaved, merge())
+        accept()
+        viewModel.undo(ofSunday)
+        assertEquals(onSunday, saved(sunday))
+        assertEquals(MergeResult.WorkoutNotSaved, merge())
+        viewModel.undo(offered())
+        assertEquals(onMonday, saved(monday))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `it is offered again also after another change that has an Undo`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+        undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+        accept()
+
+        viewModel.removeEntry(onSunday.entries.first().id)
+        assertEquals(MergeResult.WorkoutNotSaved, merge())
+        viewModel.closeMessage(offered())
+
+        assertEquals(MergeResult.WorkoutNotSaved, merge())
+        viewModel.undo(offered())
+        assertEquals(onMonday, saved(monday))
+        assertEquals(Workout(sunday), saved(sunday))
+    }
+
+    @Test
+    fun `its Exercises stay used when the newer change comes right before the answer`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+        val isFree = hold(writes)
+        val undoing = startUndo(offered())
+        isFree.complete(Unit)
+        // The store knows already that it was refused. Blocking, so that the Calendar does not hear it yet.
+        runBlocking {
+            withTimeout(WAIT_LIMIT) {
+                writes.unsaved.first { all -> all.forUndo.any { it.date == monday } }
+            }
+        }
+
+        viewModel.removeEntry(onSunday.entries.last().id)
+        undoing.joinAll()
+
+        assertEquals(MergeResult.WorkoutNotSaved, merge())
+    }
+
+    @Test
+    fun `nothing waits any more when the user leaves`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+        undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+
+        viewModel.leave()
+
+        assertNothingLeft()
+        assertEquals(MergeResult.Merged, merge())
+    }
+
+    @Test
+    fun `its Exercises are free when the Calendar ends while it waits`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+        undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+
+        ViewModelStore().also { it.put("calendar", viewModel) }.clear()
+
+        assertEquals(MergeResult.Merged, merge())
+    }
+
+    @Test
+    fun `it is offered again after the start of an empty Workout`() = test {
+        undoBehindDeletedSunday()
+
+        viewModel.startEmpty()
+
+        viewModel.state.waitFor { it is CalendarState.Logging }
+        undoNextMessage()
+        assertEquals(onMonday, saved(monday))
+        assertEquals(Workout(sunday), saved(sunday))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `it is offered again after the Undo of a start from a Routine`() = test {
+        val routine = Routine("1", "스쿼트 데이", listOf(RoutineEntry("a", squat.id)))
+        routines.add(routine).getOrThrow()
+        undoBehindDeletedSunday()
+
+        viewModel.start(RoutineChoice(routine, listOf(squat)))
+
+        val ofStart = viewModel.message.waitFor { it?.text == R.string.calendar_started }
+        viewModel.closeMessage(assertNotNull(ofStart))
+        undoNextMessage()
+        assertEquals(onMonday, saved(monday))
+        assertEquals(squat.id, saved(sunday)?.entries?.single()?.exerciseId)
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `what cannot be undone is said after a newer Undo`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        val newer = onMonday.changeNote("출장지 헬스장")
+        workouts.edit(monday) { newer }.getOrThrow()
+
+        val ofSunday = undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+
+        assertSame(ofSunday, viewModel.message.value)
+        viewModel.undo(ofSunday)
+        assertEquals(onSunday, saved(sunday))
+        assertCannotUndo()
+        assertEquals(newer, saved(monday))
+    }
+
     /** The [duplicate] gets another [type] between an Undo that was refused and the next one. */
     private suspend fun TestScope.undoBehindNewType(type: ExerciseType) {
         whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
@@ -166,6 +300,20 @@ class UndoMeanwhileTest {
         viewModel.undo(again)
         isFree.complete(Unit)
         assertEquals(Result.success(SaveResult.Saved), changing.await())
+    }
+
+    /** Undo on Monday was refused, and waits for the Undo of a Sunday that the user has deleted. */
+    private suspend fun TestScope.undoBehindDeletedSunday() {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse(monday)
+        undoLate { viewModel.delete(sunday) }
+        accept()
+    }
+
+    private suspend fun undoNextMessage() {
+        val message = assertNotNull(viewModel.message.waitFor { it != null })
+        assertEquals(R.string.logging_entry_removed, message.text)
+        viewModel.undo(message)
     }
 
     /** The user does [change] while the app is on its way to Sunday, and then Sunday is on screen. */
@@ -202,6 +350,28 @@ class UndoMeanwhileTest {
     private suspend fun undoInVain(undo: Message): Message {
         viewModel.undo(undo)
         return assertNotNull(viewModel.message.waitFor { it != null && it != undo })
+    }
+
+    /** Taps Undo, and does [change] before the database has answered. Returns the message of the [change]. */
+    private suspend fun TestScope.undoLate(change: () -> Unit): Message {
+        val isFree = hold(writes)
+        val undoing = startUndo(offered())
+        change()
+        val ofChange = offered()
+        isFree.complete(Unit)
+        undoing.joinAll()
+        return ofChange
+    }
+
+    /**
+     * Returns what ends when the Calendar has heard the answer. To wait for the [writes] is not enough, because the next
+     * one can be over before that.
+     */
+    private fun startUndo(message: Message): List<Job> {
+        val ofCalendar = viewModel.viewModelScope.coroutineContext.job
+        val others = ofCalendar.children.toSet()
+        viewModel.undo(message)
+        return ofCalendar.children.toList() - others
     }
 
     private fun offered(): Message {

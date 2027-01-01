@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.hold
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
@@ -31,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -209,6 +211,32 @@ class ForgottenViewModelTest {
         val again = viewModel.message.filterNotNull().first { it != undo }
         execute("DROP TRIGGER refuse")
         viewModel.undo(again)
+        assertEquals(ticked(monday), saved(monday))
+    }
+
+    @Test
+    fun `its message waits until a newer Undo has ended`() = test {
+        workouts.edit(tuesday) { ticked(tuesday) }.getOrThrow()
+        open()
+        state<CalendarState.Logging>(tuesday)
+        viewModel.leave()
+        clock.time = monday.atTime(22, 0)
+        workouts.edit(monday) { ticked(monday) }.getOrThrow()
+        clock.time = tuesday.atTime(10, 0)
+
+        val isFree = hold(writes)
+        val opening = viewModel.comeToFront()
+        runCurrent()
+        viewModel.removeEntry(ticked(tuesday).entries.last().id)
+        val ofTuesday = offered()
+        isFree.complete(Unit)
+        opening.join()
+
+        assertSame(ofTuesday, viewModel.message.value)
+        viewModel.undo(ofTuesday)
+        assertEquals(ticked(tuesday), saved(tuesday))
+        assertEquals(R.string.forgotten_finished, offered().text)
+        viewModel.undo(offered())
         assertEquals(ticked(monday), saved(monday))
     }
 
