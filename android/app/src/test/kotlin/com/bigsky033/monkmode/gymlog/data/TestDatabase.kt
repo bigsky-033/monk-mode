@@ -29,8 +29,8 @@ fun inMemoryDatabase(
     .open(WaitingDriver(driver = driver))
     .also { runBlocking { it.useReaderConnection { } } }
 
-fun openDatabase(file: File): GymLogDatabase =
-    Room.databaseBuilder<GymLogDatabase>(file.path).open(WaitingDriver())
+fun openDatabase(file: File, driver: SQLiteDriver = BundledSQLiteDriver()): GymLogDatabase =
+    Room.databaseBuilder<GymLogDatabase>(file.path).open(WaitingDriver(driver = driver))
 
 inline fun <T> GymLogDatabase.use(block: (GymLogDatabase) -> T): T = try {
     block(this)

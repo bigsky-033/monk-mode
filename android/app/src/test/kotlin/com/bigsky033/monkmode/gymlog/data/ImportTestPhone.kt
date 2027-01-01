@@ -28,7 +28,8 @@ class ImportTestPhone(folder: File) : AutoCloseable {
     val previousData = File(context.noBackupFilesDir, "previous-data")
 
     private var fileCount = 0
-    private val database = openDatabase(File(folder, "gym-log.db"))
+    val driver = RefusingDriver()
+    private val database = openDatabase(File(folder, "gym-log.db"), driver)
     val writes = WriteQueue()
     val data = GymLogData(database, writes, clock)
 

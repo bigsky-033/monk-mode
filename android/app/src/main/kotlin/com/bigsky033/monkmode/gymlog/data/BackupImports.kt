@@ -15,9 +15,11 @@ import java.io.InputStream
 import java.time.OffsetDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -149,10 +151,21 @@ class BackupImports @Inject constructor(
      */
     private suspend fun keepWhatIsLeft(): Boolean {
         // This comes first, before the user can enter anything. Reading a copy can take seconds.
-        if (!data.isEmpty()) return false
-        val left = previous.findLeft(data.replacements()) ?: return false
+        // Without an answer, it can have been lost. Then it is better to keep a copy that nobody needs.
+        val isEmpty = readOrNull { data.isEmpty() } ?: true
+        if (!isEmpty) return false
+        val left = previous.findLeft(askForReplacements()) ?: return false
         data.countOnFrom(left)
         return true
+    }
+
+    /** Does not give up at once. The next start is too late, because the gym log may not be empty any more then. */
+    private suspend fun askForReplacements(): Int {
+        repeat(2) {
+            readOrNull { data.replacements() }?.let { return it }
+            delay(1.seconds)
+        }
+        return data.replacements()
     }
 
     /** Only the database knows which ones have happened. If it does not say so, everything stays. */

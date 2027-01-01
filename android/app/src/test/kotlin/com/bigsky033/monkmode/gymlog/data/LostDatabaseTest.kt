@@ -3,6 +3,7 @@ package com.bigsky033.monkmode.gymlog.data
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -10,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -146,6 +148,28 @@ class LostDatabaseTest {
         assertEquals(emptyList(), fileNames)
         assertEquals(0, imports.replacements.value)
         assertEquals(before, phone.content())
+    }
+
+    /** By the next start, the user has entered something, and the database does not look lost any more. */
+    @Test
+    fun `it stays also when a read fails at the first start`() = runTest {
+        phone.edit("Back squat")
+        phone.start().import(phone.file(phone.log("Wall sit")))
+        val reads = listOf("SELECT EXISTS (SELECT 1 FROM exercise) +", "PRAGMA application_id")
+        reads.forEach { read ->
+            loseDatabase()
+            val left = AtomicInteger(1)
+            phone.driver.refuses = { sql, _ -> sql.startsWith(read) && left.getAndDecrement() > 0 }
+            phone.start().end()
+            assertTrue(left.get() < 1, read)
+            phone.edit("Elliptical")
+
+            val imports = phone.start()
+            imports.end()
+
+            assertEquals(listOf("1.json", "1.notes"), fileNames, read)
+            assertNotNull(imports.previousData.value, read)
+        }
     }
 
     @Test
