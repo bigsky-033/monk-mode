@@ -15,11 +15,13 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.changeNote
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import com.bigsky033.monkmode.gymlog.domain.newSuperset
 import com.bigsky033.monkmode.gymlog.domain.partOf
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.concurrent.thread
@@ -131,7 +133,7 @@ class GymLogDataTest {
                     routineNote = "벨트 없이"
                 ),
                 entry(squat, PartValues(6250, WeightUnit.Kg, 5, originalWeight = 13_800))
-            )
+            ).map { entry -> entry.copy(sets = entry.sets.filter { it.performed }) }
         )
         val inProgress = Workout(
             date = LocalDate.of(2030, 5, 14),
@@ -160,6 +162,25 @@ class GymLogDataTest {
             data.readAll()
         )
     }
+
+    @Test
+    fun `a finished Workout with an open Set is in progress there, so that an import accepts it`() =
+        runTest {
+            catalog.save(wallSit).getOrThrow()
+            val date = LocalDate.of(2030, 5, 11)
+            val open = Workout(date, listOf(entry(wallSit, PartValues(seconds = 60))))
+            val finished = open.copy(finished = true)
+            // Not through the store, because only an earlier version could do that
+            database.workouts().insert(finished, changedAt = 0)
+            val inBackup = listOf(SavedWorkout(open, Instant.EPOCH))
+
+            assertEquals(inBackup, data.readAll().workouts)
+            workouts.setUnsaved(finished)
+            assertEquals(inBackup, data.readAll().workouts)
+            workouts.setUnsaved(finished.changeNote("출장지 헬스장"))
+            val unsaved = data.readAsImport().workouts.single().workout
+            assertEquals(false to "출장지 헬스장", unsaved.finished to unsaved.note)
+        }
 
     @Test
     fun `a gym log with nothing but a Routine is not empty`() = runTest {

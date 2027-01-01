@@ -10,6 +10,7 @@ import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.nameKey
+import com.bigsky033.monkmode.gymlog.domain.reopen
 import com.bigsky033.monkmode.gymlog.domain.withFittingValues
 import java.time.Clock
 import java.time.Instant
@@ -104,7 +105,8 @@ class GymLogData @Inject constructor(
         val saved = readSaved().withFittingValues()
         val unsaved = writes.unsaved.value
         val withRoutines = saved.copy(routines = saved.routines.with(unsaved))
-        unsaved.onScreen?.let { withRoutines.with(it.workout) } ?: withRoutines
+        val all = unsaved.onScreen?.let { withRoutines.with(it.workout) } ?: withRoutines
+        all.copy(workouts = all.workouts.map { it.copy(workout = it.workout.openWithOpenSet()) })
     }
 
     private suspend fun readSaved() = Backup(
@@ -147,6 +149,15 @@ class GymLogData @Inject constructor(
 private fun Backup.withFittingValues(): Backup {
     val parts = exercises.associate { it.id to it.parts }
     return copy(workouts = workouts.map { it.copy(workout = it.workout.withFittingValues(parts)) })
+}
+
+/**
+ * Versions up to 0.3 could also save a finished Workout with an open Set, and an import refuses that, too. It is in
+ * progress again, as after every change to it in the app. So no Set is lost, and the user can still tick it.
+ */
+private fun Workout.openWithOpenSet(): Workout {
+    val hasOpenSet = entries.any { entry -> entry.sets.any { !it.performed } }
+    return if (finished && hasOpenSet) reopen() else this
 }
 
 /** The Exercises by name, and the oldest Workout first. The Routines are in the order of the user. */
