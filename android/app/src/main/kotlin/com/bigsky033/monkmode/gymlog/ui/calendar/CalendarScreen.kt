@@ -98,7 +98,9 @@ fun CalendarScreen(
                     message = message,
                     onUndo = viewModel::undo,
                     onTimeout = viewModel::closeMessage,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    // Otherwise, the bird would be in front of the date or the calendar
+                    hasRoomForBird = isAllInSight
                 )
             }
             if (state is CalendarState.Logging && !isOnlyForField) RestTimerBar(viewModel)

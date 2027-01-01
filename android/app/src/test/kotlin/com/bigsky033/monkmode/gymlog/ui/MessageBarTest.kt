@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -50,8 +51,11 @@ class MessageBarTest {
     private val first = Message(R.string.not_saved, undo = { })
     private val second = Message(R.string.not_saved_text, undo = { })
 
+    private val finished = Message(R.string.finish_done, undo = { })
+
     private var message by mutableStateOf<Message?>(null)
     private var isInFront by mutableStateOf(true)
+    private var hasRoomForBird = true
     private var patience: AccessibilityManager? = null
     private val undone = mutableListOf<Message>()
     private var tapsBehind = 0
@@ -184,13 +188,64 @@ class MessageBarTest {
     fun `the lines of a large text do not touch the edge`() {
         show(second)
 
-        val isBar = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
-        val bar = app.onNode(isBar).fetchSemanticsNode().boundsInRoot
+        val bar = bar()
         val text = app.onNodeWithText("변경한 내용이", substring = true).fetchSemanticsNode().boundsInRoot
         assertTrue(text.height > 60, "Only ${text.height} high")
         assertEquals(12f, text.top - bar.top)
         assertEquals(12f, bar.bottom - text.bottom)
     }
+
+    @Test
+    fun `only a finished Workout has the bird, which leaves with the message`() {
+        show(first)
+        assertEquals(emptyList(), app.birds())
+        val bar = bar()
+
+        app.runOnUiThread { message = finished }
+        app.waitForIdle()
+        assertEquals(listOf(BirdPose.Cheering), app.birds())
+        assertEquals(bar.height, bar().height)
+        app.mainClock.advanceTimeBy(5_500)
+        assertEquals(finished, message)
+
+        // At once, and not only when the bar takes no taps any more
+        app.mainClock.autoAdvance = false
+        app.runOnUiThread { message = null }
+        app.waitForIdle()
+        repeat(2) { app.mainClock.advanceTimeByFrame() }
+        assertEquals(emptyList(), app.birds())
+    }
+
+    @Test
+    fun `the bird sits on the bar, and every tap goes through it`() {
+        show(finished)
+        val bird = bird()
+        val bar = bar()
+        // Only its feet are behind the bar
+        assertEquals(9f, bird.bottom - bar.top)
+
+        tap(bird.center)
+        assertEquals(1, tapsBehind)
+        assertEquals(finished, message)
+
+        tap(Offset(bird.right - 10, bar.top + 4))
+        assertEquals(listOf(finished), undone)
+    }
+
+    @Test
+    fun `without enough room, there is no bird`() {
+        hasRoomForBird = false
+        show(finished)
+
+        assertShown("Workout finished", 1)
+        assertEquals(emptyList(), app.birds())
+    }
+
+    private val isBar = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
+
+    private fun bar() = app.onNode(isBar).fetchSemanticsNode().boundsInRoot
+
+    private fun bird() = app.onNodeWithTag(BirdPose.Cheering.name).fetchSemanticsNode().boundsInRoot
 
     private val window = object : WindowInfo {
         override val isWindowFocused get() = isInFront
@@ -219,7 +274,8 @@ class MessageBarTest {
                                 message = null
                             },
                             onTimeout = { message = null },
-                            modifier = Modifier.align(Alignment.BottomCenter)
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            hasRoomForBird = { hasRoomForBird }
                         )
                     }
                 }

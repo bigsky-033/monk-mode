@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bigsky033.monkmode.R
@@ -51,13 +53,16 @@ fun spaceForMessage(): Dp {
  * They only count while nothing is in front of it, such as a dialog.
  *
  * Whoever makes the message also takes it away at the next change. So Undo can never remove newer work.
+ *
+ * With [hasRoomForBird], the bird sits on a message that has one.
  */
 @Composable
 fun MessageBar(
     message: Message?,
     onUndo: (Message) -> Unit,
     onTimeout: (Message) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasRoomForBird: () -> Boolean = { false }
 ) {
     var last by remember { mutableStateOf(message) }
     val time = shownMillis(hasUndo = message?.undo != null)
@@ -79,28 +84,56 @@ fun MessageBar(
     // behind it, such as the tick of a Set.
     val gone = Modifier.alpha(0f).ignoreTaps(true).clearAndSetSemantics { }
     val title = stringResource(R.string.message)
-    // Not a Snackbar. With a large text, that one moves two lines up to its edge.
-    Surface(
-        modifier = modifier
-            .padding(16.dp)
-            .widthIn(max = 600.dp)
-            .then(if (message == null) gone else Modifier)
-            // A screen reader says it as soon as it is there
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                paneTitle = title
-            },
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        shadowElevation = 6.dp
+    UnderBird(
+        hasBird = message?.hasBird == true,
+        hasRoom = hasRoomForBird,
+        modifier = modifier.padding(16.dp).widthIn(max = 600.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(shown.text),
-                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.bodyLarge
-            )
-            shown.undo?.let { UndoButton(onClick = { onUndo(shown) }) }
+        // Not a Snackbar. With a large text, that one moves two lines up to its edge.
+        Surface(
+            modifier = Modifier
+                .then(if (message == null) gone else Modifier)
+                // A screen reader says it as soon as it is there
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    paneTitle = title
+                },
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            shadowElevation = 6.dp
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(shown.text),
+                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                shown.undo?.let { UndoButton(onClick = { onUndo(shown) }) }
+            }
+        }
+    }
+}
+
+/** The bird sits on the end of the [bar], and everything is as large as without it. */
+@Composable
+private fun UnderBird(
+    hasBird: Boolean,
+    hasRoom: () -> Boolean,
+    modifier: Modifier,
+    bar: @Composable () -> Unit
+) {
+    Layout(
+        contents = listOf({ if (hasBird) Bird(BirdPose.Cheering) }, bar),
+        modifier = modifier
+    ) { (birds, bars), constraints ->
+        val below = bars.single().measure(constraints)
+        val above = birds.map { it.measure(Constraints()) }
+        layout(below.width, below.height) {
+            above.filter { hasRoom() }.forEach {
+                // Its feet are behind the bar
+                it.place(below.width - it.width - 16.dp.roundToPx(), 9.dp.roundToPx() - it.height)
+            }
+            below.place(0, 0)
         }
     }
 }
