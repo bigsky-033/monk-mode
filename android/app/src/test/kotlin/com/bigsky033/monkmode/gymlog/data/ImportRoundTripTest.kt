@@ -39,6 +39,7 @@ import com.bigsky033.monkmode.gymlog.domain.swap
 import com.bigsky033.monkmode.gymlog.domain.switchUnit
 import com.bigsky033.monkmode.gymlog.domain.tick
 import com.bigsky033.monkmode.gymlog.domain.untick
+import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.random.Random
@@ -67,7 +68,7 @@ class ImportRoundTripTest {
             RandomUser(old, Random(seed)).train()
             val time = old.clock.time
             val before = old.content()
-            val text = BackupMaker(old.data, old.clock).text()
+            val text = old.backup()
             old.close()
 
             val new = ImportTestPhone(folder.newFolder())
@@ -75,7 +76,7 @@ class ImportRoundTripTest {
 
             assertEquals(before, new.content(), "Seed $seed")
             new.clock.time = time
-            assertEquals(text, BackupMaker(new.data, new.clock).text(), "Seed $seed")
+            assertEquals(text, new.backup(), "Seed $seed")
             new.close()
             routines += before.routines
             before.workouts.flatMap { it.workout.entries }
@@ -84,6 +85,10 @@ class ImportRoundTripTest {
         assertHasEverything(entries)
         assertHasEverything(routines)
     }
+
+    private suspend fun ImportTestPhone.backup() =
+        ByteArrayOutputStream().also { BackupMaker(data, clock).content().writeTo(it) }
+            .toByteArray().decodeToString()
 
     /** Otherwise, the test above would not say much. */
     private fun assertHasEverything(sets: List<WorkoutSet>) {

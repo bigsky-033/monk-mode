@@ -12,5 +12,9 @@ class BackupMaker @Inject constructor(private val data: GymLogData, private val 
     fun fileName(): String = backupFileName(LocalDateTime.now(clock))
 
     /** What is in the gym log now. */
-    suspend fun text(): String = encodeBackup(data.readAll(), OffsetDateTime.now(clock))
+    suspend fun content(): FileContent {
+        val log = data.readAll()
+        val time = OffsetDateTime.now(clock)
+        return FileContent { encodeBackup(log, time, it) }
+    }
 }
