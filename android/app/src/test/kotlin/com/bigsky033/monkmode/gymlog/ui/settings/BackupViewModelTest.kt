@@ -21,6 +21,8 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import java.time.LocalDateTime
+import java.util.concurrent.CountDownLatch
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,7 +30,11 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -80,8 +86,36 @@ class BackupViewModelTest {
         assertContains(documents.file(name).readText(), "\"2030-05-14T19:32:00Z\"")
 
         viewModel.closeMessage(message)
+        waitUntil { viewModel.state.value.message == null }
+    }
+
+    /**
+     * The thread that has saved the file tells all who want to know, one after the other. What changes meanwhile, it tells
+     * afterwards. So the message can go a moment later.
+     */
+    @Test
+    fun `a message also goes when it is closed while others still hear of the file`() {
+        val mayHear = CountDownLatch(1)
+        val slow = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                mayHear.await()
+                block.run()
+            }
+        }
+        // After the screen, so it hears later
+        val other = CoroutineScope(slow).launch(start = CoroutineStart.UNDISPATCHED) {
+            files.saved.collect { }
+        }
+        viewModel.export.save(documents.create("a.json"))
+        val message = waitFor { viewModel.state.value.message }
+
+        viewModel.closeMessage(message)
         shadowOf(Looper.getMainLooper()).idle()
-        assertNull(viewModel.state.value.message)
+        assertEquals(message, viewModel.state.value.message)
+
+        mayHear.countDown()
+        waitUntil { viewModel.state.value.message == null }
+        other.cancel()
     }
 
     /** Settings shows the message, whatever the user has exported. */
@@ -194,6 +228,8 @@ class BackupViewModelTest {
         assertNull(sharing.export.startSaving())
         assertNotNull(newViewModel().export.startSaving())
     }
+
+    private fun waitUntil(condition: () -> Boolean) = waitFor { true.takeIf { condition() } }
 
     /** Lets the main thread work until [value] is there. */
     private fun <T : Any> waitFor(value: () -> T?): T {
