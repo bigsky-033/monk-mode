@@ -19,11 +19,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,6 +79,8 @@ fun CalendarScreen(
         val scroll = rememberCalendarScroll(hasCalendar = !isLow)
         // Without scrolling. Only known after everything was measured, so it is asked where something is placed.
         val isAllInSight = { scroll.maxValue == 0 }
+        // In pixels from the top of the app
+        var dateEnd by remember { mutableFloatStateOf(0f) }
         Column {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 (state as? CalendarState.OfDate)?.let {
@@ -89,6 +95,7 @@ fun CalendarScreen(
                                 viewModel = viewModel,
                                 onHistory = onHistory,
                                 hasTitle = !isOnlyForField,
+                                onDateEnd = { end -> dateEnd = end },
                                 isAllInSight = isAllInSight
                             )
                         }
@@ -100,7 +107,7 @@ fun CalendarScreen(
                     onTimeout = viewModel::closeMessage,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     // Otherwise, the bird would be in front of the date or the calendar
-                    hasRoomForBird = isAllInSight
+                    hasRoomForBird = { top -> isAllInSight() && top >= dateEnd }
                 )
             }
             if (state is CalendarState.Logging && !isOnlyForField) RestTimerBar(viewModel)
@@ -114,6 +121,7 @@ private fun SelectedDate(
     viewModel: CalendarViewModel,
     onHistory: (exerciseId: String) -> Unit,
     hasTitle: Boolean,
+    onDateEnd: (Float) -> Unit,
     isAllInSight: () -> Boolean
 ) {
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -141,7 +149,14 @@ private fun SelectedDate(
                 )
         }
     ) {
-        if (hasTitle) DateTitle(state, viewModel, onDelete = { askedDate = state.date })
+        if (hasTitle) {
+            DateTitle(
+                state = state,
+                viewModel = viewModel,
+                onDelete = { askedDate = state.date },
+                modifier = Modifier.onGloballyPositioned { onDateEnd(it.boundsInRoot().bottom) }
+            )
+        }
         // Apart from the title, where the arrows can be tapped several times quickly
         Column(Modifier.ignoreTaps(hasJustChanged(state::class))) {
             Workout(
@@ -191,11 +206,12 @@ private fun SelectedDate(
 private fun DateTitle(
     state: CalendarState.OfDate,
     viewModel: CalendarViewModel,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier
 ) {
     val isLogging = state is CalendarState.Logging
     // Such as after Finish: the second tap of a double tap would land on something else
-    Box(Modifier.ignoreTaps(hasJustChanged(isLogging))) {
+    Box(modifier.ignoreTaps(hasJustChanged(isLogging))) {
         // The same one for every date. Otherwise a screen reader would not notice that it has changed.
         ScreenTitle(
             text = dateText(state.date),

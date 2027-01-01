@@ -55,7 +55,7 @@ class MessageBarTest {
 
     private var message by mutableStateOf<Message?>(null)
     private var isInFront by mutableStateOf(true)
-    private var hasRoomForBird = true
+    private var hasRoomForBird: (Float) -> Boolean = { true }
     private var patience: AccessibilityManager? = null
     private val undone = mutableListOf<Message>()
     private var tapsBehind = 0
@@ -234,11 +234,20 @@ class MessageBarTest {
 
     @Test
     fun `without enough room, there is no bird`() {
-        hasRoomForBird = false
+        hasRoomForBird = { false }
         show(finished)
 
         assertShown("Workout finished", 1)
         assertEquals(emptyList(), app.birds())
+    }
+
+    @Test
+    fun `it asks for the room with the top of the bird`() {
+        val asked = mutableListOf<Float>()
+        hasRoomForBird = { asked.add(it) }
+        show(finished)
+
+        assertEquals(setOf(bird().top), asked.toSet())
     }
 
     private val isBar = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
@@ -275,7 +284,7 @@ class MessageBarTest {
                             },
                             onTimeout = { message = null },
                             modifier = Modifier.align(Alignment.BottomCenter),
-                            hasRoomForBird = { hasRoomForBird }
+                            hasRoomForBird = { top -> hasRoomForBird(top) }
                         )
                     }
                 }

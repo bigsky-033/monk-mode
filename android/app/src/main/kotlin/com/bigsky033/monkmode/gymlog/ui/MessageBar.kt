@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -54,7 +55,8 @@ fun spaceForMessage(): Dp {
  *
  * Whoever makes the message also takes it away at the next change. So Undo can never remove newer work.
  *
- * With [hasRoomForBird], the bird sits on a message that has one.
+ * The bird sits on a message that has one, if [hasRoomForBird] allows it. That gets the upper end of the bird, in pixels
+ * from the top of the app.
  */
 @Composable
 fun MessageBar(
@@ -62,7 +64,7 @@ fun MessageBar(
     onUndo: (Message) -> Unit,
     onTimeout: (Message) -> Unit,
     modifier: Modifier = Modifier,
-    hasRoomForBird: () -> Boolean = { false }
+    hasRoomForBird: (top: Float) -> Boolean = { false }
 ) {
     var last by remember { mutableStateOf(message) }
     val time = shownMillis(hasUndo = message?.undo != null)
@@ -118,7 +120,7 @@ fun MessageBar(
 @Composable
 private fun UnderBird(
     hasBird: Boolean,
-    hasRoom: () -> Boolean,
+    hasRoom: (top: Float) -> Boolean,
     modifier: Modifier,
     bar: @Composable () -> Unit
 ) {
@@ -129,9 +131,14 @@ private fun UnderBird(
         val below = bars.single().measure(constraints)
         val above = birds.map { it.measure(Constraints()) }
         layout(below.width, below.height) {
-            above.filter { hasRoom() }.forEach {
+            val top = coordinates?.positionInRoot()?.y
+            above.forEach {
                 // Its feet are behind the bar
-                it.place(below.width - it.width - 16.dp.roundToPx(), 9.dp.roundToPx() - it.height)
+                val y = 9.dp.roundToPx() - it.height
+                // Compose places it again as soon as the top is known
+                if (top != null && hasRoom(top + y)) {
+                    it.place(below.width - it.width - 16.dp.roundToPx(), y)
+                }
             }
             below.place(0, 0)
         }
