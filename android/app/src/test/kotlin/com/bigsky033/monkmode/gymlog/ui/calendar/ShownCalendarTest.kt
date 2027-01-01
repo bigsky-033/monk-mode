@@ -34,7 +34,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -45,7 +44,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Rule
 
 /** Which month or week the calendar shows, and which of its dates have a dot. */
@@ -463,23 +461,22 @@ class ShownCalendarTest {
     @Test
     fun `a change during the last save does not keep the user from another date`() =
         onScreen(ticked(monday)) {
-            val beforeSunday = holdWrites()
+            var hold = holdWrites()
             val move = viewModel.goTo(sunday)
-            runCurrent()
-            val beforeSave = holdWrites()
-            viewModel.changeNote(monday, "출장지")
-            beforeSunday.mayEnd.complete(Unit)
-            beforeSave.hasBegun.await()
-            // Sunday is read now. In real time, because that does not happen on the main thread.
-            withContext(Dispatchers.Default) { delay(50) }
-            runCurrent()
-
-            viewModel.changeNote(monday, "출장지 헬스장")
-            beforeSave.mayEnd.complete(Unit)
+            // Each save ends only after a newer change, whenever the app begins with the last one
+            repeat(20) {
+                val next = holdWrites()
+                viewModel.changeNote(monday, "$it")
+                hold.mayEnd.complete(Unit)
+                next.hasBegun.await()
+                runCurrent()
+                hold = next
+            }
+            hold.mayEnd.complete(Unit)
             move.join()
 
             assertShows(sunday, "month of $january")
-            assertEquals("출장지 헬스장", workouts.observe(monday).first()?.note)
+            assertEquals("19", workouts.observe(monday).first()?.note)
         }
 
     private class Hold {
