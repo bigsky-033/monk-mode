@@ -8,8 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class EncodeTableTest {
+    /** What is in the others is never a text of the user. */
+    private val typedColumns =
+        "routine exercise part label set_note entry_note workout_note tags".split(' ')
     private val squat = Exercise("ex-1", "백 스쿼트", listOf(partOf(ExerciseType.WeightAndReps, Kg)))
     private val jumps = Exercise(
         id = "ex-2",
@@ -85,6 +89,42 @@ class EncodeTableTest {
             assertEquals(note, rows.single()["set_note"])
             assertEquals("5", rows.single()["reps"])
         }
+    }
+
+    @Test
+    fun `text that a spreadsheet could run as a formula is harmless in every column`() {
+        listOf("=1+1", "+1", "-1", "@SUM(1)", "=1+1,\"2\"\n3").forEach { text ->
+            val jumps = Exercise(
+                id = "ex-1",
+                name = text,
+                parts = listOf(text, "버피").map { partOf(ExerciseType.Reps, Kg, it) },
+                tags = setOf(text)
+            )
+            val values = listOf(PartValues(reps = 10), PartValues(reps = 9))
+            val set = WorkoutSet("", values, performed = true, label = text, note = text)
+            val entry = WorkoutEntry("en-1", jumps.id, listOf(set), text, routineId = "ro-1")
+            val log = Backup(
+                exercises = listOf(jumps),
+                routines = listOf(Routine("ro-1", text)),
+                workouts = listOf(SavedWorkout(workout(entry).copy(note = text), Instant.EPOCH))
+            )
+
+            val row = rows(log).first()
+
+            val (typed, others) = row.entries.partition { it.key in typedColumns }
+            assertEquals(typedColumns.size, typed.size)
+            assertTrue(typed.all { it.value == "'$text" }, "$typed")
+            assertTrue(others.all { it.value.take(1) !in listOf("=", "+", "-", "@") }, "$others")
+        }
+    }
+
+    @Test
+    fun `such a character inside a text changes nothing`() {
+        val set = squatSet(reps = 5).copy(note = "8-12")
+
+        val row = rows(log(workout(WorkoutEntry("en-1", squat.id, listOf(set))))).single()
+
+        assertEquals("8-12", row["set_note"])
     }
 
     @Test

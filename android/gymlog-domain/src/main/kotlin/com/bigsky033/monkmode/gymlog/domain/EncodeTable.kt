@@ -19,15 +19,15 @@ private class TableRow(
     val values: PartValues
 )
 
-/** What is in each column. Null leaves the field empty. */
+/** What is in each column. Null leaves the field empty. Whatever the user has typed is [harmless]. */
 private val Columns: List<Pair<String, (TableRow) -> String?>> = listOf(
     "date" to { it.workout.date.toString() },
-    "routine" to { it.routine?.name },
-    "exercise" to { it.exercise.name },
-    "part" to { it.part.name },
+    "routine" to { row -> row.routine?.let { harmless(it.name) } },
+    "exercise" to { harmless(it.exercise.name) },
+    "part" to { harmless(it.part.name) },
     "set" to { "${it.number}" },
     "warm_up" to { "${it.set.warmUp}" },
-    "label" to { it.set.label },
+    "label" to { harmless(it.set.label) },
     "weight" to { it.values.weight?.let(::hundredthsText) },
     // It is also known for an empty weight, but says nothing there
     "unit" to { row -> row.values.unit?.symbol.takeIf { row.values.weight != null } },
@@ -35,10 +35,10 @@ private val Columns: List<Pair<String, (TableRow) -> String?>> = listOf(
     "seconds" to { it.values.seconds?.toString() },
     "speed_kmh" to { it.values.speed?.let(::hundredthsText) },
     "incline_percent" to { it.values.incline?.let(::hundredthsText) },
-    "set_note" to { it.set.note },
-    "entry_note" to { it.entry.note },
-    "workout_note" to { it.workout.note },
-    "tags" to { it.exercise.tags.sortedTags().joinToString(";") }
+    "set_note" to { harmless(it.set.note) },
+    "entry_note" to { harmless(it.entry.note) },
+    "workout_note" to { harmless(it.workout.note) },
+    "tags" to { harmless(it.exercise.tags.sortedTags().joinToString(";")) }
 )
 
 /** The text for the file of a Table Export. The oldest Workout comes first. Null when no Set in the [log] is performed. */
@@ -67,6 +67,13 @@ private fun Backup.tableRows(): List<TableRow> {
         }
     }
 }
+
+/**
+ * A spreadsheet takes [text] that starts with one of these for a formula, and would run it. The `'` in front of it prevents
+ * that. No number in the gym log is negative, so this is only about text.
+ */
+private fun harmless(text: String): String =
+    if (text.firstOrNull() in setOf('=', '+', '-', '@')) "'$text" else text
 
 /** In quotes when the [text] has a character that would end the field. */
 private fun quoted(text: String): String =
