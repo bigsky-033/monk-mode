@@ -218,6 +218,24 @@ class AutomaticBackupsTest {
         assertEquals(20, phone.backups().size)
     }
 
+    /** A Forgotten Workout, because Finish also reads whether to offer a folder. Only one read fails here. */
+    @Test
+    fun `when the settings cannot be read, the user hears that there is no Backup`() = runTest {
+        phone.chooseFolder()
+        phone.phone.edit("Back squat")
+        val file = FailingOnce(phone.settingsFile)
+        val finished = FinishedWorkouts()
+        backups = phone.start(SettingsStore(file, phone.phone.writes), finished)
+        file.isFailing = true
+
+        finished.addForgotten()
+
+        assertEquals(BackupTrouble.NotSaved, backups.failure.first { it != null })
+        assertEquals(emptyList(), phone.backups())
+        finished.addForgotten()
+        waitFor { it.lastSaved != null }
+    }
+
     /** Nobody knows then whether they are from before. */
     @Test
     fun `also when the settings cannot be read while the user chooses the folder`() = runTest {

@@ -154,7 +154,10 @@ class AutomaticBackups @Inject constructor(
     private suspend fun save(isQuiet: Boolean) = turn.withLock { saveNow(isQuiet) }
 
     private suspend fun saveNow(isQuiet: Boolean) {
-        val folder = settings.backup.first().folder ?: return
+        val status = settings.findBackup()
+        // The user can count on a Backup, and nobody knows where it has to go
+        if (status == null && !isQuiet) report(BackupTrouble.NotSaved)
+        val folder = status?.folder ?: return
         if (saveTo(folder, isQuiet) == null) return
         // It has a time of its own, and the user does not hear of it. The Backup is there, and the next one makes up for it.
         runCatching { inTime { saver.deleteOlder(open(folder.address)) } }
