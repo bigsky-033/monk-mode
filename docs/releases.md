@@ -119,7 +119,7 @@ The first release is version 0.1, so skip this part. Every later release needs a
    git commit -am "Raise the version" && git push -u origin raise-version
    ```
 
-4. Wait until the checks are green. That takes about ten minutes. You see them on GitHub under Actions.
+4. Wait until the checks are green. That takes six to ten minutes. You see them on GitHub under Actions.
 5. Put it into `main`, and remove the branch:
 
    ```sh
