@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class MergeExerciseTest {
     private val squat = newExercise("백 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Kg)
@@ -188,6 +189,29 @@ class MergeExerciseTest {
         }
         assertEquals(workout, after.copy(entries = withIdsFromBefore))
         assertEquals(workout, workout.withRemainingExercises(emptyMap()))
+    }
+
+    @Test
+    fun `a Routine has the Exercise that is left instead of each removed one`() {
+        val deadlift = newExercise("데드리프트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        val routine = Routine(
+            id = "1",
+            name = "스쿼트 데이",
+            entries = listOf(
+                RoutineEntry("a", duplicate.id, 4, "5", "벨트 없이"),
+                RoutineEntry("b", deadlift.id, 4),
+                RoutineEntry("c", squat.id),
+                RoutineEntry("d", duplicate.id)
+            )
+        )
+
+        val after = routine.withRemainingExercises(mapOf(duplicate.id to squat.id))
+
+        val expected = routine.entries.zip(listOf(squat, deadlift, squat, squat)) { entry, left ->
+            entry.copy(exerciseId = left.id)
+        }
+        assertEquals(routine.copy(entries = expected), after)
+        assertSame(after, after.withRemainingExercises(mapOf(duplicate.id to squat.id)))
     }
 
     private fun superset(vararg types: ExerciseType) = newSuperset(

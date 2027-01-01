@@ -55,6 +55,14 @@ fun Exercise.mergeWith(removed: Exercise): Exercise {
 fun Workout.withRemainingExercises(remaining: Map<String, String>): Workout =
     copy(entries = entries.map { it.copy(exerciseId = remaining[it.exerciseId] ?: it.exerciseId) })
 
+/** The same for a Routine. It is the very same one when it has none of them. */
+fun Routine.withRemainingExercises(remaining: Map<String, String>): Routine {
+    if (entries.none { it.exerciseId in remaining }) return this
+    return copy(
+        entries = entries.map { it.copy(exerciseId = remaining[it.exerciseId] ?: it.exerciseId) }
+    )
+}
+
 /** Both notes below each other, or only the longer one when it has every line of the other one together. */
 private fun joinNotes(first: String, second: String): String = when {
     second.isPartOf(first) -> first
