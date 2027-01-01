@@ -36,6 +36,7 @@ Screens use stores such as `WorkoutStore`, and never see Room types.
 
 - An import replaces the whole gym log while screens may still hold the old one. So a store of the gym log remembers `WriteQueue.currentLog` from the moment it was made, and passes it to every `run`. After an import, its writes do nothing.
 - `GymLogData.replaceAll` compares everything it has written with the Backup before the transaction ends. So a new part of a `Backup` makes it fail until that part is written, too.
+- When the database cannot read something, that never looks as if there was nothing, and nobody saves, deletes or finishes anything because of it. Every `Flow` of a store goes through `untilItCanBeRead`, which asks again after a moment. A write reads inside itself, and then fails as a whole. Whoever asks only once uses `readOrNull`, and decides what the user sees: a new entry comes with empty Sets, and the Calendar stays on its date and says so.
 - These are plain classes without Kotlin interfaces. Tests use the real store on an in-memory database. Add an interface only when a second implementation exists.
 
 ## Screens
