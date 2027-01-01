@@ -42,6 +42,10 @@ _Avoid_: Category, label
 A note that belongs to an **Exercise** and is shown every time it is performed, such as a machine position.
 _Avoid_: Setup note, description
 
+**Hidden**:
+What an **Exercise** is when the user does not want to see it any more. It is gone from the list and the search, but stays in every **Workout** and **Routine** that has it.
+_Avoid_: Archived, disabled, removed
+
 **Merge**:
 To move everything of one **Exercise** to another one and then remove the first. The other one keeps its main name, and the names of the removed one become its **Aliases**.
 _Avoid_: Combine, join, replace
@@ -55,6 +59,14 @@ _Avoid_: Session, log, day
 **Finish**:
 To end a **Workout**. Only its **Performed Sets** stay, and it is then a finished **Workout**, for reading. Until then, and when it is edited again, it is a **Workout** in progress.
 _Avoid_: Complete, close, save
+
+**Logging view**:
+What the Calendar shows of a **Workout** in progress. It has fields for the **Values**, and a tick for each **Set**.
+_Avoid_: Edit mode, input screen
+
+**Reading view**:
+What the Calendar shows of a finished **Workout**. It has only what was done, and nothing to type into.
+_Avoid_: Details, summary
 
 **Forgotten Workout**:
 A **Workout** in progress on an earlier date that has not changed for 4 hours. The next time the app is opened, it is finished, or deleted when it has neither a **Performed Set** nor a note. With only a note, it stays in progress.
@@ -115,7 +127,7 @@ One **Exercise** as it appears in one **Routine**, with an optional **Target** a
 _Avoid_: Routine exercise, item
 
 **Target**:
-The number of **Sets** and the rep range a **Routine Entry** suggests. It is a hint, not a rule.
+What a **Routine Entry** suggests: a number of **Sets**, and a short text for each of them, such as a rep range or a time. One of the two can be missing. It is a hint, not a rule.
 _Avoid_: Goal, plan
 
 ### Data files
