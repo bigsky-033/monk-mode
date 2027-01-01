@@ -369,6 +369,9 @@ class CalendarViewModel @Inject constructor(
      * Undo for Workouts that are not on screen. They come back as they were [before], and so does the [rest] that has ended
      * with them. When it cannot be saved, it is offered again with the same [text]. When one is not as the change has left
      * it, which [after] says, that one stays, and the user is told.
+     *
+     * The user can have gone to one of these dates to look. What they have changed there is newer, also when it is not saved
+     * yet.
      */
     private fun bringBack(
         @StringRes text: Int,
@@ -376,17 +379,41 @@ class CalendarViewModel @Inject constructor(
         rest: EndedRest,
         after: (Workout) -> Workout?
     ) {
+        saveAgain()
+        undoneBehind = shown?.takeIf { here -> before.any { it.date == here.date } }?.workout?.value
         // Undispatched, so that it is in the queue before the app does anything else
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             workouts.bringBack(before, after)
                 .onSuccess { broughtBack ->
-                    // The user may have gone there to look
-                    broughtBack.find { it.date == shown?.date }?.let(::openAnEntry)
+                    val here = broughtBack.find { it.date == shown?.date }
+                    if (here != null) openAnEntry(here)
                     if (broughtBack != before) sayLate(cannotUndo())
+                    // Until the screen has what came back. That can also be the same as before, so nothing else tells.
+                    if (here != null) shown?.load()
+                    undoneBehind = null
                 }
-                .onFailure { offerToBringBack(text, before, rest, after) }
+                .onFailure {
+                    undoneBehind = null
+                    offerToBringBack(text, before, rest, after)
+                }
         }
         goOnWithRest(rest)
+    }
+
+    /**
+     * The Workout that was on screen when the user has tapped an Undo for its date. As long as it is still there, the screen
+     * does not know yet what has come back.
+     */
+    private var undoneBehind: Workout? = null
+
+    /**
+     * Right behind a change of the Workout on screen, which was [before]. If an Undo is not on screen yet, the change takes
+     * it away again, because all of the Workout is saved as it is on screen.
+     */
+    private fun tellOfLostUndo(before: Workout?) {
+        if (before == null || before !== undoneBehind) return
+        undoneBehind = null
+        sayLate(cannotUndo())
     }
 
     private fun cannotUndo() = LateMessage(Message(R.string.forgotten_changed))
@@ -856,8 +883,9 @@ class CalendarViewModel @Inject constructor(
         val before = shown?.workout?.value
         val after = shown?.change(change)
         if (after != before) {
-            // Its Undo would take away this change, too
-            say(null)
+            // Its Undo would take away this change, too. But what the user is told about a lost Undo stays while they type.
+            if (message.value?.text != R.string.forgotten_changed) say(null)
+            tellOfLostUndo(before)
         }
         return after
     }
@@ -891,5 +919,6 @@ class CalendarViewModel @Inject constructor(
                 }
             }
         )
+        tellOfLostUndo(before)
     }
 }

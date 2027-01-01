@@ -272,6 +272,21 @@ class UndoMeanwhileTest {
     }
 
     @Test
+    fun `Undo on another date saves again what could not be saved here`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse()
+        undoLate { viewModel.removeEntry(onSunday.entries.last().id) }
+        accept()
+        viewModel.closeMessage(offered())
+        assertEquals(onSunday, saved(sunday))
+
+        viewModel.undo(offered())
+
+        assertEquals(onMonday, saved(monday))
+        assertEquals(onSunday.removeEntry(onSunday.entries.last().id), saved(sunday))
+    }
+
+    @Test
     fun `what cannot be undone is said after a newer Undo`() = test {
         whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
         val newer = onMonday.changeNote("출장지 헬스장")
@@ -284,6 +299,108 @@ class UndoMeanwhileTest {
         assertEquals(onSunday, saved(sunday))
         assertCannotUndo()
         assertEquals(newer, saved(monday))
+    }
+
+    @Test
+    fun `the user is told when they type before Undo is on screen`() = test {
+        offerAgainOnMonday()
+
+        val isFree = hold(writes)
+        viewModel.undo(offered())
+        viewModel.changeNote(monday, "출장지")
+        isFree.complete(Unit)
+
+        assertCannotUndo()
+        val told = viewModel.message.value
+        viewModel.changeNote(monday, "출장지 헬스장")
+        // What was typed is newer, so it stays
+        val typed = onMonday.removeEntry(onMonday.entries.first().id).changeNote("출장지 헬스장")
+        assertEquals(typed, saved(monday))
+        // There is time to read it, and it comes only once
+        assertSame(told, viewModel.message.value)
+        viewModel.closeMessage(assertNotNull(told))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `they are also told when Undo is saved already, but not on screen yet`() = test {
+        offerAgainOnMonday()
+
+        val isFree = hold(writes)
+        viewModel.undo(offered())
+        // The screen asks for what came back only behind this
+        val mayRead = hold(writes)
+        isFree.complete(Unit)
+        workouts.observe(monday).waitFor { it == onMonday }
+        runCurrent()
+        viewModel.changeNote(monday, "출장지")
+        mayRead.complete(Unit)
+
+        assertCannotUndo()
+        val typed = onMonday.removeEntry(onMonday.entries.first().id).changeNote("출장지")
+        assertEquals(typed, saved(monday))
+    }
+
+    @Test
+    fun `they are told later when that change has an Undo`() = test {
+        offerAgainOnMonday()
+
+        val isFree = hold(writes)
+        viewModel.undo(offered())
+        viewModel.removeEntry(onMonday.entries.last().id)
+        isFree.complete(Unit)
+        assertEquals(Workout(monday), saved(monday))
+
+        viewModel.undo(offered())
+
+        assertEquals(onMonday.removeEntry(onMonday.entries.first().id), saved(monday))
+        assertCannotUndo()
+        assertNothingIsSaidOfTyping()
+    }
+
+    @Test
+    fun `they are told only once that something newer is there`() = test {
+        offerAgainOnMonday()
+        workouts.edit(monday) { it?.changeNote("출장지") }.getOrThrow()
+        viewModel.state.waitFor { it is CalendarState.Logging && it.note == "출장지" }
+
+        startUndo(offered()).joinAll()
+
+        assertCannotUndo()
+        assertNothingIsSaidOfTyping()
+    }
+
+    @Test
+    fun `nothing is said when they type after Undo was refused`() = test {
+        offerAgainOnMonday()
+        refuse()
+        undoInVain(offered())
+        accept()
+
+        assertNothingIsSaidOfTyping()
+    }
+
+    @Test
+    fun `nothing is said when they type after Undo has changed nothing`() = test {
+        offerAgainOnMonday()
+        val use = catalog.observeUse(duplicate.id).first()
+        assertEquals(Result.success(true), catalog.delete(duplicate.id, confirmed = use))
+
+        startUndo(offered()).joinAll()
+
+        assertNothingIsSaidOfTyping()
+    }
+
+    @Test
+    fun `nothing is said when they type after Undo is on screen`() = test {
+        offerAgainOnMonday()
+
+        viewModel.undo(offered())
+        viewModel.state.waitFor { (it as? CalendarState.Logging)?.entries?.size == 2 }
+        viewModel.changeNote(monday, "출장지 헬스장")
+
+        assertEquals(onMonday.changeNote("출장지 헬스장"), saved(monday))
+        assertNothingLeft()
     }
 
     /** The [duplicate] gets another [type] between an Undo that was refused and the next one. */
@@ -300,6 +417,16 @@ class UndoMeanwhileTest {
         viewModel.undo(again)
         isFree.complete(Unit)
         assertEquals(Result.success(SaveResult.Saved), changing.await())
+    }
+
+    /** Monday is on screen again without its first entry, and an Undo that was refused before is offered. */
+    private suspend fun TestScope.offerAgainOnMonday() {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse()
+        undoInVain(offered())
+        accept()
+        viewModel.goTo(monday).join()
+        viewModel.state.waitFor { it is CalendarState.Logging && it.date == monday }
     }
 
     /** Undo on Monday was refused, and waits for the Undo of a Sunday that the user has deleted. */
@@ -384,6 +511,14 @@ class UndoMeanwhileTest {
         val said = viewModel.message.waitFor { it != null }
         assertEquals(R.string.forgotten_changed, said?.text)
         assertNull(said?.undo)
+    }
+
+    /** Typing ends any other message. One that says that something cannot be undone would stay. */
+    private suspend fun TestScope.assertNothingIsSaidOfTyping() {
+        viewModel.message.value?.let(viewModel::closeMessage)
+        viewModel.changeNote(monday, "출장지 헬스장")
+        assertEquals("출장지 헬스장", saved(monday)?.note)
+        assertNothingLeft()
     }
 
     private suspend fun TestScope.assertNothingLeft() {
