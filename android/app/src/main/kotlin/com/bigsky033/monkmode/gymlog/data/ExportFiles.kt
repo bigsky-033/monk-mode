@@ -149,7 +149,7 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
             }
         }.isSuccess
         return when {
-            isWritten && has(to, bytes) -> null
+            isWritten && has(to, fingerprint { it.write(bytes) }) -> null
 
             // Perhaps it is only not there yet, for example on a server. So it may be good, and has to stay.
             isWritten -> ExportFailure.BrokenFileLeft
@@ -206,8 +206,11 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     private suspend fun <T> inTurn(work: suspend () -> T): T =
         turn.withLock { withContext(Dispatchers.IO) { work() } }
 
-    private fun has(file: Uri, bytes: ByteArray) = runCatching {
-        checkNotNull(resolver.openInputStream(file)).use { it.readBytes() }.contentEquals(bytes)
+    /** Whether the [file] has what the [expected] fingerprint stands for, and nothing else. */
+    private fun has(file: Uri, expected: String) = runCatching {
+        checkNotNull(resolver.openInputStream(file)).use { content ->
+            fingerprint { content.copyTo(it) } == expected
+        }
     }.getOrDefault(false)
 
     /** Android's file dialog creates a new file before the app has written anything. */
