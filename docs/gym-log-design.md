@@ -8,7 +8,6 @@ How version 1 is built. What it does is in [gym-log-spec.md](gym-log-spec.md). L
 
 | Module | Package under `com.bigsky033.monkmode` | Will contain |
 |---|---|---|
-| `:gymlog-domain` | `gymlog.domain` | More rules, Table Export text |
 | `:app` | `gymlog.ui.<screen>` | The ViewModel, UI state and composables of each screen |
 
 A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` package.
@@ -17,17 +16,13 @@ A second monk-mode tool would get its own `<tool>-domain` module and `<tool>` pa
 
 Immutable Kotlin data classes. Dates are `java.time.LocalDate`. IDs are random UUID text. All classes are complete.
 
-- Every Exercise has Parts, so a Superset needs no special case in an export. `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export (#28) goes through the Parts instead: each one has its own copy of a Shared Weight.
+- `Exercise.columns` has one column for each value of a Set. The logging view, the reading view and the history use it. A Table Export goes through the Parts instead: each one has its own copy of a Shared Weight.
 - With `sharedWeight`, each Part with a weight stores the same weight and unit.
 - An Original Weight is only for switching back in a Workout in progress. So `finish` clears it, `fillIn` does not take it over, a Backup leaves it out, and neither the history nor a Table Export shows it.
 
 ### Rules as functions
 
-Changes to a Workout are functions on `Workout` that return a new `Workout`. They hold all the rules from the spec, so ViewModels only call them. The same applies to:
-
-| Function | Does |
-|---|---|
-| `encodeTable` | CSV text |
+Changes to a Workout are functions on `Workout` that return a new `Workout`. They hold all the rules from the spec, so ViewModels only call them.
 
 ## Storage
 
@@ -52,7 +47,7 @@ Screens use stores such as `WorkoutStore`, and never see Room types.
 - What the user can undo on the Workout on screen goes through `replaceWithUndo` of `CalendarViewModel`. It shows a `Message`, and Undo is a change back to the earlier Workout. After starting from a Routine, that takes the whole Workout away. Every other change takes the message away, and so does leaving the screen.
 - After a slow move, another date can be on screen when the user taps Undo. Nobody would save that Workout again there. So Undo then goes through `bringBack`, as for Forgotten Workouts: it never overwrites anything newer, and is offered again when it could not be saved. Such a Workout is never the unsaved one of `setUnsaved`, only one of those of `setForUndo`. When the screen ends before the answer, the store keeps nothing for Undo. After starting from a Routine, there is nothing to bring back, and `replaceWithUndo` only deletes the new one again.
 - After an import, `MonkModeApp` makes all screens anew. Whatever outlives a screen and belongs to the gym log has to look at `BackupImports.replacements` itself.
-- An import and an export never run at the same time. For a Backup by hand, `BackupViewModel.isBusy` sees to that. An Automatic Backup goes through `BackupImports.withoutImport`: it waits for an import, and an import waits for it. A Table Export (#28) can do the same.
+- An import and an export never run at the same time. For what the user starts in Settings, `ExportByHand.isBusy` sees to that. An Automatic Backup and a Table Export also go through `BackupImports.withoutImport`: they wait for an import, and an import waits for them.
 - As long as Undo is offered, the Exercises of the earlier Workout count as used (`WorkoutStore.setForUndo`). So nobody can merge them into others, and their type can only change as it can for every used Exercise, by getting a weight. Undo can then always save what it brings back. It leaves out an Exercise that was deleted meanwhile.
 - The user goes to another date only through `goTo` of `CalendarViewModel`. It saves the Workout on screen first, and keeps the date while the user is away for a short time.
 - After a failed write, the logging view keeps what the user entered. Whatever the user does next writes it again, also when that changes nothing, and so does leaving the screen or coming back to it. Until it is saved, the date does not change, and changes from elsewhere wait. The user hears about every failed write. So the screen never differs from the database without the user knowing it, and new actions there have to keep to this.
@@ -72,20 +67,6 @@ Screens use stores such as `WorkoutStore`, and never see Room types.
 - A `routineId` with no matching Routine becomes null. Nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message.
 - Changing the format raises `version`. Only one more name for an Exercise Type does not: an older app refuses the file because of the unknown type, and changes nothing. Decoding old versions stays supported and tested with a saved sample file for each version.
 
-## Table Export file
-
-UTF-8 with a byte order mark (Excel needs it for Korean), comma separated, quoted as in RFC 4180. One row per Part of each Performed Set in the chosen period, oldest first. The date of the Workout decides whether a Set is in the period.
-
-The file name has the period, or `all`, and then the time of the export as in the name of a Backup, in the phone's local time. So it shows what is in the file, and two exports of the same day do not replace each other: `gym-log-sets-all-20300514-193200.csv`, or `gym-log-sets-2030-05-01-to-2030-05-12-20300514-193200.csv`.
-
-```
-date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,incline_percent,set_note,entry_note,workout_note,tags
-```
-
-- `ExportFiles` saves and shares any text, and `ExportRow` is the row in Settings for it. `ExportFiles.isSaved` does not say which file it was, but the message "Backup saved" has to know.
-- `set` counts all Performed Sets of the entry from 1, warm-ups included. `part` is empty for an Exercise with one Part. `warm_up` is `true` or `false`. `tags` are joined with `;`.
-- Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it as a formula.
-
 ## Build
 
 Use the newest stable release of everything, with these choices, checked on 2026-12-28:
@@ -99,7 +80,7 @@ Use the newest stable release of everything, with these choices, checked on 2026
 
 | What | How |
 |---|---|
-| Rules, Backup and Table Export text | JUnit in `:gymlog-domain`. Every rule in the spec has a test named after it |
+| Rules, and the text of files | JUnit in `:gymlog-domain`. Every rule in the spec has a test named after it |
 | Stores | Real Room, in memory. Every migration has a test from the second schema version on, with a file from `createDatabase` |
 | ViewModels | Real stores, fixed `Clock` |
 | Main flows | Compose UI tests on Robolectric: start, log, finish, undo, export, import. In Korean and in English |
