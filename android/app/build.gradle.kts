@@ -43,7 +43,7 @@ android {
         minSdk = 29
         targetSdk = 37
         // Raise it by one for every release. Android refuses a lower one than the one on the phone.
-        versionCode = 3
+        versionCode = 4
         versionName = "0.$versionCode"
     }
 
