@@ -231,13 +231,15 @@ sealed interface MergeResult {
 internal fun ExerciseRows.toExercise() = Exercise(
     id = exercise.id,
     name = names.single { it.isMain }.name,
-    parts = parts.sortedBy { it.position }.map { Part(it.type, it.defaultUnit, it.name) },
+    parts = parts.sortedBy { it.position }.map { it.toPart() },
     sharedWeight = exercise.sharedWeight,
     aliases = names.filterNot { it.isMain }.sortedBy { it.position }.map { it.name },
     tags = tags.map { it.tag }.toSet(),
     fixedNote = exercise.fixedNote,
     hidden = exercise.hidden
 )
+
+internal fun ExercisePartRow.toPart() = Part(type, defaultUnit, name)
 
 private fun Exercise.toRow() = ExerciseRow(id, sharedWeight, fixedNote, hidden)
 

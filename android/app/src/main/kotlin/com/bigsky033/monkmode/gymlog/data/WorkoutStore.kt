@@ -2,12 +2,14 @@ package com.bigsky033.monkmode.gymlog.data
 
 import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.HistoryRow
+import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
+import com.bigsky033.monkmode.gymlog.domain.withFittingValues
 import com.bigsky033.monkmode.gymlog.domain.withNewUnitsOf
 import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import java.time.Clock
@@ -110,16 +112,15 @@ class WorkoutStore @Inject constructor(
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
      *
      * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one. An entry of an Exercise
-     * that was merged meanwhile gets the one that is left. The entries of one that was deleted are left out, and so is the
-     * link to a Routine that was.
+     * that was merged meanwhile gets the one that is left. The entries of one that was deleted are left out, and so are the
+     * link to a Routine that was, and the Values that an Exercise does not have any more.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
         writes.run(log) {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
                 val after = change(before)?.let(writes.unsaved.value::withExistingExercises)
-                    ?.withExercisesOf(before, database.exercises())
-                    ?.withoutDeletedRoutines(database.routines())
+                    ?.asSaved(before, database)
                 if (after != before) replace(date, after)
                 before
             }
@@ -269,10 +270,25 @@ internal suspend fun WorkoutDao.insert(workout: Workout, changedAt: Long) {
 }
 
 /**
+ * What the [database] gets of this Workout, when it has [saved] of it now. The screen that it comes from can be a moment
+ * behind: a Routine can be deleted by then, and an Exercise can have another type. So a Backup, which also has what could
+ * not be saved yet, has to do the same.
+ */
+internal suspend fun Workout.asSaved(saved: Workout?, database: GymLogDatabase): Workout =
+    withExercisesOf(saved, database.exercises())
+        .withoutDeletedRoutines(database.routines())
+        .let { it.withFittingValues(database.exercises().partsIn(it)) }
+
+/** The Parts of each Exercise in the [workout], by its ID. */
+private suspend fun ExerciseDao.partsIn(workout: Workout): Map<String, List<Part>> =
+    findParts(workout.entries.map { it.exerciseId }.toSet())
+        .groupBy({ it.exerciseId }, { it.toPart() })
+
+/**
  * An entry that is saved keeps the Exercise it has there. Only a merge changes that one. So an entry that still has an
  * Exercise that is gone gets the saved one, and any other difference is a mistake.
  */
-internal suspend fun Workout.withExercisesOf(saved: Workout?, exercises: ExerciseDao): Workout {
+private suspend fun Workout.withExercisesOf(saved: Workout?, exercises: ExerciseDao): Workout {
     val exerciseIds = saved?.entries.orEmpty().associate { it.id to it.exerciseId }
     return copy(
         entries = entries.map {
@@ -290,7 +306,7 @@ internal suspend fun Workout.withExercisesOf(saved: Workout?, exercises: Exercis
  * A Routine can be deleted while a change to the Workout is not saved yet, or while Undo is offered. Then the entries lose
  * their link to it, like those that are saved. With it, the database would refuse the whole Workout.
  */
-internal suspend fun Workout.withoutDeletedRoutines(routines: RoutineDao): Workout {
+private suspend fun Workout.withoutDeletedRoutines(routines: RoutineDao): Workout {
     if (entries.all { it.routineId == null }) return this
     val ids = routines.findIds().toSet()
     return copy(

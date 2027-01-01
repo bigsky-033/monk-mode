@@ -7,11 +7,8 @@ import androidx.room3.useWriterConnection
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.bigsky033.monkmode.gymlog.domain.Backup
-import com.bigsky033.monkmode.gymlog.domain.Exercise
-import com.bigsky033.monkmode.gymlog.domain.Part
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.Workout
-import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.nameKey
 import java.time.Clock
 import java.time.Instant
@@ -131,36 +128,17 @@ class GymLogData @Inject constructor(
         } while (part.isNotEmpty())
     }
 
-    private suspend fun Backup.with(unsaved: Workout) =
-        copy(workouts = workouts.with(unsaved, exercises))
+    private suspend fun Backup.with(unsaved: Workout) = copy(workouts = workouts.with(unsaved))
 
-    private suspend fun List<SavedWorkout>.with(
-        unsaved: Workout,
-        exercises: List<Exercise>
-    ): List<SavedWorkout> {
+    private suspend fun List<SavedWorkout>.with(unsaved: Workout): List<SavedWorkout> {
         val saved = find { it.workout.date == unsaved.date }
-        val newer = unsaved.asSaved(saved?.workout, exercises)
+        val newer = unsaved.asSaved(saved?.workout, database)
         // The screen learns a moment later that it is saved
         if (newer == saved?.workout) return this
         // As exact as if it were saved
         val changedAt = Instant.ofEpochMilli(clock.millis())
         return (this - listOfNotNull(saved) + SavedWorkout(newer, changedAt))
             .sortedBy { it.workout.date }
-    }
-
-    /**
-     * The same as [WorkoutStore] would make of it: an entry has the Exercise that a merge has given it meanwhile, but no
-     * link to a Routine that was deleted, and a weight that the Exercise has got only meanwhile has a unit.
-     */
-    private suspend fun Workout.asSaved(saved: Workout?, exercises: List<Exercise>): Workout {
-        val parts = exercises.associate { it.id to it.parts }
-        val merged = withExercisesOf(saved, database.exercises())
-            .withoutDeletedRoutines(database.routines())
-        return merged.copy(
-            entries = merged.entries.map {
-                it.withUnits(parts.getValue(it.exerciseId))
-            }
-        )
     }
 }
 
@@ -179,13 +157,3 @@ private const val REPLACEMENTS = "PRAGMA application_id"
 private const val COUNT_FIRST_ONES =
     "SELECT EXISTS (SELECT 1 FROM exercise) + EXISTS (SELECT 1 FROM routine) + " +
         "EXISTS (SELECT 1 FROM workout)"
-
-private fun WorkoutEntry.withUnits(parts: List<Part>) = copy(
-    sets = sets.map { set ->
-        set.copy(
-            values = set.values.zip(parts) { values, part ->
-                values.copy(unit = values.unit ?: part.defaultUnit)
-            }
-        )
-    }
-)

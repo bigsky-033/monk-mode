@@ -21,6 +21,10 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise WHERE id = :id")
     suspend fun find(id: String): ExerciseRows?
 
+    /** The Parts of these Exercises, each in its order. */
+    @Query("SELECT * FROM exercise_part WHERE exercise_id IN (:ids) ORDER BY exercise_id, position")
+    suspend fun findParts(ids: Set<String>): List<ExercisePartRow>
+
     /** An Exercise that has one of the names, but not the one with this [id]. */
     @Transaction
     @Query(

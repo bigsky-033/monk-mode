@@ -43,11 +43,12 @@ class WorkoutStoreTest {
     private val legPress = newExercise("Leg Press", ExerciseType.WeightAndReps, WeightUnit.Lb)
     private val legCurl = newExercise("Leg Curl", ExerciseType.WeightAndReps, WeightUnit.Kg)
     private val plank = newExercise("Plank", ExerciseType.Time, WeightUnit.Kg)
+    private val elliptical = newExercise("일립티컬", ExerciseType.Cardio, WeightUnit.Kg)
 
     @BeforeTest
     fun createExercises() = runBlocking {
         val catalog = CatalogStore(database, writes)
-        listOf(legPress, legCurl, plank).forEach { catalog.save(it).getOrThrow() }
+        listOf(legPress, legCurl, plank, elliptical).forEach { catalog.save(it).getOrThrow() }
     }
 
     @AfterTest
@@ -76,20 +77,29 @@ class WorkoutStoreTest {
 
     @Test
     fun `keeps every value apart, and an empty one empty`() = runTest {
-        val values = listOf(
-            PartValues(4_500, WeightUnit.Kg, reps = 8, originalWeight = 10_000),
-            PartValues(seconds = 720, speed = 850, incline = 400),
-            PartValues(seconds = 0, speed = null, incline = 0),
-            PartValues(reps = 0),
-            PartValues()
+        fun entry(id: String, exercise: Exercise, vararg values: PartValues): WorkoutEntry {
+            val sets = values.mapIndexed { index, it -> WorkoutSet("$id$index", listOf(it)) }
+            return WorkoutEntry(id, exercise.id, sets)
+        }
+        val entries = listOf(
+            entry(
+                "a",
+                legCurl,
+                PartValues(4_500, WeightUnit.Kg, reps = 8, originalWeight = 10_000),
+                PartValues(unit = WeightUnit.Kg, reps = 0)
+            ),
+            entry(
+                "b",
+                elliptical,
+                PartValues(seconds = 720, speed = 850, incline = 400),
+                PartValues(seconds = 0, speed = null, incline = 0),
+                PartValues()
+            )
         )
-        val sets = values.mapIndexed { index, it -> WorkoutSet("$index", listOf(it)) }
-        val entry = WorkoutEntry("a", legCurl.id, sets.take(1))
-        val other = WorkoutEntry("b", plank.id, sets.drop(1))
 
-        workouts.edit(monday) { Workout(monday, listOf(entry, other)) }
+        workouts.edit(monday) { Workout(monday, entries) }
 
-        assertEquals(listOf(entry, other), workouts.observe(monday).first()?.entries)
+        assertEquals(entries, workouts.observe(monday).first()?.entries)
     }
 
     @Test
