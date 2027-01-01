@@ -36,7 +36,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 
@@ -132,9 +131,8 @@ class SaveAsRoutineViewModelTest {
         )
         viewModel.newRoutine.start("1월 4일")
         viewModel.saveAsRoutine(monday)
-        writes.failure.first { it != null }
-        runCurrent()
-        assertEquals(RoutineNameState("1월 4일"), viewModel.newRoutine.state.value)
+        assertEquals(RoutineNameState("1월 4일"), viewModel.newRoutine.state.first { !it!!.isSaving })
+        assertNotNull(writes.failure.value)
         assertEquals(listOf("스쿼트 데이"), names())
 
         execute("DROP TRIGGER refuse")
