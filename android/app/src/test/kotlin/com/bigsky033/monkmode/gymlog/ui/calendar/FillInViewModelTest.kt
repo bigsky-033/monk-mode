@@ -253,17 +253,26 @@ class FillInViewModelTest {
 
     @Test
     fun `an entry never comes into the Workout of another date`() = onMonday {
-        val before = saved(lastWeek.date)
+        val other = saved(lastWeek.date)
         viewModel.start(choice)
-        entries { it.isNotEmpty() }
+        val entry = entries { it.isNotEmpty() }.first()
+        val before = saved()
 
-        whileSlow({ viewModel.add(shrug) }) { viewModel.goTo(lastWeek.date) }
+        listOf(
+            { viewModel.add(shrug) },
+            { viewModel.add(choice) },
+            { viewModel.swap(entry.id, shrug) }
+        ).forEach { tap ->
+            whileSlow(tap) {
+                viewModel.goTo(lastWeek.date).join()
+                viewModel.state.first { it is CalendarState.Reading }
+            }
 
-        viewModel.state.first { it is CalendarState.Reading && it.date == lastWeek.date }
-        assertEquals(before, saved(lastWeek.date))
-        // Whichever was faster
-        val extra = assertNotNull(saved()).entries.drop(2).map { it.values() }
-        assertTrue(extra in listOf(emptyList(), listOf(shrugs)))
+            assertEquals(other, saved(lastWeek.date))
+            assertEquals(before, saved())
+            assertNull(writes.failure.value)
+            viewModel.goTo(monday).join()
+        }
     }
 
     /** The user does [meanwhile] after the [tap], before the database has answered to that. */
