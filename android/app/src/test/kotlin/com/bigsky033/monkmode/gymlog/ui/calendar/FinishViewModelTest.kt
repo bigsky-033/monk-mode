@@ -199,6 +199,7 @@ class FinishViewModelTest {
         viewModel.switchUnit(workout.entries.first().id, legPress.columns.first())
         viewModel.changeValue(tickedSet, legPress.columns.last(), "9")
         viewModel.untick(tickedSet)
+        viewModel.swap(workout.entries.first().id, legCurl).join()
 
         assertEquals(workout.finish(), saved())
         assertEquals(undo, viewModel.message.value)

@@ -769,6 +769,8 @@ class CalendarViewModel @Inject constructor(
 
     /** Swaps the entry for a new one with the [exercise], and opens that one. */
     fun swap(entryId: String, exercise: Exercise) = fillIn(listOf(exercise)) { before, earlier ->
+        // Its new Sets are open, and a finished Workout has none
+        if (before.finished) return@fillIn
         val after = before.swap(entryId, exercise, earlier)
         replaceWithUndo(after, R.string.logging_entry_swapped)
         val new = after.entries.find { entry -> before.entries.none { it.id == entry.id } }
