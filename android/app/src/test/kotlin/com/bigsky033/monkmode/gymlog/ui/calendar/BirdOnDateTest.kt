@@ -64,6 +64,11 @@ class BirdOnDateTest {
     @Config(fontScale = 2f)
     fun `with more and more Routines in the largest text, too`() = assertGoesInTime()
 
+    /** What the list leaves empty at its end is then higher than the bird. */
+    @Test
+    @Config(qualifiers = "+h1200dp", fontScale = 3f)
+    fun `with more and more Routines in a text above the usual maximum, too`() = assertGoesInTime()
+
     private fun assertGoesInTime() {
         show()
         val withBird = (0..6).filter { count ->

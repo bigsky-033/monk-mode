@@ -70,6 +70,18 @@ class BirdBelowTest {
     }
 
     @Test
+    fun `has no room in what long content leaves empty at its end`() {
+        show()
+        emptyEnd = 300.dp
+        content = 399.dp
+        assertEquals(listOf(BirdPose.Awake), app.birds())
+
+        // It can go on below the screen
+        content = 400.dp
+        assertEquals(emptyList(), app.birds())
+    }
+
+    @Test
     fun `is not there while a part of the screen is out of sight`() {
         show()
         isAllInSight = false
