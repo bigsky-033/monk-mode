@@ -31,7 +31,10 @@ class RoutineNameDraft(private val saved: SavedStateHandle) {
     /** Null while the user types none. */
     val state: StateFlow<RoutineNameState?> = mutableState.asStateFlow()
 
+    private var closesAfterAnswer = false
+
     fun start(name: String = "") {
+        closesAfterAnswer = false
         saved[KEY] = name
         mutableState.value = RoutineNameState(name)
     }
@@ -56,10 +59,18 @@ class RoutineNameDraft(private val saved: SavedStateHandle) {
         mutableState.update { it?.copy(isSaving = false, savedAs = routineId) }
     }
 
-    /** The user still has the name, and can try again. */
-    fun markNotSaved() = mutableState.update { it?.copy(isSaving = false) }
+    /** The user still has the name, and can try again, unless they have closed it. */
+    fun markNotSaved() {
+        mutableState.update { it?.copy(isSaving = false) }
+        if (closesAfterAnswer) close()
+    }
 
+    /** From Save on, it waits for the answer. Otherwise nobody would tell the user of a new Routine. */
     fun close() {
+        if (state.value?.isSaving == true) {
+            closesAfterAnswer = true
+            return
+        }
         saved[KEY] = null
         mutableState.value = null
     }

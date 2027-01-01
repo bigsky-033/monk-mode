@@ -22,7 +22,7 @@ import com.bigsky033.monkmode.gymlog.ui.rememberTextInput
 
 /**
  * Asks for the name of a Routine, as long as the [draft] has one. The [button] does [onSave]. When that has worked, the
- * sheet closes and then calls [onSaved].
+ * sheet closes and then calls [onSaved]. Until the answer is there, the user can neither type nor close it.
  *
  * A name that is only a [suggestion] is selected, so typing replaces it.
  */
@@ -36,7 +36,7 @@ fun RoutineNameSheet(
     onSaved: (routineId: String) -> Unit = {}
 ) {
     val state = draft.state.collectAsStateWithLifecycle().value ?: return
-    Sheet(title, onClose = draft::close, hasTypedText = true) {
+    Sheet(title, onClose = draft::close, hasTypedText = true, canClose = state.canChange) {
         val field = remember { FocusRequester() }
         val text = rememberTextInput(
             savedText = state.text,

@@ -106,6 +106,21 @@ class RoutinesViewModelTest {
     }
 
     @Test
+    fun `closing during a slow save waits for the answer`() = runTest {
+        viewModel.newName.start("스쿼트 데이")
+        val slowDatabase = hold(writes)
+        viewModel.create()
+
+        viewModel.newName.close()
+        val closed = viewModel.newName.state.value
+        slowDatabase.complete(Unit)
+
+        assertEquals("스쿼트 데이", closed?.text)
+        val id = viewModel.newName.state.first { it?.savedAs != null }?.savedAs
+        assertEquals(id, saved().single().id)
+    }
+
+    @Test
     fun `a half typed name is there again after Android has ended the app, but not a saved one`() =
         runTest {
             viewModel.newName.change("스쿼트")

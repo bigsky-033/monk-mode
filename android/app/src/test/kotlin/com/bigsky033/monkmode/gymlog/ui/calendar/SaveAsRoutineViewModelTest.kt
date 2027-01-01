@@ -162,6 +162,21 @@ class SaveAsRoutineViewModelTest {
     }
 
     @Test
+    fun `closing during a slow save waits for the answer`() = onScreen {
+        viewModel.newRoutine.start("1월 4일")
+        val slowDatabase = hold(writes)
+        viewModel.saveAsRoutine(monday)
+
+        viewModel.newRoutine.close()
+        val closed = viewModel.newRoutine.state.value
+        slowDatabase.complete(Unit)
+
+        assertEquals("1월 4일", closed?.text)
+        viewModel.newRoutine.state.first { it?.savedAs != null }
+        assertEquals(listOf("스쿼트 데이", "1월 4일"), names())
+    }
+
+    @Test
     fun `spaces alone are no name`() = onScreen {
         viewModel.newRoutine.start(" ")
 

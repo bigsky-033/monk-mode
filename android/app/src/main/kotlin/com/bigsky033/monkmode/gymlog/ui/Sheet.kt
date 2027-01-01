@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
  *
  * With [hasTypedText], it always has the full height. So the keyboard only covers the empty part at its end, and does not
  * push up what the user looks at, however late it comes. Only the button and Back close it then. A tap next to the sheet
- * is often meant for the keyboard, and would throw away what was typed.
+ * is often meant for the keyboard, and would throw away what was typed. Without [canClose], not even those two do.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +47,7 @@ fun Sheet(
     title: String,
     onClose: () -> Unit,
     hasTypedText: Boolean = false,
+    canClose: Boolean = true,
     content: @Composable SheetScope.() -> Unit
 ) {
     val state = rememberBottomSheetState(
@@ -68,10 +69,12 @@ fun Sheet(
                 sheetState = state,
                 sheetGesturesEnabled = !hasTypedText,
                 dragHandle = null,
-                properties =
-                    ModalBottomSheetProperties(shouldDismissOnClickOutside = !hasTypedText)
+                properties = ModalBottomSheetProperties(
+                    shouldDismissOnBackPress = canClose,
+                    shouldDismissOnClickOutside = !hasTypedText
+                )
             ) {
-                Header(title, onClose = { scope.slideOut(onClose) })
+                Header(title, canClose, onClose = { scope.slideOut(onClose) })
                 scope.content()
             }
         }
@@ -98,7 +101,7 @@ class SheetScope internal constructor(
 }
 
 @Composable
-private fun Header(title: String, onClose: () -> Unit) {
+private fun Header(title: String, canClose: Boolean, onClose: () -> Unit) {
     Row(
         modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -109,7 +112,7 @@ private fun Header(title: String, onClose: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
-        IconButton(onClick = onClose) {
+        IconButton(onClick = onClose, enabled = canClose) {
             Icon(painterResource(R.drawable.close), stringResource(R.string.close))
         }
     }
