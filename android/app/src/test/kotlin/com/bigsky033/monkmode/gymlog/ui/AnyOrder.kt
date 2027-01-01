@@ -8,10 +8,12 @@ import com.bigsky033.monkmode.gymlog.data.GymLogDatabase
 import com.bigsky033.monkmode.gymlog.data.MergeResult
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.readAsImport
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.changeType
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -42,6 +44,7 @@ interface Editable<T : Any> : OnSlowPhone<T> {
 
     suspend fun addFirst()
     fun findUnsaved(): T?
+    fun findIn(backup: Backup): T?
     fun lines(content: T): List<Line>
     fun type(content: T, line: Line, number: Int): T
     fun add(content: T, exercise: Exercise): T
@@ -50,7 +53,8 @@ interface Editable<T : Any> : OnSlowPhone<T> {
 
 /**
  * The user, the database and the screen of a [SlowPhone] go on in an order that [random] chooses. What the user has typed
- * is on screen at every moment. Whenever nothing is on its way any more, the screen shows what is saved.
+ * is on screen at every moment, and in every Backup. An import accepts each of them. Whenever nothing is on its way any
+ * more, the screen shows what is saved.
  */
 class AnyOrder<T : Any>(
     private val random: Random,
@@ -59,6 +63,7 @@ class AnyOrder<T : Any>(
 ) {
     private val writes = WriteQueue()
     private val catalog = CatalogStore(database, writes)
+    private val data = GymLogData(database, writes, TestClock())
     private val content = editable(database, writes)
     private val phone = SlowPhone(writes, content)
     private val shown get() = phone.shown
@@ -102,7 +107,7 @@ class AnyOrder<T : Any>(
     }
 
     private suspend fun step() {
-        when (random.nextInt(24)) {
+        when (random.nextInt(28)) {
             in 0..1 -> type()
             2 -> add()
             3 -> remove()
@@ -113,6 +118,8 @@ class AnyOrder<T : Any>(
             in 10..12 -> if (isRefusing) accept() else refuse()
             13 -> merge()
             14 -> delete()
+            15 -> takeWeightAway()
+            in 16..17 -> backUp()
             else -> goOn()
         }
         check()
@@ -293,6 +300,33 @@ class AnyOrder<T : Any>(
         }
     }
 
+    /** The list still has [hipThrust] with its weight then. It is refused as long as a Workout uses it. */
+    private fun takeWeightAway() {
+        var earlier: Throwable? = null
+        phone.ask({
+            catalog.edit(hipThrust.id) {
+                earlier = writes.failure.value
+                it.changeType(ExerciseType.Reps, WeightUnit.Kg)
+            }
+        }) { result ->
+            // Then nothing is lost that the user has typed
+            if (earlier == null) result.exceptionOrNull()?.let(writes::clear)
+        }
+    }
+
+    private fun backUp() = phone.ask({ data.readAsImport() }) { backup ->
+        // What the user has deleted can still be there until that is saved
+        val lines = expected
+        if (!isReplaced && lines != null) {
+            val inFile = content.findIn(backup)?.let(content::lines).orEmpty()
+            // A Backup has no IDs of entries
+            assertEquals(
+                lines.map { it.exerciseId to it.number },
+                inFile.map { it.exerciseId to it.number }
+            )
+        }
+    }
+
     private fun giveMergedToOther() {
         expected = expected?.map {
             if (it.exerciseId == squat.id) it.copy(exerciseId = legExtension.id) else it
@@ -345,6 +379,8 @@ class AnyOrder<T : Any>(
         val benchPress = newExercise("벤치프레스", ExerciseType.WeightAndReps, WeightUnit.Kg)
         private val legExtension =
             newExercise("레그 익스텐션", ExerciseType.WeightAndReps, WeightUnit.Kg)
-        private val exercises = listOf(squat, benchPress, legExtension)
+        private val hipThrust =
+            newExercise("힙 쓰러스트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        private val exercises = listOf(squat, benchPress, legExtension, hipThrust)
     }
 }

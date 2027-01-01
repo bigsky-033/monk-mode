@@ -6,6 +6,7 @@ import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
@@ -66,6 +67,8 @@ private class WorkoutOnSlowPhone(database: GymLogDatabase, private val writes: W
 
     override fun findUnsaved() = writes.unsaved.value.onScreen?.workout
 
+    override fun findIn(backup: Backup) = backup.workouts.singleOrNull()?.workout
+
     override fun withoutDeletedExercises(content: Workout) =
         workouts.withoutDeletedExercises(content)
 
@@ -103,6 +106,8 @@ private class RoutineOnSlowPhone(database: GymLogDatabase, writes: WriteQueue) :
     }
 
     override fun findUnsaved() = routines.findUnsaved(first.id)
+
+    override fun findIn(backup: Backup) = backup.routines.single()
 
     override fun withoutDeletedExercises(content: Routine) =
         routines.withoutDeletedExercises(content)
