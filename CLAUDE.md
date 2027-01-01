@@ -31,7 +31,13 @@ When the spec leaves a behaviour open, choose the simplest option that fits it, 
 - **Copyright:** everything tracked is made for this project. Draw icons and write texts and code yourself. Something from elsewhere may come in only when its license allows it, with its notice kept next to it. That rules out code from Stack Overflow and articles, and images, icons, fonts, sounds and texts from other apps. Libraries in the app need one of the licenses listed in `docs/third-party.md`.
 - **Permissions:** the manifest asks for none. Adding one, `INTERNET` above all, needs the owner's approval.
 - **Versions:** stable releases only, in `android/gradle/libs.versions.toml`. The design explains why Kotlin is held back.
-- **Data:** the owner's training log lives only on their phone. From the first release on, every database change ships with a tested migration, and every Backup version stays readable.
+- **Data:** the owner's training log lives only on their phone. A saved schema never changes, every database change ships with a tested migration, and every Backup version stays readable.
+
+## Code
+
+- **Structure:** rules are functions in `gymlog-domain`. Stores are plain classes that hide Room, without interfaces. A second tool gets its own `<tool>-domain` module and `<tool>` package.
+- **Tests:** every rule has one named after it. Others use real stores, a database in memory and a fixed clock. Main flows run in both languages.
+- **Look:** pale, with one blue accent for what can be tapped or is done, and no picture but the bird. Contrast is at least 4.5 to 1, touch targets 48dp, and the phone's text size counts.
 
 ## Working on an issue
 
