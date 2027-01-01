@@ -43,8 +43,8 @@ class WriteQueue @Inject constructor() {
     internal val unsaved = MutableStateFlow(UnsavedChanges())
 
     /**
-     * Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it, and a Workout in it has
-     * the Exercise that is left after a merge. A Routine in it can still have the one that was merged.
+     * Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it, and no merged one
+     * either, but the one that is left.
      */
     internal fun updateUnsaved(log: LogId, change: (UnsavedChanges) -> UnsavedChanges) =
         unsaved.update { if (it.log == log) change(it).withExistingExercises() else it }
@@ -140,8 +140,8 @@ internal data class UnsavedChanges(
      */
     val deletedExercises: Set<String> = emptySet(),
     /**
-     * The same for the merged ones, each with the ID of the one that is left. Whatever a Workout still has of a removed one
-     * goes to that one.
+     * The same for the merged ones, each with the ID of the one that is left. Whatever a Workout or a Routine still has of a
+     * removed one goes to that one.
      */
     val mergedExercises: Map<String, String> = emptyMap()
 ) {
@@ -157,13 +157,17 @@ internal data class UnsavedChanges(
         // In this order, because the one that is left can be deleted later
         workout.withRemainingExercises(mergedExercises).withoutExercises(deletedExercises)
 
+    /** The same for a [routine]. Something is always left of it. */
+    fun withExistingExercises(routine: Routine): Routine =
+        routine.withRemainingExercises(mergedExercises).withoutExercises(deletedExercises)
+
     fun withExistingExercises() = copy(
         onScreen = onScreen?.let { unsaved ->
             withExistingExercises(unsaved.workout)?.let { unsaved.copy(workout = it) }
         },
         forUndo = forUndo.mapNotNull(::withExistingExercises),
         routines = routines.mapValues { (_, unsaved) ->
-            unsaved.copy(routine = unsaved.routine.withoutExercises(deletedExercises))
+            unsaved.copy(routine = withExistingExercises(unsaved.routine))
         }
     )
 
@@ -182,7 +186,7 @@ internal data class UnsavedWorkout(val workout: Workout, val screen: Any)
 
 /**
  * A [routine] that is on screen but not saved yet. Each time the user changes it, there is a new [change], also when the
- * [routine] is the same as before again. It stays the same one when a deleted Exercise is left out.
+ * [routine] is the same as before again. It stays the same one when an Exercise in it is deleted or merged.
  */
 internal data class UnsavedRoutine(val routine: Routine, val change: Any = Any())
 

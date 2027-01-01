@@ -53,7 +53,6 @@ private class WorkoutOnSlowPhone(database: GymLogDatabase, private val writes: W
     override val first = Workout(monday).add(AnyOrder.squat).add(AnyOrder.benchPress)
     override val new = Workout(monday)
     override val refused = listOf("INSERT ON workout", "DELETE ON workout")
-    override val canHaveMerged = true
 
     override suspend fun addFirst() {
         workouts.edit(monday) { first }.getOrThrow()
@@ -91,7 +90,6 @@ private class RoutineOnSlowPhone(database: GymLogDatabase, writes: WriteQueue) :
     override val first = newRoutine("데드리프트 데이").add(AnyOrder.squat).add(AnyOrder.benchPress)
     override val new = null
     override val refused = listOf("UPDATE ON routine")
-    override val canHaveMerged = false
 
     override suspend fun addFirst() = routines.add(first).getOrThrow()
 

@@ -33,7 +33,7 @@ class RoutineStore @Inject constructor(
         database.withWriteTransaction {
             val ids = dao.findIds()
             val place = ids.indexOf(below).takeIf { it >= 0 }?.plus(1) ?: ids.size
-            dao.insert(withoutDeletedExercises(routine), place)
+            dao.insert(writes.unsaved.value.withExistingExercises(routine), place)
             // All of them, because a deleted Routine leaves a gap
             dao.setOrder(ids.take(place) + routine.id + ids.drop(place))
         }
@@ -43,15 +43,15 @@ class RoutineStore @Inject constructor(
      * Saves what [change] makes of the Routine with this [id], and returns the Routine as it was before. When there is
      * none any more, it changes nothing and returns null.
      *
-     * An entry that is saved keeps the Exercise it has there, because only a merge can give it another one. The entries of
-     * an Exercise that was deleted meanwhile are left out.
+     * An entry that is saved keeps the Exercise it has there, because only a merge can give it another one. An entry of an
+     * Exercise that was merged meanwhile gets the one that is left, and the entries of one that was deleted are left out.
      */
     suspend fun edit(id: String, change: (Routine) -> Routine): Result<Routine?> {
         // As it is now, before this waits for its turn. A newer change is saved by an edit of its own.
         val unsaved = writes.unsaved.value.routines[id]
         return writes.run(log) {
             val before = dao.find(id)?.toRoutine()
-            val changed = before?.let(change)?.let(::withoutDeletedExercises)
+            val changed = before?.let(change)?.let(writes.unsaved.value::withExistingExercises)
             val after = changed?.withExercisesOf(before)
             if (after != null && after != before) database.withWriteTransaction { update(after) }
             updateUnsaved {
@@ -86,7 +86,8 @@ class RoutineStore @Inject constructor(
     /**
      * Tells of a [routine] that is on screen but not saved yet. It stays unsaved until [edit] has saved this very one, also
      * when the user leaves the screen meanwhile. Until then, nobody can merge an Exercise that it has into another one. When
-     * one is deleted, it is left out of the [routine], and the user was told so.
+     * one was merged a moment before, its entries count for the one that is left. When one is deleted, it is left out of the
+     * [routine], and the user was told so.
      */
     fun setUnsaved(routine: Routine) =
         updateUnsaved { it + (routine.id to UnsavedRoutine(routine)) }
