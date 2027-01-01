@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.hold
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.Routine
@@ -22,7 +23,6 @@ import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
@@ -100,14 +100,14 @@ class LateAnswerTest {
         val loading = BusyScreen()
         val saving = BusyScreen()
         refuse(page)
-        val mayStart = holdQueue()
+        val mayStart = hold(writes)
         page.shown.change { page.changeNote(it, "천천히 내려가기") }
         loading.scope.launch(start = CoroutineStart.UNDISPATCHED) { page.shown.load() }
         mayStart.complete(Unit)
         writes.failure.first { it != null }
         writes.run { }
         execute("DROP TRIGGER refuse")
-        val mayTryAgain = holdQueue()
+        val mayTryAgain = hold(writes)
         saving.scope.launch(start = CoroutineStart.UNDISPATCHED) { page.shown.save() }
         mayTryAgain.complete(Unit)
 
@@ -128,7 +128,7 @@ class LateAnswerTest {
     /** A merge comes between two load(). The first one has its answer last. */
     private fun <T : Any> twoLoads(open: (CoroutineScope) -> Page<T>) = onPage(open) { page ->
         val screen = BusyScreen()
-        val mayStart = holdQueue()
+        val mayStart = hold(writes)
         screen.scope.launch(start = CoroutineStart.UNDISPATCHED) { page.shown.load() }
         mayStart.complete(Unit)
         catalog.merge(from = squat.id, into = legExtension.id).getOrThrow()
@@ -159,9 +159,9 @@ class LateAnswerTest {
         execute("DROP TRIGGER refuse")
 
         val screen = BusyScreen()
-        val maySave = holdQueue()
+        val maySave = hold(writes)
         screen.scope.launch(start = CoroutineStart.UNDISPATCHED) { page.shown.save() }
-        val mayRead = holdQueue()
+        val mayRead = hold(writes)
         maySave.complete(Unit)
         // It hears that the change is saved, and wants to read what is there now
         screen.takeUpNext()
@@ -184,11 +184,6 @@ class LateAnswerTest {
         workouts.edit(workout.date) { workout }.getOrThrow()
         routines.add(routine).getOrThrow()
         withTimeout(WAIT_LIMIT) { test(open(this@runBlocking).apply { shown.load() }) }
-    }
-
-    /** Nothing is read or written until this is completed. So no answer can be there before the screen waits for it. */
-    private fun CoroutineScope.holdQueue() = CompletableDeferred<Unit>().also {
-        launch(start = CoroutineStart.UNDISPATCHED) { writes.run { it.await() } }
     }
 
     private suspend fun execute(sql: String) = database.useWriterConnection { it.executeSQL(sql) }
