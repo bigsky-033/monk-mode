@@ -302,6 +302,7 @@
     <string name="backup_saved">Backup saved</string>
     <!-- A table of the ticked sets, as a file for an AI agent or a spreadsheet. CSV is the kind of file -->
     <string name="table">Export table (CSV)</string>
+    <string name="table_text">For an AI agent or a spreadsheet</string>
     <string name="table_period">Period</string>
     <string name="table_everything">Everything</string>
     <string name="table_dates">Choose dates</string>

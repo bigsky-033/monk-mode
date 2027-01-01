@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -51,6 +54,8 @@ fun SettingsScreen(
     // the moment when the settings are read, because then nobody has tapped yet.
     val hasMoved = key(automaticBackup == null) { hasJustChanged(automaticBackup?.folder == null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.readLanguage() }
+    var isTableOpen by rememberSaveable { mutableStateOf(false) }
+    if (isTableOpen) TableExportSheet(onClose = { isTableOpen = false })
 
     Box(Modifier.fillMaxSize()) {
         Column {
@@ -78,6 +83,11 @@ fun SettingsScreen(
                 BackupRow(backupViewModel.export)
                 AutomaticBackupRow(automaticBackup, automaticBackupViewModel)
                 ImportRows(backup.previousData, backupViewModel)
+                LinkRow(
+                    label = stringResource(R.string.table),
+                    onClick = { isTableOpen = true },
+                    description = stringResource(R.string.table_text)
+                )
                 LinkRow(stringResource(R.string.licenses), onOpenLicenses)
             }
         }
