@@ -130,7 +130,8 @@ class BackupImports @Inject constructor(
 
     /**
      * How often the gym log was replaced. With each change, all screens have to start anew, because what they hold belongs to
-     * the old one. Null for a moment after the start of the app.
+     * the old one. The app does that for them. Whatever lives longer than a screen and holds something of the gym log has to
+     * look at this itself. Null for a moment after the start of the app.
      */
     val replacements: StateFlow<Int?> = mutableReplacements.asStateFlow()
 

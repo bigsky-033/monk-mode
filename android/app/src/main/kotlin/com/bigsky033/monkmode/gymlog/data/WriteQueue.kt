@@ -51,7 +51,12 @@ class WriteQueue @Inject constructor() {
         mutableHasReadFailed.value = true
     }
 
-    /** [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one. */
+    /**
+     * [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one.
+     *
+     * This is only in memory. What could not be saved is lost when Android ends the app before the next try. The user knows
+     * from [failure] that it is not saved.
+     */
     internal val unsaved = MutableStateFlow(UnsavedChanges())
 
     /**
@@ -95,7 +100,10 @@ class WriteQueue @Inject constructor() {
             .await()
     }
 
-    /** The gym log that is there now. It is another one after [replaceLog]. */
+    /**
+     * The gym log that is there now. It is another one after [replaceLog]. Every store of the gym log keeps the one from
+     * when it was made, and passes it to each [run]. So after an import, a screen from before cannot write into the new one.
+     */
     internal val currentLog: LogId get() = unsaved.value.log
 
     /**

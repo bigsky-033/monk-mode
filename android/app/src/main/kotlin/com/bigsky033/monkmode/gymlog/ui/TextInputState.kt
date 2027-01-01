@@ -18,6 +18,7 @@ import androidx.compose.runtime.snapshotFlow
 /**
  * The text of a [TextInput]. While the field has the focus, the text belongs to the user: [onChange] gets every change,
  * and a new [savedText] waits. Otherwise the cursor would move, and Korean syllables that are not finished would break.
+ * So whatever else changes the value has to take the focus away first, such as a switch of the unit.
  *
  * Without the focus, the field shows [savedText], and [onChange] hears nothing of it. So a field that only comes into
  * view writes nothing.

@@ -138,6 +138,8 @@ class SettingsStore @Inject constructor(
     /**
      * Not in the file. Android 13 and newer keep it together with the one in the phone's own settings,
      * where it can also change. On older versions, AppCompat keeps it. Works only while a screen is open.
+     *
+     * It is the only setting that is saved without the [WriteQueue], because neither of the two says whether it was saved.
      */
     var language: Language
         get() {

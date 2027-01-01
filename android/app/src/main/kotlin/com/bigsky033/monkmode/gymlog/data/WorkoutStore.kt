@@ -281,8 +281,10 @@ internal suspend fun WorkoutDao.insert(workout: Workout, changedAt: Long) {
 
 /**
  * What the [database] gets of this Workout, when it has [saved] of it now. The screen that it comes from can be a moment
- * behind: a Routine can be deleted by then, and an Exercise can have another type. So a Backup, which also has what could
- * not be saved yet, has to do the same.
+ * behind: a Routine can be deleted by then, and an Exercise can have another type. So whatever saves a Workout of a screen
+ * or for Undo goes through this. Only [WorkoutStore.finishForgotten] does without it, because it just takes away from what
+ * is saved. A Backup also has what could not be saved yet, so it has to do the same. An import would refuse Values that the
+ * Exercise does not have.
  */
 internal suspend fun Workout.asSaved(saved: Workout?, database: GymLogDatabase): Workout =
     withExercisesOf(saved, database.exercises())

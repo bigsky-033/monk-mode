@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
  * Each save writes all of it as it is on screen. So a change that could not be saved is saved with the next one, also
  * when that one changes nothing.
  *
+ * While it is on screen, the user changes it only through this, and that includes deleting it and bringing it back. A
+ * write past it would be lost with the next save, or take back what the user sees. The reasons are in ADR 0005.
+ *
  * For the main thread only.
  */
 abstract class Shown<T : Any>(private val scope: CoroutineScope) {
@@ -129,6 +132,9 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
     /**
      * Does not wait until it is read again, because that can take until the next change is saved. Meanwhile, a ticked Set
      * that nobody sees would count.
+     *
+     * After a merge, the screen does wait, and the store gives the entries to the Exercise that is left. If the screen did
+     * that itself, it would save all that it has, also over something newer.
      */
     private fun leaveOutDeletedExercises() {
         val before = content.value ?: return

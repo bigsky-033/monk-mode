@@ -439,6 +439,11 @@ class CalendarViewModel @Inject constructor(
     /** Shows another [date], because the user wants to see it. */
     fun goTo(date: LocalDate): Job = goTo(date, latestView.copy(otherMonth = null))
 
+    /**
+     * Every way of the user to another date leads through this. The Workout on screen is saved first. When that fails, or
+     * when the one of the new [date] cannot be read, the screen stays where it is. Otherwise, it also stays on the new [date]
+     * while the user is away for a short time.
+     */
     private fun goTo(date: LocalDate, newView: CalendarView): Job {
         // Any other Undo is for the date so far. But to see what has become of a Workout elsewhere, the user goes there.
         val isLeaving = date != shown?.date
@@ -537,7 +542,11 @@ class CalendarViewModel @Inject constructor(
         sayNothing()
     }
 
-    /** Does something only after a failed write. Every change does the same by itself. */
+    /**
+     * Does something only after a failed write. Every change does the same by itself, and most other actions of the user
+     * call this. So what they see is saved soon after that is possible again. The few that do not call it, such as
+     * [stopAdding], or [finish] when nothing is ticked, leave it to the next one.
+     */
     private fun saveAgain() {
         // Undispatched, so that it is in the queue before the app does anything else
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { shown?.save() }
@@ -658,7 +667,8 @@ class CalendarViewModel @Inject constructor(
     /**
      * Looks up what new entries with the [exercises] start with, and only then lets [add] put them into the Workout. So
      * they come a moment after the tap, but with their numbers. None appears or changes later, under the finger of the
-     * user.
+     * user. Every entry that is added to a Workout on screen has to come this way. Only [start] looks that up itself,
+     * because there is no Workout yet.
      *
      * When the user has finished the Workout, deleted it or gone to another date by then, nothing is added.
      */
