@@ -19,14 +19,27 @@ concurrency:
   group: checks-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
-# The rule for `main` in the repository settings asks for each of these jobs by its name. A job that is
-# renamed or missing there blocks every push to `main`, so change the rule together with the name.
+# The rule for `main` in the repository settings asks for each of these jobs by its name. Only the parts of the Gradle
+# build are not named there, because "Gradle build" waits for them. A job that is renamed or missing blocks every push
+# to `main`, so change the rule together with the name.
 # Do not add `paths` or `branches` filters: a job that never starts blocks the push too.
 jobs:
-  build:
-    name: Gradle build
+  # `./gradlew build`, in two parts at the same time. What the second one leaves out is exactly what the first one asks
+  # for, so nothing can be missing in both. The tests stay together, because the coverage rule needs all of them.
+  parts:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Tests and coverage
+            part: tests
+            tasks: test koverVerify
+          - name: Everything but the tests
+            part: rest
+            tasks: build -x test -x koverVerify
     steps:
       - name: Get the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,8 +55,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Saved only after a successful build, so it is always complete. Robolectric keeps its Android
-      # files in ~/.m2. With new versions, the build starts from the cache of the old ones.
+      # Saved only after a successful build, so it is always complete. Each part has its own, because they
+      # need different libraries. Robolectric keeps its Android files in ~/.m2. With new versions, the build
+      # starts from the cache of the old ones.
       - name: Restore downloaded libraries
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -51,10 +65,10 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: gradle-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
-          restore-keys: gradle-
+          key: gradle-${{ matrix.part }}-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
+          restore-keys: gradle-${{ matrix.part }}-
 
-      # The same as `./gradlew build` on a computer, with these differences:
+      # Both parts together are the same as `./gradlew build` on a computer, with these differences:
       # --continue shows every problem in one run, and not only the first one.
       # --no-build-cache makes sure that all tests really run.
       # testMemory: with the 512 MB of a personal computer, the tests spend a fifth of their time on making room.
@@ -65,14 +79,31 @@ jobs:
       - name: Build and check
         working-directory: android
         run: >-
-          ./gradlew build --continue --no-build-cache -PtestMemory=2g
+          ./gradlew ${{ matrix.tasks }} --continue --no-build-cache -PtestMemory=2g
           -Dorg.gradle.jvmargs=-Xmx4g
           -Dorg.gradle.internal.repository.max.tentatives=6
           2>&1
 
       # Not a part of `./gradlew build`, because it makes keys and runs Gradle several times
       - name: Check that a signed release can be made
+        if: matrix.part == 'rest'
         run: .github/scripts/check-release.sh -Dorg.gradle.jvmargs=-Xmx4g
+
+  build:
+    name: Gradle build
+    needs: parts
+    # Without this, GitHub skips the job when a part fails or is cancelled, and a skipped job counts as passed
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail when not every part has passed
+        env:
+          RESULT: ${{ needs.parts.result }}
+        run: |
+          echo "All parts together: $RESULT"
+          [[ $RESULT == success ]]
 
   commit-size:
     name: Commit size
@@ -118,7 +149,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Only the Gradle build saves this cache, because it needs the most libraries
+      # Saved by the tests, which also compile the app
       - name: Restore downloaded libraries
         if: matrix.language == 'java-kotlin'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -127,8 +158,8 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: gradle-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
-          restore-keys: gradle-
+          key: gradle-tests-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
+          restore-keys: gradle-tests-
 
       - name: Start CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -182,6 +213,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # Saved by the part that also builds the release
       - name: Restore downloaded libraries
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -189,8 +221,8 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: gradle-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
-          restore-keys: gradle-
+          key: gradle-rest-${{ hashFiles('android/gradle/**', 'android/**/*.gradle.kts') }}
+          restore-keys: gradle-rest-
 
       - name: Look for known vulnerabilities
         env:
