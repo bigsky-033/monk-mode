@@ -15,7 +15,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 
 If your SDK is in another place, [Build and run](../README.md#build-and-run) says how to find it.
 
-The first release: [create the key](#create-the-key), [save it](#save-the-key-in-your-password-manager), [make the release](#make-the-release), [install it](#install-it-with-a-cable) and [publish it](#publish-the-release). Every later one: [raise the version](#raise-the-version), then make, install and publish it in the same way.
+The first release: [create the key](#create-the-key), [save it](#save-the-key-in-your-password-manager), [make the release](#make-the-release) and [install it](#install-it-with-a-cable). Every later one: [raise the version](#raise-the-version), then make and install it in the same way. If you like, you can also [publish it](#publish-the-release) on GitHub.
 
 ## Create the key
 
@@ -185,7 +185,7 @@ Google plans to make this harder: from 2027, phones should only take downloaded 
 
 ## Publish the release
 
-The APK contains no training data, so everybody may download it. This needs the [GitHub CLI](https://cli.github.com/). Put your version into the first line:
+You do not have to do this. It is for a phone without a cable, and for other people who want the app. The APK contains no training data, so everybody may download it. This needs the [GitHub CLI](https://cli.github.com/). Put your version into the first line:
 
 ```sh
 version=0.1
@@ -194,7 +194,7 @@ gh release create "v$version" "app/build/release/monk-mode-$version.apk" \
 git fetch --tags
 ```
 
-You should see the address of the new release. Do this for every release that you install: from the tag `v0.1`, the build knows that this version is taken.
+You should see the address of the new release. From now on, there is a tag such as `v0.1`, and the build stops when you want to use this version again. Without a tag, nothing reminds you. So begin every later release with [Raise the version](#raise-the-version).
 
 ## When something goes wrong
 
