@@ -22,6 +22,7 @@ import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
+import com.bigsky033.monkmode.gymlog.data.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.PartValues
@@ -30,7 +31,6 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
-import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.calendar.isDay

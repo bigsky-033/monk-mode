@@ -11,7 +11,6 @@ import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.asInFile
-import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import java.io.File
 import java.time.Duration

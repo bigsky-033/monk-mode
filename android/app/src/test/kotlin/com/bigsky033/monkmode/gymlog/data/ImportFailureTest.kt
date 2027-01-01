@@ -3,7 +3,6 @@ package com.bigsky033.monkmode.gymlog.data
 import android.system.OsConstants
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.BackupProblem
-import com.bigsky033.monkmode.gymlog.domain.encodeBackup
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.time.OffsetDateTime

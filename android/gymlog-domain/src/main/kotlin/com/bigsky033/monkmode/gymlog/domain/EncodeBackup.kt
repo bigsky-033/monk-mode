@@ -17,11 +17,10 @@ private val BackupJson = Json {
     explicitNulls = false
 }
 
-/** The text for the file of a [backup]. The lists keep their order. */
-fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime): String =
-    BackupJson.encodeToString(backup.toFile(exportedAt))
-
-/** Writes the same text to a [file], piece by piece. So it is never in memory as a whole. */
+/**
+ * Writes the text for a [backup] to its [file], piece by piece. So it is never in memory as a whole. The lists keep their
+ * order.
+ */
 @OptIn(ExperimentalSerializationApi::class)
 fun encodeBackup(backup: Backup, exportedAt: OffsetDateTime, file: OutputStream) =
     with(file.buffered()) {
