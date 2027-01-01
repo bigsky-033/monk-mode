@@ -86,7 +86,7 @@ Use the newest stable release of everything, with these choices, checked on 2026
 | ViewModels | Real stores, fixed `Clock` |
 | Main flows | Compose UI tests on Robolectric: start, log, finish, undo, export, import. In Korean and in English |
 
-Test data is made up.
+Test data is made up. No test depends on the date of the run: the whole app has a fixed one from `FixedPhoneClock`, and everything smaller gets a `TestClock`.
 
 ## GitHub
 
