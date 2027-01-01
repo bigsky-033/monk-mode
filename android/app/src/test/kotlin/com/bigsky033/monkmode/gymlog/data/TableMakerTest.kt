@@ -10,8 +10,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -59,7 +62,8 @@ class TableMakerTest {
         val question = imports.question()
 
         val text = async(start = CoroutineStart.UNDISPATCHED) { tables.text(null) }
-        testScheduler.advanceUntilIdle()
+        // Long enough to read such a small gym log many times
+        withContext(Dispatchers.IO) { delay(300) }
         assertFalse(text.isCompleted)
 
         imports.cancel(question)
