@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.data.BackupImports
 import com.bigsky033.monkmode.gymlog.data.BackupMaker
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
+import com.bigsky033.monkmode.gymlog.data.ExportKind
 import com.bigsky033.monkmode.gymlog.data.ImportProblem
 import com.bigsky033.monkmode.gymlog.data.PreviousData
 import com.bigsky033.monkmode.gymlog.data.Replacement
@@ -52,12 +53,11 @@ class BackupViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             // It can also be from an earlier visit. This screen can be gone in a moment, so it only takes a look here.
-            combine(files.isSaved, imports.done) { isSaved, done ->
-                when {
-                    done == Replacement.Import -> Message(R.string.import_done)
-                    done == Replacement.Restore -> Message(R.string.import_restored)
-                    isSaved -> Message(R.string.backup_saved)
-                    else -> null
+            combine(files.saved, imports.done) { saved, done ->
+                when (done) {
+                    Replacement.Import -> Message(R.string.import_done)
+                    Replacement.Restore -> Message(R.string.import_restored)
+                    null -> saved?.let { Message(it.savedText) }
                 }
             }.collect { message -> mutableState.update { it.copy(message = message) } }
         }
@@ -81,7 +81,7 @@ class BackupViewModel @Inject constructor(
      * meanwhile, this is all that a new screen gets.
      */
     fun save(place: Uri?) {
-        if (place != null) start { files.save(place, backups::text) }
+        if (place != null) start { files.save(place, ExportKind.Backup, backups::text) }
         isAsking = false
     }
 
@@ -151,3 +151,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { export() }
     }
 }
+
+private val ExportKind.savedText
+    get() = when (this) {
+        ExportKind.Backup -> R.string.backup_saved
+    }

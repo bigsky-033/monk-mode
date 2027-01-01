@@ -22,6 +22,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** What the user can export by hand. */
+enum class ExportKind { Backup }
+
 /** Why an export has failed. It never says what was in the file. */
 enum class ExportFailure {
     /** The app could not make the text, so nothing was written. */
@@ -63,10 +66,10 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     /** Whether an export is going on, whichever screen has started it. */
     val isRunning get() = running.get() > 0
 
-    private val mutableIsSaved = MutableStateFlow(false)
+    private val mutableSaved = MutableStateFlow<ExportKind?>(null)
 
-    /** Whether the last save has worked, until the user knows of it. */
-    val isSaved: StateFlow<Boolean> = mutableIsSaved.asStateFlow()
+    /** What the last save has saved, until the user knows of it. Null when it has not worked. */
+    val saved: StateFlow<ExportKind?> = mutableSaved.asStateFlow()
 
     private val mutableFailure = MutableStateFlow<ExportFailure?>(null)
 
@@ -90,7 +93,7 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
 
     /** The user knows that the file was saved. */
     fun clearSaved() {
-        mutableIsSaved.value = false
+        mutableSaved.value = null
     }
 
     /** Tells the user that an export has failed before there was anything to write. */
@@ -109,10 +112,10 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
 
     /**
      * Writes what [makeText] returns to the file [to], which the user has chosen. Returns whether all of it is there. The
-     * user learns of it through [isSaved] or [failure].
+     * user learns of it through [saved] or [failure].
      */
-    suspend fun save(to: Uri, makeText: suspend () -> String): Boolean {
-        val problem = export(tell = ::tellIfSaved) {
+    suspend fun save(to: Uri, kind: ExportKind, makeText: suspend () -> String): Boolean {
+        val problem = export(tell = { tellIfSaved(kind, it) }) {
             // From an earlier save. It must not look like the result of this one.
             clearSaved()
             // Without free space, this fails, too. But the chosen place can be somewhere else.
@@ -122,8 +125,8 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
         return problem == null
     }
 
-    private fun tellIfSaved(problem: ExportFailure?) {
-        if (problem == null) mutableIsSaved.value = true else report(problem)
+    private fun tellIfSaved(kind: ExportKind, problem: ExportFailure?) {
+        if (problem == null) mutableSaved.value = kind else report(problem)
     }
 
     private suspend fun write(to: Uri, makeText: suspend () -> String): ExportFailure? {

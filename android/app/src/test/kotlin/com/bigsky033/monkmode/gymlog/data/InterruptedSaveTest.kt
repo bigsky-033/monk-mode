@@ -38,7 +38,7 @@ class InterruptedSaveTest {
         val hasStarted = CompletableDeferred<Unit>()
         val mayGoOn = CompletableDeferred<Unit>()
         val save = launch(start = CoroutineStart.UNDISPATCHED) {
-            ExportFiles(context).save(documents.create("a.json")) {
+            ExportFiles(context).save(documents.create("a.json"), ExportKind.Backup) {
                 hasStarted.complete(Unit)
                 mayGoOn.await()
                 "text"
@@ -60,7 +60,8 @@ class InterruptedSaveTest {
 
     @Test
     fun `nothing is said about a save that has worked`() = runTest {
-        assertTrue(ExportFiles(context).save(documents.create("a.json")) { "text" })
+        val place = documents.create("a.json")
+        assertTrue(ExportFiles(context).save(place, ExportKind.Backup) { "text" })
 
         assertNull(failureAfterStart())
     }
@@ -69,7 +70,7 @@ class InterruptedSaveTest {
     fun `a failure that the user has not seen is not forgotten`() = runTest {
         documents.isFull = true
         val files = ExportFiles(context)
-        assertFalse(files.save(documents.create("a.json")) { "text" })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { "text" })
 
         assertEquals(ExportFailure.Interrupted, failureAfterStart())
 
