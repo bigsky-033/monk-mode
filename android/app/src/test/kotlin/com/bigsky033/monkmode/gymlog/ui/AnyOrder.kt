@@ -40,6 +40,9 @@ interface Editable<T : Any> : OnSlowPhone<T> {
     /** What the database must not do any more, so that neither a change nor a deletion can be saved. */
     val refused: List<String>
 
+    /** Whether it can still be saved with an entry of an Exercise that was merged a moment ago. */
+    val canHaveMerged: Boolean
+
     suspend fun addFirst()
     fun findUnsaved(): T?
     fun lines(content: T): List<Line>
@@ -176,7 +179,13 @@ class AnyOrder<T : Any>(
         if (!saveAgain()) {
             assertTrue(isRefusing)
             assertNotNull(writes.failure.value)
-            assertEquals(shown.now, content.findUnsaved())
+            val unsaved = content.findUnsaved()
+            if (isMerged && content.canHaveMerged) {
+                // It has the other Exercise already, and the screen only after it is saved
+                assertEquals(expected, unsaved?.let(content::lines))
+            } else {
+                assertEquals(shown.now, unsaved)
+            }
             accept()
             assertTrue(saveAgain())
         }
@@ -227,11 +236,13 @@ class AnyOrder<T : Any>(
     private fun add() {
         if (!isLoaded) return
         val before = shown.now ?: content.new ?: return
-        // Nobody can find the merged one any more. The deleted one can be in the list for a moment.
-        val exercise = exercises.filterNot { isMerged && it == squat }.random(random)
+        // The merged and the deleted one can be in the list for a moment
+        val exercise = exercises
+            .filterNot { isMerged && !content.canHaveMerged && it == squat }.random(random)
         shown.replace(content.add(before, exercise))
         val added = shown.now?.let(content::lines).orEmpty() - content.lines(before).toSet()
         expected = expected.orEmpty() + added
+        if (isMerged) giveMergedToOther()
         if (isDeleted) leaveOutDeleted()
         undo = null
     }
@@ -253,10 +264,12 @@ class AnyOrder<T : Any>(
     private fun undo() {
         val (before, linesBefore) = undo ?: return
         undo = null
+        val hasMerged = isMerged && content.lines(before).any { it.exerciseId == squat.id }
         // A merge takes several taps on another screen, and Undo ends when the user goes there
-        if (isMerged && content.lines(before).any { it.exerciseId == squat.id }) return
+        if (hasMerged && !content.canHaveMerged) return
         shown.replace(before)
         expected = linesBefore
+        if (isMerged) giveMergedToOther()
         if (isDeleted) leaveOutDeleted()
     }
 
@@ -283,10 +296,14 @@ class AnyOrder<T : Any>(
         phone.ask({ catalog.merge(from = squat.id, into = legExtension.id) }) { result ->
             if (result.getOrNull() == MergeResult.Merged) {
                 isMerged = true
-                expected = expected?.map {
-                    if (it.exerciseId == squat.id) it.copy(exerciseId = legExtension.id) else it
-                }
+                giveMergedToOther()
             }
+        }
+    }
+
+    private fun giveMergedToOther() {
+        expected = expected?.map {
+            if (it.exerciseId == squat.id) it.copy(exerciseId = legExtension.id) else it
         }
     }
 

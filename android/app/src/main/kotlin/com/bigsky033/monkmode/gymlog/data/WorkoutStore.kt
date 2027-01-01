@@ -109,14 +109,15 @@ class WorkoutStore @Inject constructor(
      * Saves what [change] makes of the Workout of [date], and returns the Workout as it was before. Null stands for no
      * Workout, on both sides. So `edit(date) { before }` takes an edit back.
      *
-     * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one. The entries of an
-     * Exercise that was deleted meanwhile are left out, and so is the link to a Routine that was.
+     * An entry that is saved keeps the Exercise it has there. [change] cannot give it another one. An entry of an Exercise
+     * that was merged meanwhile gets the one that is left. The entries of one that was deleted are left out, and so is the
+     * link to a Routine that was.
      */
     suspend fun edit(date: LocalDate, change: (Workout?) -> Workout?): Result<Workout?> =
         writes.run(log) {
             database.withWriteTransaction {
                 val before = dao.find(date.toString())?.toWorkout()
-                val after = change(before)?.let(::withoutDeletedExercises)
+                val after = change(before)?.let(writes.unsaved.value::withExistingExercises)
                     ?.withExercisesOf(before, database.exercises())
                     ?.withoutDeletedRoutines(database.routines())
                 if (after != before) replace(date, after)
@@ -202,7 +203,8 @@ class WorkoutStore @Inject constructor(
     /**
      * Tells of a [workout] that is on screen but not saved yet, and with null, that there is none any more. Until then,
      * nobody can merge an Exercise that it has into another one, or give it a type that does not fit its Sets.
-     * Otherwise it could never be saved. When one is deleted, it is left out of the [workout], and the user was told so.
+     * With such a type it could never be saved. When one was merged a moment before, its entries count for the one that is
+     * left. When one is deleted, it is left out of the [workout], and the user was told so.
      *
      * [screen] is what shows it. When another one has a Workout that is not saved yet, null does not end that. It can come
      * late, from a date that is not on screen any more.
@@ -234,8 +236,10 @@ class WorkoutStore @Inject constructor(
         writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo + workouts) }
         // After that, because the screen can end at any moment
         if (!screen.isActive) {
-            val gone = workouts.mapNotNull(::withoutDeletedExercises).toSet()
-            writes.updateUnsaved(log) { it.copy(forUndo = it.forUndo - gone) }
+            writes.updateUnsaved(log) {
+                val gone = workouts.mapNotNull(it::withExistingExercises).toSet()
+                it.copy(forUndo = it.forUndo - gone)
+            }
         }
     }
 
@@ -265,8 +269,8 @@ internal suspend fun WorkoutDao.insert(workout: Workout, changedAt: Long) {
 }
 
 /**
- * Only a merge changes the Exercise of an entry, and the screen learns of it a moment later. A change that comes in between
- * still has the Exercise that is gone, and could not be saved.
+ * An entry that is saved keeps the Exercise it has there. Only a merge changes that one. So an entry that still has an
+ * Exercise that is gone gets the saved one, and any other difference is a mistake.
  */
 internal suspend fun Workout.withExercisesOf(saved: Workout?, exercises: ExerciseDao): Workout {
     val exerciseIds = saved?.entries.orEmpty().associate { it.id to it.exerciseId }

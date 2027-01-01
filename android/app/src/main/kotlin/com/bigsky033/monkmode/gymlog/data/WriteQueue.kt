@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.data
 
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.withRemainingExercises
 import com.bigsky033.monkmode.gymlog.domain.withoutExercises
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,9 +42,12 @@ class WriteQueue @Inject constructor() {
     /** [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one. */
     internal val unsaved = MutableStateFlow(UnsavedChanges())
 
-    /** Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it. */
+    /**
+     * Changes [unsaved], unless [log] was replaced meanwhile. No deleted Exercise comes back into it, and a Workout in it has
+     * the Exercise that is left after a merge. A Routine in it can still have the one that was merged.
+     */
     internal fun updateUnsaved(log: LogId, change: (UnsavedChanges) -> UnsavedChanges) =
-        unsaved.update { if (it.log == log) change(it).withoutDeletedExercises() else it }
+        unsaved.update { if (it.log == log) change(it).withExistingExercises() else it }
 
     /** The IDs of the deleted Exercises, and again after each deletion. Only what a screen has from before still needs them. */
     internal fun observeDeletedExercises(): Flow<Set<String>> =
@@ -134,13 +138,30 @@ internal data class UnsavedChanges(
      * The IDs of all Exercises that were deleted from this gym log since the app has started. A screen can still have
      * their entries for a moment, and so can an Undo. Whatever is saved from there leaves them out.
      */
-    val deletedExercises: Set<String> = emptySet()
+    val deletedExercises: Set<String> = emptySet(),
+    /**
+     * The same for the merged ones, each with the ID of the one that is left. Whatever a Workout still has of a removed one
+     * goes to that one.
+     */
+    val mergedExercises: Map<String, String> = emptyMap()
 ) {
-    fun withoutDeletedExercises() = copy(
+    /** After the Exercise [from] was merged into the one with the ID [into]. */
+    fun withMerged(from: String, into: String): UnsavedChanges {
+        // The one that is left can be merged, too. Then the others lead to the last one.
+        val earlier = mergedExercises.mapValues { (_, left) -> if (left == from) into else left }
+        return copy(mergedExercises = earlier + (from to into))
+    }
+
+    /** What a [workout] from before is now. Null when nothing is left of it. */
+    fun withExistingExercises(workout: Workout): Workout? =
+        // In this order, because the one that is left can be deleted later
+        workout.withRemainingExercises(mergedExercises).withoutExercises(deletedExercises)
+
+    fun withExistingExercises() = copy(
         onScreen = onScreen?.let { unsaved ->
-            unsaved.workout.withoutExercises(deletedExercises)?.let { unsaved.copy(workout = it) }
+            withExistingExercises(unsaved.workout)?.let { unsaved.copy(workout = it) }
         },
-        forUndo = forUndo.mapNotNull { it.withoutExercises(deletedExercises) },
+        forUndo = forUndo.mapNotNull(::withExistingExercises),
         routines = routines.mapValues { (_, unsaved) ->
             unsaved.copy(routine = unsaved.routine.withoutExercises(deletedExercises))
         }

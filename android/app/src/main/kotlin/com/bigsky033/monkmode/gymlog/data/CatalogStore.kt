@@ -140,12 +140,13 @@ class CatalogStore @Inject constructor(
         change: (Exercise) -> Exercise = { it }
     ): Result<MergeResult> = writes.run(log) {
         require(from != into) { "It cannot be merged into itself" }
-        database.withWriteTransaction {
+        val result = database.withWriteTransaction {
             val removed = change(get(from))
             val remaining = get(into)
             val problem = removed.mergeProblem(remaining)
             if (problem != null) return@withWriteTransaction MergeResult.DoesNotFit(problem)
-            // A Workout that only the screen has would still have the removed one, and could never be saved
+            // With the removed one, [WorkoutStore.bringBack] could never save what Undo brings back. The Workout on screen
+            // has to be saved first, too.
             if (writes.unsaved.value.isInWorkout(from)) {
                 return@withWriteTransaction MergeResult.WorkoutNotSaved
             }
@@ -159,6 +160,11 @@ class CatalogStore @Inject constructor(
             update(remaining.mergeWith(removed))
             MergeResult.Merged
         }
+        // Not before the database has done it. No other write comes in between.
+        if (result == MergeResult.Merged) {
+            writes.updateUnsaved(log) { it.withMerged(from, into) }
+        }
+        result
     }
 
     private fun Exercise.canBecomeWhileUsed(after: Exercise): Boolean {
