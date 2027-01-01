@@ -11,6 +11,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -100,6 +102,20 @@ class PreviousDataTest {
 
         assertEquals(first.asInFile(), read(last = 2).asInFile())
         assertEquals(emptyList(), files.findOutdated(last = 2))
+    }
+
+    @Test
+    fun `nothing takes the place of older data when its folder cannot be read`() {
+        val fromFile = phone.log("Wall sit")
+        files.keep(phone.log("Back squat"), fromFile, Replacement.Import, next = 1)
+        phone.previousData.setReadable(false)
+        try {
+            assertFails { files.keep(fromFile, phone.log("Elliptical"), Replacement.Import, 2) }
+            assertFails { files.find(last = 1) }
+        } finally {
+            phone.previousData.setReadable(true)
+        }
+        assertFalse(phone.previousData.resolve("2.json").exists())
     }
 
     @Test

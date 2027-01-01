@@ -70,7 +70,9 @@ class PreviousDataFiles @Inject constructor(
 
     private fun notes(number: Int) = File(folder, "$number.notes")
 
-    private val all get() = folder.listFiles().orEmpty().toList()
+    /** Throws when the [folder] cannot be read. So nobody takes it for an empty one, and puts something in its place. */
+    private val all: List<File>
+        get() = if (folder.exists()) checkNotNull(folder.listFiles()).toList() else emptyList()
 
     private val File.number get() = nameWithoutExtension.toInt()
 
