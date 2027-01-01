@@ -72,11 +72,11 @@ Screens use stores such as `WorkoutStore`, and never see Room types.
 - A `routineId` with no matching Routine becomes null. Nothing else is corrected or left out, and each kind of problem has its own `BackupProblem` with its own message.
 - Changing the format raises `version`. Only one more name for an Exercise Type does not: an older app refuses the file because of the unknown type, and changes nothing. Decoding old versions stays supported and tested with a saved sample file for each version.
 
-A Table Export is called `gym-log-sets-20300514-193200.csv`, in the phone's local time.
-
 ## Table Export file
 
-UTF-8 with a byte order mark (Excel needs it for Korean), comma separated, quoted as in RFC 4180. One row per Part of each Performed Set in the chosen period, oldest first. The date of the Workout decides whether a Set is in the period. The file name contains the first and last date of the period, or `all`.
+UTF-8 with a byte order mark (Excel needs it for Korean), comma separated, quoted as in RFC 4180. One row per Part of each Performed Set in the chosen period, oldest first. The date of the Workout decides whether a Set is in the period.
+
+The file name has the period, or `all`, and then the time of the export as in the name of a Backup, in the phone's local time. So it shows what is in the file, and two exports of the same day do not replace each other: `gym-log-sets-all-20300514-193200.csv`, or `gym-log-sets-2030-05-01-to-2030-05-12-20300514-193200.csv`.
 
 ```
 date,routine,exercise,part,set,warm_up,label,weight,unit,reps,seconds,speed_kmh,incline_percent,set_note,entry_note,workout_note,tags

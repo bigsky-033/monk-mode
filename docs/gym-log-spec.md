@@ -39,6 +39,7 @@ Replace typing workouts into a chat app. Logging a normal Set takes one tap, and
 
 - A Table Export can be saved to a chosen place or sent through Android's share menu, in the same way as a Backup.
 - **Period of a Table Export:** either everything, or from a first to a last date, both included. "Everything" is preselected each time. Choosing dates starts with the date of the first Workout and today. A period without Performed Sets exports nothing and says so.
+- The name of the file shows the period and the time of the export.
 - A Backup always contains everything. Importing replaces all data, so a Backup of only one period would delete the rest.
 - Settings are not part of a Backup.
 
