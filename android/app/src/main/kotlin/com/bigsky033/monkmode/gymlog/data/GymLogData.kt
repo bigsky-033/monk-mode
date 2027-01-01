@@ -154,7 +154,10 @@ private fun Backup.withFittingValues(): Backup {
 
 /**
  * Versions up to 0.3 could also save a finished Workout with an open Set, and an import refuses that, too. It is in
- * progress again, as after every change to it in the app. So no Set is lost, and the user can still tick it.
+ * progress again, as after every change to it in the app. So the Backup has every Set.
+ *
+ * But after an import, an older one is a Forgotten Workout. [WorkoutStore.finishForgotten] then takes away its open Sets,
+ * also those with numbers, unless the user taps Undo (#57).
  */
 private fun Workout.openWithOpenSet(): Workout {
     val hasOpenSet = entries.any { entry -> entry.sets.any { !it.performed } }
