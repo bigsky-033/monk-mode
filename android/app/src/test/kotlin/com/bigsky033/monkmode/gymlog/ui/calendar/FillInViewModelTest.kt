@@ -171,6 +171,30 @@ class FillInViewModelTest {
     }
 
     @Test
+    fun `an entry that is added to a past date or swapped there has what was before it`() =
+        onMonday {
+            // With other numbers than before the past date
+            val later = trained(
+                monday.minusDays(1),
+                pullover to usual.take(1),
+                shrug to shrugs + shrugs
+            )
+            workouts.edit(later.date) { later }.getOrThrow()
+            viewModel.goTo(monday.minusDays(8)).join()
+            viewModel.startEmpty()
+            viewModel.state.first { it is CalendarState.Logging }
+
+            viewModel.add(pullover).join()
+            val added = entries { it.isNotEmpty() }.single()
+            assertEquals(usual, added.values())
+
+            viewModel.swap(added.id, shrug).join()
+            val swapped = entries { it.single().id != added.id }.single()
+            assertEquals(shrugs, swapped.values())
+            assertEquals(listOf(swapped), saved(monday.minusDays(8))?.entries)
+        }
+
+    @Test
     fun `when last time cannot be read, every entry comes with empty Sets, and can be logged`() =
         onMonday {
             // The only query that numbers its rows is the one for last time
