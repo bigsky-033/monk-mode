@@ -91,8 +91,8 @@ class RoutineViewModel @AssistedInject constructor(
     }
 
     fun rename() {
-        val name = newName.state.value?.takeIf { it.canSave } ?: return
-        change { it.rename(name.text) }
+        val name = newName.startSaving() ?: return
+        change { it.rename(name) }
         newName.markSaved(id)
     }
 

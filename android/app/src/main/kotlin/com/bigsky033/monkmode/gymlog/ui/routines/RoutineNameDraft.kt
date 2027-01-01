@@ -9,10 +9,12 @@ import kotlinx.coroutines.flow.update
 
 data class RoutineNameState(
     val text: String,
+    /** From Save until the answer of the database. */
+    val isSaving: Boolean = false,
     /** The ID of the Routine that has the name now. */
     val savedAs: String? = null
 ) {
-    val canSave get() = isName(text) && savedAs == null
+    val canSave get() = isName(text) && !isSaving && savedAs == null
 }
 
 /**
@@ -30,13 +32,26 @@ class RoutineNameDraft(private val saved: SavedStateHandle) {
 
     fun change(text: String) {
         saved[KEY] = text
-        mutableState.value = RoutineNameState(text)
+        mutableState.update { RoutineNameState(text, isSaving = it?.isSaving == true) }
+    }
+
+    /**
+     * The name that the user wants to save now. Null when there is none, and also on a second quick tap. [markSaved] or
+     * [markNotSaved] has to follow.
+     */
+    fun startSaving(): String? {
+        val state = state.value?.takeIf { it.canSave } ?: return null
+        mutableState.value = state.copy(isSaving = true)
+        return state.text
     }
 
     fun markSaved(routineId: String) {
         saved[KEY] = null
-        mutableState.update { it?.copy(savedAs = routineId) }
+        mutableState.update { it?.copy(isSaving = false, savedAs = routineId) }
     }
+
+    /** The user still has the name, and can try again. */
+    fun markNotSaved() = mutableState.update { it?.copy(isSaving = false) }
 
     fun close() {
         saved[KEY] = null

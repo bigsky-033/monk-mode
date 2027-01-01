@@ -778,22 +778,17 @@ class CalendarViewModel @Inject constructor(
     /** The name of a new Routine from the finished Workout on screen. */
     val newRoutine = RoutineNameDraft(saved)
 
-    private var savingRoutine: Job? = null
-
-    /**
-     * Saves the finished Workout of the [date] as a new Routine. The Workout stays as it is.
-     *
-     * Does nothing on a second quick tap. When it could not be saved, the user still has the name, and can try again.
-     */
+    /** Saves the finished Workout of the [date] as a new Routine. The Workout stays as it is. */
     fun saveAsRoutine(date: LocalDate) {
         saveAgain()
-        val name = newRoutine.state.value?.takeIf { it.canSave } ?: return
         val workout = shown?.takeIf { it.date == date }?.workout?.value ?: return
-        if (!workout.finished || savingRoutine?.isActive == true) return
-        val routine = workout.toRoutine(name.text)
+        if (!workout.finished) return
+        val routine = workout.toRoutine(newRoutine.startSaving() ?: return)
         // Undispatched, so that it is in the queue before the app does anything else
-        savingRoutine = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            routines.add(routine).onSuccess { newRoutine.markSaved(routine.id) }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            routines.add(routine)
+                .onSuccess { newRoutine.markSaved(routine.id) }
+                .onFailure { newRoutine.markNotSaved() }
         }
     }
 
