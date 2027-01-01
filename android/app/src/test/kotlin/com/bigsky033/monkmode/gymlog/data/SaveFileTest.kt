@@ -30,6 +30,7 @@ class SaveFileTest {
     private lateinit var documents: TestDocuments
     private val files = ExportFiles(RuntimeEnvironment.getApplication())
     private val text = "벨트 없이 💪 \"천천히\"\n".repeat(10_000)
+    private val content = contentOf(text)
 
     @BeforeTest
     fun start() {
@@ -38,7 +39,7 @@ class SaveFileTest {
 
     @Test
     fun `the file has the whole text`() = runTest {
-        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { content })
 
         assertEquals(text, documents.file("a.json").readText())
         assertNull(files.failure.value)
@@ -48,7 +49,7 @@ class SaveFileTest {
     fun `nothing of a longer file stays when the user replaces it`() = runTest {
         documents.file("a.json").writeText("longer".repeat(100))
 
-        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { "short" })
+        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { contentOf("short") })
 
         assertEquals("short", documents.file("a.json").readText())
     }
@@ -65,7 +66,7 @@ class SaveFileTest {
             hasTrouble(true)
             val name = "$number.json"
 
-            assertFalse(files.save(documents.create(name), ExportKind.Backup) { text })
+            assertFalse(files.save(documents.create(name), ExportKind.Backup) { content })
 
             assertEquals(ExportFailure.NotSaved, files.failure.value, name)
             assertFalse(documents.file(name).exists(), name)
@@ -78,13 +79,13 @@ class SaveFileTest {
     @Config(shadows = [SlowDisk::class])
     fun `a disk that finds out later that it is full is no success either`() = runTest {
         SlowDisk.failWith(OsConstants.ENOSPC)
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { content })
         assertEquals(ExportFailure.NotSaved, files.failure.value)
         assertFalse(documents.file("a.json").exists())
 
         // Not a disk at all
         SlowDisk.failWith(OsConstants.EINVAL)
-        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertTrue(files.save(documents.create("a.json"), ExportKind.Backup) { content })
         assertEquals(text, documents.file("a.json").readText())
     }
 
@@ -93,7 +94,7 @@ class SaveFileTest {
         documents.file("a.json").writeText("an older Backup")
         documents.failsAfter = 1_000
 
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { content })
 
         assertEquals(ExportFailure.ReplacedFileLost, files.failure.value)
         assertFalse(documents.file("a.json").exists())
@@ -107,7 +108,7 @@ class SaveFileTest {
         assertEquals("an older Backup", documents.file("a.json").readText())
 
         documents.isReadOnly = true
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { content })
         assertEquals(ExportFailure.NotSaved, files.failure.value)
         assertEquals("an older Backup", documents.file("a.json").readText())
     }
@@ -117,7 +118,7 @@ class SaveFileTest {
         documents.isFull = true
         documents.canDelete = false
 
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { content })
 
         assertEquals(ExportFailure.BrokenFileLeft, files.failure.value)
     }
@@ -126,7 +127,7 @@ class SaveFileTest {
     fun `a file that is different when it is read again is no success, but stays`() = runTest {
         documents.isForgetful = true
 
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { text })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { content })
 
         assertEquals(ExportFailure.BrokenFileLeft, files.failure.value)
         assertEquals(text, documents.file("a.json").readText())
@@ -154,7 +155,7 @@ class SaveFileTest {
         val screen = launch(start = CoroutineStart.UNDISPATCHED) {
             files.save(documents.create("a.json"), ExportKind.Backup) {
                 mayWrite.await()
-                text
+                content
             }
         }
 
@@ -184,7 +185,7 @@ class SaveFileTest {
 
         files.save(documents.create("a.json"), ExportKind.Backup) {
             worker = Thread.currentThread()
-            text
+            content
         }
 
         assertNotEquals(caller, worker)
@@ -196,7 +197,7 @@ class SaveFileTest {
         val isSaved = async(start = CoroutineStart.UNDISPATCHED) {
             files.save(documents.create("a.json"), ExportKind.Backup) {
                 mayWrite.await()
-                text
+                content
             }
         }
         assertTrue(files.isRunning)

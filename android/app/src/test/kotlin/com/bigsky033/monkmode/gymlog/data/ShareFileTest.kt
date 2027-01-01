@@ -31,13 +31,14 @@ class ShareFileTest {
     private val files = ExportFiles(context)
     private val folder = File(context.cacheDir, "shared")
     private val text = "벨트 없이 💪 \"천천히\"\n"
+    private val content = contentOf(text)
 
     @BeforeTest
     fun start() = forgetSharedFolder()
 
     @Test
     fun `another app gets the whole text, and the name of the file`() = runTest {
-        val address = assertNotNull(files.share("gym-log.json") { text })
+        val address = assertNotNull(files.share("gym-log.json") { content })
 
         assertEquals("gym-log.json", address.lastPathSegment)
         assertEquals("application/json", context.contentResolver.getType(address))
@@ -46,9 +47,9 @@ class ShareFileTest {
 
     @Test
     fun `the files of earlier shares go away`() = runTest {
-        val first = assertNotNull(files.share("first.json") { text })
+        val first = assertNotNull(files.share("first.json") { content })
 
-        files.share("second.json") { text }
+        files.share("second.json") { content }
 
         assertEquals(listOf("second.json"), folder.list().orEmpty().toList())
         assertFailsWith<FileNotFoundException> { read(first) }
@@ -56,14 +57,14 @@ class ShareFileTest {
 
     @Test
     fun `nothing is shared and nothing stays when it fails`() = runTest {
-        files.share("first.json") { text }
+        files.share("first.json") { content }
 
-        assertNull(files.share("no such folder/second.json") { text })
+        assertNull(files.share("no such folder/second.json") { content })
 
         assertFalse(folder.exists())
         assertEquals(ExportFailure.NotShared, files.failure.value)
 
-        files.share("first.json") { text }
+        files.share("first.json") { content }
         assertNull(files.share("second.json") { throw OutOfMemoryError() })
         assertFalse(folder.exists())
         assertEquals(ExportFailure.NotMade, files.failure.value)
@@ -78,14 +79,14 @@ class ShareFileTest {
                 files.share("first.json") {
                     mayGoOn.await()
                     order += "first"
-                    text
+                    content
                 }
             }
             val second = launch(start = CoroutineStart.UNDISPATCHED) {
                 files.share("second.json") {
                     order += folder.list().orEmpty()
                     order += "second"
-                    text
+                    content
                 }
             }
             // Enough for a second one that does not wait

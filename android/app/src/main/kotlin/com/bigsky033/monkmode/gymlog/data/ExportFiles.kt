@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,9 +29,23 @@ enum class ExportKind(val mimeType: String) {
     Table("text/csv")
 }
 
+/**
+ * What to write into a file. It can do that piece by piece, so that not all of it has to be in memory. When it is asked
+ * again, it writes the same again.
+ */
+fun interface FileContent {
+    fun writeTo(file: OutputStream)
+}
+
+/** A [text] that is short enough to be in memory as a whole. */
+fun contentOf(text: String): FileContent {
+    val bytes = text.encodeToByteArray()
+    return FileContent { it.write(bytes) }
+}
+
 /** Why an export has failed. It never says what was in the file. */
 enum class ExportFailure {
-    /** The app could not make the text, so nothing was written. */
+    /** The app could not make the content, so nothing was written. */
     NotMade,
 
     /** The same, and the empty file that Android's file dialog has created is still there. */
@@ -114,16 +129,16 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     }
 
     /**
-     * Writes what [makeText] returns to the file [to], which the user has chosen. Returns whether all of it is there. The
+     * Writes what [makeContent] returns to the file [to], which the user has chosen. Returns whether all of it is there. The
      * user learns of it through [saved] or [failure].
      */
-    suspend fun save(to: Uri, kind: ExportKind, makeText: suspend () -> String): Boolean {
+    suspend fun save(to: Uri, kind: ExportKind, makeContent: suspend () -> FileContent): Boolean {
         val problem = export(tell = { tellIfSaved(kind, it) }) {
             // From an earlier save. It must not look like the result of this one.
             clearSaved()
             // Without free space, this fails, too. But the chosen place can be somewhere else.
             runCatching { marker.createNewFile() }
-            write(to, makeText).also { if (it == null) marker.delete() }
+            write(to, makeContent).also { if (it == null) marker.delete() }
         }
         return problem == null
     }
@@ -132,8 +147,11 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
         if (problem == null) mutableSaved.value = kind else report(problem)
     }
 
-    private suspend fun write(to: Uri, makeText: suspend () -> String): ExportFailure? {
-        val bytes = runCatching { makeText().encodeToByteArray() }.getOrElse {
+    private suspend fun write(to: Uri, makeContent: suspend () -> FileContent): ExportFailure? {
+        val (content, expected) = runCatching {
+            // This goes through all of it once. So what cannot be made fails here, and not when an older file is gone.
+            makeContent().let { it to fingerprint(it::writeTo) }
+        }.getOrElse {
             // An older file that the user wants to replace is not empty, and stays
             val isLeft = isEmpty(to) && !delete(to)
             return if (isLeft) ExportFailure.EmptyFileLeft else ExportFailure.NotMade
@@ -144,12 +162,12 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
             // Without the "t", the end of a longer file would stay
             checkNotNull(resolver.openOutputStream(to, "wt")).use {
                 isChanged = true
-                it.write(bytes)
+                content.writeTo(it)
                 it.waitUntilStored()
             }
         }.isSuccess
         return when {
-            isWritten && has(to, fingerprint { it.write(bytes) }) -> null
+            isWritten && has(to, expected) -> null
 
             // Perhaps it is only not there yet, for example on a server. So it may be good, and has to stay.
             isWritten -> ExportFailure.BrokenFileLeft
@@ -165,20 +183,20 @@ class ExportFiles @Inject constructor(@ApplicationContext private val context: C
     }
 
     /**
-     * Writes what [makeText] returns to a file with this [name] for the share menu, and returns its address. The files of
+     * Writes what [makeContent] returns to a file with this [name] for the share menu, and returns its address. The files of
      * earlier shares go away. Returns null when it fails, and then the user learns of it through [failure].
      */
-    suspend fun share(name: String, makeText: suspend () -> String): Uri? = export {
+    suspend fun share(name: String, makeContent: suspend () -> FileContent): Uri? = export {
         val folder = File(context.cacheDir, "shared")
         folder.deleteRecursively()
-        val text = runCatching { makeText() }.getOrElse {
+        val content = runCatching { makeContent() }.getOrElse {
             report(ExportFailure.NotMade)
             return@export null
         }
         runCatching {
             check(folder.mkdirs()) { "There is no folder for it" }
             val file = File(folder, name)
-            file.writeText(text)
+            file.outputStream().use(content::writeTo)
             FileProvider.getUriForFile(context, "${context.packageName}.shared", file)
         }.onFailure {
             folder.deleteRecursively()

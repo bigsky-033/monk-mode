@@ -7,6 +7,7 @@ import com.bigsky033.monkmode.gymlog.data.BackupImports
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
 import com.bigsky033.monkmode.gymlog.data.ExportKind
 import com.bigsky033.monkmode.gymlog.data.TableMaker
+import com.bigsky033.monkmode.gymlog.data.contentOf
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Period
 import com.bigsky033.monkmode.gymlog.domain.hasPerformedSets
@@ -57,7 +58,7 @@ class TableExportViewModel @Inject constructor(
 
     val export = ExportByHand(ExportKind.Table, viewModelScope, files, imports) {
         val period = period
-        FileToExport(tables.fileName(period)) { tables.text(period) }
+        FileToExport(tables.fileName(period)) { contentOf(tables.text(period)) }
     }
 
     fun chooseEverything() {

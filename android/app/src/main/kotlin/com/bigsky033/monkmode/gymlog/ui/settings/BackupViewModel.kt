@@ -11,6 +11,7 @@ import com.bigsky033.monkmode.gymlog.data.ExportKind
 import com.bigsky033.monkmode.gymlog.data.ImportProblem
 import com.bigsky033.monkmode.gymlog.data.PreviousData
 import com.bigsky033.monkmode.gymlog.data.Replacement
+import com.bigsky033.monkmode.gymlog.data.contentOf
 import com.bigsky033.monkmode.gymlog.ui.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -38,7 +39,7 @@ class BackupViewModel @Inject constructor(
     val state: StateFlow<BackupState> = mutableState.asStateFlow()
 
     val export = ExportByHand(ExportKind.Backup, viewModelScope, files, imports) {
-        FileToExport(backups.fileName(), backups::text)
+        FileToExport(backups.fileName()) { contentOf(backups.text()) }
     }
 
     init {

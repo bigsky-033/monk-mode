@@ -5,6 +5,7 @@ import com.bigsky033.monkmode.gymlog.data.BackupImports
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
 import com.bigsky033.monkmode.gymlog.data.ExportKind
+import com.bigsky033.monkmode.gymlog.data.FileContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** The [name] of a new file, and what to write into it. That is only made when it is known where the file goes. */
-class FileToExport(val name: String, val makeText: suspend () -> String)
+class FileToExport(val name: String, val makeContent: suspend () -> FileContent)
 
 /**
  * The steps of an export that the user starts, through Android's file dialog or its share menu. [makeFile] says what the
@@ -62,8 +63,8 @@ class ExportByHand(
      */
     fun save(place: Uri?) {
         if (place != null) {
-            val makeText = makeFile().makeText
-            start { files.save(place, kind, makeText) }
+            val makeContent = makeFile().makeContent
+            start { files.save(place, kind, makeContent) }
         }
         stopAsking()
     }
@@ -79,7 +80,7 @@ class ExportByHand(
         isAsking = true
         val file = makeFile()
         start {
-            val address = files.share(file.name, file.makeText)
+            val address = files.share(file.name, file.makeContent)
             isAsking = address != null
             mutableToShare.value = address
         }

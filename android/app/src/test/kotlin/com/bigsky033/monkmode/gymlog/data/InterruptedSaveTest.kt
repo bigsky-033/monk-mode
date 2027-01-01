@@ -41,7 +41,7 @@ class InterruptedSaveTest {
             ExportFiles(context).save(documents.create("a.json"), ExportKind.Backup) {
                 hasStarted.complete(Unit)
                 mayGoOn.await()
-                "text"
+                contentOf("text")
             }
         }
         hasStarted.await()
@@ -61,7 +61,7 @@ class InterruptedSaveTest {
     @Test
     fun `nothing is said about a save that has worked`() = runTest {
         val place = documents.create("a.json")
-        assertTrue(ExportFiles(context).save(place, ExportKind.Backup) { "text" })
+        assertTrue(ExportFiles(context).save(place, ExportKind.Backup) { contentOf("text") })
 
         assertNull(failureAfterStart())
     }
@@ -70,7 +70,7 @@ class InterruptedSaveTest {
     fun `a failure that the user has not seen is not forgotten`() = runTest {
         documents.isFull = true
         val files = ExportFiles(context)
-        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { "text" })
+        assertFalse(files.save(documents.create("a.json"), ExportKind.Backup) { contentOf("text") })
 
         assertEquals(ExportFailure.Interrupted, failureAfterStart())
 
@@ -86,5 +86,5 @@ class InterruptedSaveTest {
     }
 
     /** One thing happens after the other, so everything before this share is done. */
-    private suspend fun ExportFiles.waitForTurn() = share("gym-log.json") { "text" }
+    private suspend fun ExportFiles.waitForTurn() = share("gym-log.json") { contentOf("text") }
 }

@@ -14,6 +14,7 @@ import com.bigsky033.monkmode.gymlog.data.PreviousDataFiles
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.contentOf
 import com.bigsky033.monkmode.gymlog.data.forgetSharedFolder
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -121,7 +122,9 @@ class BackupViewModelTest {
     /** Settings shows the message, whatever the user has exported. */
     @Test
     fun `says that a table was saved`() {
-        runBlocking { files.save(documents.create("a.csv"), ExportKind.Table) { "date" } }
+        runBlocking {
+            files.save(documents.create("a.csv"), ExportKind.Table) { contentOf("date") }
+        }
 
         assertEquals(R.string.table_saved, waitFor { viewModel.state.value.message }.text)
     }
