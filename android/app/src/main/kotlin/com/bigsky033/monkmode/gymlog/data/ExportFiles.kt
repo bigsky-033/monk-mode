@@ -24,7 +24,8 @@ import kotlinx.coroutines.withContext
 
 /** What the user can export by hand. */
 enum class ExportKind(val mimeType: String) {
-    Backup("application/json")
+    Backup("application/json"),
+    Table("text/csv")
 }
 
 /** Why an export has failed. It never says what was in the file. */

@@ -8,6 +8,7 @@ import com.bigsky033.monkmode.gymlog.data.BackupMaker
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.ExportFailure
 import com.bigsky033.monkmode.gymlog.data.ExportFiles
+import com.bigsky033.monkmode.gymlog.data.ExportKind
 import com.bigsky033.monkmode.gymlog.data.GymLogData
 import com.bigsky033.monkmode.gymlog.data.PreviousDataFiles
 import com.bigsky033.monkmode.gymlog.data.TestClock
@@ -81,6 +82,14 @@ class BackupViewModelTest {
         viewModel.closeMessage(message)
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(viewModel.state.value.message)
+    }
+
+    /** Settings shows the message, whatever the user has exported. */
+    @Test
+    fun `says that a table was saved`() {
+        runBlocking { files.save(documents.create("a.csv"), ExportKind.Table) { "date" } }
+
+        assertEquals(R.string.table_saved, waitFor { viewModel.state.value.message }.text)
     }
 
     @Test

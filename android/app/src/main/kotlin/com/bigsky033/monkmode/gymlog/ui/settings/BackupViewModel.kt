@@ -90,4 +90,5 @@ class BackupViewModel @Inject constructor(
 private val ExportKind.savedText
     get() = when (this) {
         ExportKind.Backup -> R.string.backup_saved
+        ExportKind.Table -> R.string.table_saved
     }

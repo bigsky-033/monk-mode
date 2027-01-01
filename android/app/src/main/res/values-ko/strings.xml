@@ -262,6 +262,7 @@
     <string name="backup">백업 (JSON)</string>
     <string name="backup_text">모든 운동, 루틴, 기록을 파일 하나로 내보냅니다</string>
     <string name="backup_saved">백업을 저장했습니다</string>
+    <string name="table_saved">표를 저장했습니다</string>
     <string name="export_save">저장</string>
     <string name="export_share">공유</string>
     <string name="export_failed">내보내지 못했습니다</string>
