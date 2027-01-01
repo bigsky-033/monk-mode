@@ -135,3 +135,7 @@ _Avoid_: Safety copy, old Backup
 **Table Export**:
 A flat table of **Performed Sets** for reading or sharing elsewhere. It cannot be imported.
 _Avoid_: Backup
+
+**Period**:
+The dates that a **Table Export** is about, from a first to a last one, both included. Without one, it has everything.
+_Avoid_: Range, time span
