@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.retryWhen
 /**
  * What [read] returns, or null when the database cannot read it. That is not the same as that there is nothing. So nobody
  * may save, delete or finish anything because of it.
+ *
+ * It is for whoever asks only once, and then decides what the user sees. A write does not need it. It reads inside itself,
+ * and so it fails as a whole.
  */
 suspend fun <T : Any> readOrNull(read: suspend () -> T): T? = try {
     read()
@@ -22,6 +25,8 @@ suspend fun <T : Any> readOrNull(read: suspend () -> T): T? = try {
 }
 
 /**
+ * Every [Flow] that a store gets from the database goes through this.
+ *
  * Asks the database again after a moment when it could not answer. Until then, whoever listens knows as much as before the
  * failure. So nothing ever looks empty because of it, and the app does not crash.
  *
