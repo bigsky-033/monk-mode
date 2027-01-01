@@ -20,6 +20,7 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -34,7 +35,6 @@ import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.calendar.isDay
 import com.bigsky033.monkmode.gymlog.ui.openDatabaseOfApp
-import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlin.test.BeforeTest
@@ -162,8 +162,8 @@ class ImportBackupTest {
     @Test
     @Config(qualifiers = "en")
     fun `the dots of the calendar are those of the new data`() {
-        val today = LocalDate.now()
-        val other = today.withDayOfMonth(if (today.dayOfMonth == 1) 2 else 1)
+        val today = LocalDate.now(PhoneClock)
+        val other = today.withDayOfMonth(1)
         val hasDot = hasContentDescription("workout", substring = true)
         openTab(R.string.tab_settings)
         tap("Import backup")
@@ -240,18 +240,18 @@ class ImportBackupTest {
     /** With an Exercise of this name, and a Workout that has one Set of it. */
     private fun backup(
         name: String,
-        date: LocalDate = LocalDate.now(),
+        date: LocalDate = LocalDate.now(PhoneClock),
         isFinished: Boolean = false
     ): Uri {
         val exercise = newExercise(name, ExerciseType.Time, WeightUnit.Kg)
         val values = PartValues(seconds = 60.takeIf { isFinished })
         val set = WorkoutSet("s", listOf(values), performed = isFinished)
         val entry = WorkoutEntry("e", exercise.id, listOf(set))
-        val workout = SavedWorkout(Workout(date, listOf(entry), isFinished), Instant.now())
+        val workout = SavedWorkout(Workout(date, listOf(entry), isFinished), PhoneClock.instant())
         val text =
             encodeBackup(
                 Backup(listOf(exercise), emptyList(), listOf(workout)),
-                OffsetDateTime.now()
+                OffsetDateTime.now(PhoneClock)
             )
         return documents.create("b.json").also { documents.file("b.json").writeText(text) }
     }

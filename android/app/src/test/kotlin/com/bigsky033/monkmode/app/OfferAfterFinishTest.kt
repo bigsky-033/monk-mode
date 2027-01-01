@@ -53,7 +53,7 @@ class OfferAfterFinishTest {
         val workouts = WorkoutStore(database, writes, clock)
         val squat = newExercise("Air squat", ExerciseType.Reps, WeightUnit.Kg)
         CatalogStore(database, writes).save(squat).getOrThrow()
-        val today = LocalDate.now()
+        val today = LocalDate.now(PhoneClock)
         listOf(today.minusDays(3) to true, today to false).forEach { (date, isTicked) ->
             clock.time = date.atStartOfDay()
             val set = WorkoutSet("Set of $date", listOf(PartValues(reps = 25)), isTicked)

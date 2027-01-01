@@ -46,6 +46,7 @@ import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.app.MonkModeApp
 import com.bigsky033.monkmode.app.NotSavedDialog
 import com.bigsky033.monkmode.app.NotSavedViewModel
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.app.Tab
 import com.bigsky033.monkmode.gymlog.data.BackupStatus
 import com.bigsky033.monkmode.gymlog.data.BackupTestPhone
@@ -210,7 +211,7 @@ class ScreenContrastTest {
         assertEasyToRead()
         // Also with the button that leads back to today
         click(hasContentDescription(text(R.string.calendar_next_month)))
-        click(app.activity.isDay(LocalDate.now().plusMonths(1).withDayOfMonth(15)))
+        click(app.activity.isDay(LocalDate.now(PhoneClock).plusMonths(1).withDayOfMonth(15)))
         waitFor(hasText(text(R.string.calendar_future)))
         assertEasyToRead()
 
@@ -345,7 +346,7 @@ class ScreenContrastTest {
         val search = hasSetTextAction() and hasText(text(R.string.exercises_search))
         show(darkTheme) { MonkModeApp() }
         // On another date, which says how far away it is
-        val date = LocalDate.now().minusMonths(1).withDayOfMonth(15)
+        val date = LocalDate.now(PhoneClock).minusMonths(1).withDayOfMonth(15)
         click(hasContentDescription(text(R.string.calendar_previous_month)))
         click(app.activity.isDay(date))
         waitFor(app.activity.isDay(date) and isSelected())

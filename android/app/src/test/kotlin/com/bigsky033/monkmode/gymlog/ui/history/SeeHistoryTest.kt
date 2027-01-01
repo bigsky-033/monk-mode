@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -70,7 +71,7 @@ class SeeHistoryTest {
     val app = createEmptyComposeRule()
 
     private var activity = Robolectric.buildActivity(MainActivity::class.java)
-    private val today = LocalDate.now()
+    private val today = LocalDate.now(PhoneClock)
     private val squat = newExercise("Back squat", WeightAndReps, Kg)
     private val airSquat = newExercise("Air squat", Reps, Kg)
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.TextLayoutResult
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -399,7 +400,7 @@ class CalendarCardTest {
         val today = dateOnScreen()
         tap(hasContentDescription("Previous month"))
         settle()
-        tap(isDay(LocalDate.now().minusMonths(1).withDayOfMonth(15)))
+        tap(isDay(LocalDate.now(PhoneClock).minusMonths(1).withDayOfMonth(15)))
         app.waitUntil(WAIT_LIMIT) { dateOnScreen() != today }
         val chosen = dateOnScreen()
 

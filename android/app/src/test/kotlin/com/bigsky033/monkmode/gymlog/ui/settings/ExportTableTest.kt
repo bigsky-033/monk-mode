@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.GymLogData
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
@@ -60,7 +61,7 @@ class ExportTableTest {
 
     private lateinit var documents: TestDocuments
     private var activity = Robolectric.buildActivity(MainActivity::class.java)
-    private val today = LocalDate.now()
+    private val today = LocalDate.now(PhoneClock)
     private val lastWeek = today.minusDays(7)
 
     /** From a time when the clock of the phone was wrong. Only everything has it, and no dates until today. */

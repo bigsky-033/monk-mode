@@ -17,6 +17,7 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.lifecycle.ViewModelProvider
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.data.TestDocuments
 import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.Exercise
@@ -32,7 +33,6 @@ import com.bigsky033.monkmode.gymlog.domain.finish
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
 import com.bigsky033.monkmode.gymlog.ui.settings.BackupViewModel
-import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import kotlin.test.BeforeTest
@@ -122,12 +122,11 @@ class HistoryAfterImportTest {
             WorkoutSet("Set of $it", listOf(values), performed = true)
         }
         val entry = WorkoutEntry("entry", exercise.id, sets)
-        val workout = Workout(LocalDate.now(), listOf(entry)).finish()
-        val backup =
-            Backup(listOf(exercise), emptyList(), listOf(SavedWorkout(workout, Instant.now())))
-        return documents.create("a.json").also {
-            documents.file("a.json").writeText(encodeBackup(backup, OffsetDateTime.now()))
-        }
+        val workout = Workout(LocalDate.now(PhoneClock), listOf(entry)).finish()
+        val saved = SavedWorkout(workout, PhoneClock.instant())
+        val backup = Backup(listOf(exercise), emptyList(), listOf(saved))
+        val text = encodeBackup(backup, OffsetDateTime.now(PhoneClock))
+        return documents.create("a.json").also { documents.file("a.json").writeText(text) }
     }
 
     private fun assertWeights(vararg expected: String) {

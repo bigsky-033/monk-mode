@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.ui.answerBackupOffer
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutineRobot
 import java.time.LocalDate
@@ -34,8 +35,8 @@ class FillInScreenTest {
 
     private val robot by lazy { RoutineRobot(app) }
 
-    /** Two dates that are never in the future, whatever today is. */
-    private val first = LocalDate.now().minusMonths(1).withDayOfMonth(14)
+    /** Two dates before today. */
+    private val first = LocalDate.now(PhoneClock).minusMonths(1).withDayOfMonth(14)
     private val next = first.plusDays(1)
 
     private val startDeadliftDay = hasText("Deadlift day") and hasClickAction()

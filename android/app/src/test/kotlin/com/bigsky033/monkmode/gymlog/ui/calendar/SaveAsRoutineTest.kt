@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.app.MainActivity
+import com.bigsky033.monkmode.app.PhoneClock
 import com.bigsky033.monkmode.gymlog.ui.answerBackupOffer
 import com.bigsky033.monkmode.gymlog.ui.routines.RoutineRobot
 import java.time.LocalDate
@@ -83,7 +84,7 @@ class SaveAsRoutineTest {
         // The user is still at the Workout
         waitFor(hasText(text(R.string.workout_edit)))
 
-        val date = app.activity.isDay(LocalDate.now().minusMonths(1).withDayOfMonth(15))
+        val date = app.activity.isDay(LocalDate.now(PhoneClock).minusMonths(1).withDayOfMonth(15))
         tapLater(hasContentDescription(text(R.string.calendar_previous_month)))
         tapLater(date)
         waitFor(date and isSelected())
