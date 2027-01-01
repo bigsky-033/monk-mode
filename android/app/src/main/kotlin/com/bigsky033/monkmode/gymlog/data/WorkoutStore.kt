@@ -164,8 +164,8 @@ class WorkoutStore @Inject constructor(
      * back.
      *
      * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
-     * chosen for it, and when it was deleted, all the others come back. Without its Routine, an entry comes back without
-     * the link to it.
+     * chosen for it. When it was merged, they come back with the one that is left, and when it was deleted, all the others
+     * come back. Without its Routine, an entry comes back without the link to it.
      *
      * When it fails, it adds the Workouts to those of [setForUndo], because the next write can be there before the screen
      * offers Undo again.
@@ -186,12 +186,13 @@ class WorkoutStore @Inject constructor(
         database.withWriteTransaction {
             before.filter {
                 val now = dao.find(it.date.toString())?.toWorkout()
-                suspend fun Workout.asNow() =
-                    withoutDeletedExercises(if (now == null) this else withNewUnitsOf(now))
-                        ?.withoutDeletedRoutines(database.routines())
-                // Then nothing newer is saved, so nothing is lost when the one from before takes its place
-                val isUnchanged = now == after(it)?.asNow()
-                if (isUnchanged) replace(it.date, it.asNow())
+                fun Workout.withWhatIsThere() = writes.unsaved.value
+                    .withExistingExercises(if (now == null) this else withNewUnitsOf(now))
+                // Then nothing newer is saved, so nothing is lost when the one from before takes its place. Values that
+                // the Exercise does not have are only from a version up to 0.3, and no change by the user.
+                val isUnchanged = now?.asSaved(now, database) ==
+                    after(it)?.withWhatIsThere()?.asSaved(now, database)
+                if (isUnchanged) replace(it.date, it.withWhatIsThere()?.asSaved(now, database))
                 isUnchanged
             }
         }

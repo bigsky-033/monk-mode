@@ -131,6 +131,21 @@ class UndoForgottenTest {
     }
 
     @Test
+    fun `all Sets come back when an earlier version has saved a unit without a weight`() = runTest {
+        createExercises()
+        val withUnit = ticked.withNewUnit(WeightUnit.Lb)
+        // Not through the store, which does not do that any more
+        database.workouts().insert(withUnit, clock.millis())
+        clock.time = clock.time.plusDays(3)
+        val forgotten = workouts.finishForgotten(onScreen = null).getOrThrow()
+        assertEquals(listOf(withUnit), forgotten)
+
+        assertEquals(forgotten, workouts.bringBack(forgotten).getOrThrow())
+
+        assertEquals(ticked, saved())
+    }
+
+    @Test
     fun `no merge comes in between, also when it is the very next write`() = runTest {
         createExercises()
         val other = newExercise("슈러그", ExerciseType.WeightAndReps, WeightUnit.Kg)

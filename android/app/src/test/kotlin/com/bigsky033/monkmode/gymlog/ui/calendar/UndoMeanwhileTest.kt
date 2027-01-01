@@ -1,0 +1,217 @@
+package com.bigsky033.monkmode.gymlog.ui.calendar
+
+import androidx.lifecycle.viewModelScope
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.MergeResult
+import com.bigsky033.monkmode.gymlog.data.TestClock
+import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.hold
+import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
+import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.WeightUnit
+import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.newExercise
+import com.bigsky033.monkmode.gymlog.domain.removeEntry
+import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
+import com.bigsky033.monkmode.gymlog.ui.Message
+import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
+import java.time.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.fail
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.Rule
+
+/**
+ * During a slow move to Sunday, the user still takes something away on Monday, and then undoes it on Sunday. Meanwhile,
+ * something else happens: a merge, or the next change of the user.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class UndoMeanwhileTest {
+    @get:Rule
+    val main = MainDispatcherRule(StandardTestDispatcher())
+
+    private val database = inMemoryDatabase()
+    private val clock = TestClock()
+    private val writes = WriteQueue()
+    private val workouts = WorkoutStore(database, writes, clock)
+    private val catalog = CatalogStore(database, writes)
+    private val viewModel by lazy { newCalendarViewModel(database, writes, clock) }
+
+    private val monday = LocalDate.of(2027, 1, 4)
+    private val sunday = monday.minusDays(1)
+    private val duplicate = newExercise("바벨 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Lb)
+    private val squat = newExercise("백 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val hipThrust = newExercise("힙 쓰러스트", ExerciseType.WeightAndReps, WeightUnit.Kg)
+    private val onMonday = Workout(monday).add(duplicate).add(hipThrust)
+    private val onSunday = Workout(sunday).add(hipThrust).add(squat)
+
+    @AfterTest
+    fun close() = database.close()
+
+    @Test
+    fun `Undo works when Monday did not know of a merge yet`() = test {
+        mergeWhileMoving { viewModel.removeEntry(onMonday.entries.last().id) }
+        val merged = onMonday.withSquat()
+        assertEquals(merged.removeEntry(onMonday.entries.last().id), saved(monday))
+
+        viewModel.undo(offered())
+
+        assertEquals(merged, saved(monday))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `Undo brings back an entry that was added with the removed Exercise`() = test {
+        var before = onMonday
+        mergeWhileMoving {
+            viewModel.add(duplicate).join()
+            before = assertNotNull(writes.unsaved.value.onScreen).workout
+            viewModel.removeEntry(before.entries.last().id)
+        }
+        assertEquals(onMonday.withSquat(), saved(monday))
+
+        viewModel.undo(offered())
+
+        assertEquals(onMonday.entries.size + 1, before.entries.size)
+        assertEquals(before.withSquat(), saved(monday))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `Undo works when a merge was still waiting before it`() = test {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse()
+        val again = undoInVain(offered())
+        accept()
+
+        val isFree = hold(writes)
+        val merging = async(start = CoroutineStart.UNDISPATCHED) { merge() }
+        viewModel.undo(again)
+        isFree.complete(Unit)
+
+        assertEquals(MergeResult.Merged, merging.await())
+        assertEquals(onMonday.withSquat(), saved(monday))
+        assertNothingLeft()
+    }
+
+    /** The user does [change] while the app is on its way to Sunday, and then Sunday is on screen. */
+    private suspend fun TestScope.whileMoving(change: suspend () -> Unit) {
+        val isFree = hold(writes)
+        move(isFree, change)
+    }
+
+    /** The same, but Monday still has the [duplicate] during the [change], and the database does not. */
+    private suspend fun TestScope.mergeWhileMoving(change: suspend () -> Unit) {
+        val mayMerge = hold(writes)
+        val merging = async(start = CoroutineStart.UNDISPATCHED) { merge() }
+        val isFree = hold(writes)
+        move(isFree) {
+            mayMerge.complete(Unit)
+            assertEquals(MergeResult.Merged, merging.await())
+            change()
+        }
+    }
+
+    private suspend fun TestScope.move(
+        isFree: CompletableDeferred<Unit>,
+        change: suspend () -> Unit
+    ) {
+        val moving = viewModel.goTo(sunday)
+        runCurrent()
+        change()
+        isFree.complete(Unit)
+        moving.join()
+        viewModel.state.waitFor { it is CalendarState.OfDate && it.date == sunday }
+    }
+
+    /** The database refuses [undo]. Returns the message that offers it again. */
+    private suspend fun undoInVain(undo: Message): Message {
+        viewModel.undo(undo)
+        return assertNotNull(viewModel.message.waitFor { it != null && it != undo })
+    }
+
+    private fun offered(): Message {
+        val message = assertNotNull(viewModel.message.value)
+        assertNotNull(message.undo)
+        return message
+    }
+
+    private suspend fun TestScope.assertNothingLeft() {
+        writes.run { }
+        runCurrent()
+        assertNull(viewModel.message.value)
+        assertEquals(emptyList(), writes.unsaved.value.forUndo)
+    }
+
+    private suspend fun merge() = catalog.merge(from = duplicate.id, into = squat.id).getOrThrow()
+
+    private fun Workout.withSquat() = copy(
+        entries = entries.map {
+            if (it.exerciseId == duplicate.id) it.copy(exerciseId = squat.id) else it
+        }
+    )
+
+    private suspend fun saved(date: LocalDate): Workout? {
+        writes.run { }
+        return workouts.observe(date).first()
+    }
+
+    /** Fails when it does not come. In real time, because the database does not know the time of the test. */
+    private suspend fun <T> Flow<T>.waitFor(isExpected: (T) -> Boolean): T =
+        withContext(Dispatchers.Default) {
+            withTimeoutOrNull(WAIT_LIMIT) { listOf(first(isExpected)) }
+        }?.single() ?: fail("It does not come")
+
+    private suspend fun refuse(date: LocalDate? = null) = execute(
+        "CREATE TRIGGER refuse BEFORE INSERT ON workout " +
+            (if (date == null) "" else "WHEN NEW.date = '$date' ") +
+            "BEGIN SELECT RAISE(ABORT, 'Refused by the test'); END"
+    )
+
+    private suspend fun accept() = execute("DROP TRIGGER refuse")
+
+    private suspend fun execute(sql: String) {
+        writes.run { }
+        database.useWriterConnection { it.executeSQL(sql) }
+    }
+
+    /** Runs [test] with Monday on screen, and ends everything that still uses the database. */
+    private fun test(test: suspend TestScope.() -> Unit) = runTest {
+        listOf<Exercise>(duplicate, squat, hipThrust).forEach { catalog.save(it).getOrThrow() }
+        listOf(onSunday, onMonday).forEach { workouts.edit(it.date) { _ -> it }.getOrThrow() }
+        val screen = launch { viewModel.state.collect { } }
+        try {
+            viewModel.comeToFront().join()
+            viewModel.state.waitFor { it is CalendarState.Logging }
+            test()
+        } finally {
+            screen.cancel()
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            writes.run { }
+        }
+    }
+}
