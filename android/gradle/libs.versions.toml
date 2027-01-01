@@ -50,6 +50,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 # Not used directly. Spotless takes its version, and Dependabot sees only versions that belong to a library.
 ktlint = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 
+# There is no detekt: 1.23 is built for Kotlin 2.0, and detekt 2.0 is still alpha. Add it when that one is stable.
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
