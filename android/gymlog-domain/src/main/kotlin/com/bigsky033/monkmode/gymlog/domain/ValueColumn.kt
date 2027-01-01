@@ -10,7 +10,10 @@ data class ValueColumn(
     val parts: List<Int>
 )
 
-/** In the order on screen. A Shared Weight comes first. */
+/**
+ * In the order on screen. A Shared Weight comes first. Only a Table Export goes through the Parts instead: it has a row for
+ * each, and each has its own copy of a Shared Weight.
+ */
 val Exercise.columns: List<ValueColumn>
     get() {
         val withWeight = parts.indices.filter { parts[it].type.hasWeight }

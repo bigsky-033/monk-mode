@@ -7,10 +7,11 @@ internal const val BACKUP_FORMAT = "monk-mode/gym-log"
 internal const val BACKUP_VERSION = 1
 
 /**
- * What is in the file of a [Backup]. The names here are the ones in the file.
+ * What is in the file of a [Backup]. The names here are the ones in the file. Only what can be null is left out when there
+ * is none. Everything else is always there, also an empty text or list.
  *
  * Every file has to stay readable forever. So a change to the model must not change anything here, and a change here
- * needs a new [BACKUP_VERSION].
+ * needs a new [BACKUP_VERSION]. The tests keep sample files of every version.
  *
  * Only one more name for an [ExerciseType] needs none. An app that does not know it refuses the file, and loses nothing.
  */

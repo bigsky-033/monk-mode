@@ -79,7 +79,8 @@ class GymLogData @Inject constructor(
                     database.workouts().insert(it.workout, it.changedAt.toEpochMilli())
                 }
                 executeSQL("$REPLACEMENTS = $number")
-                // Whatever the reason would be, nothing may be missing. The message does not say what is.
+                // Whatever the reason would be, nothing may be missing. The message does not say what is. So this also fails
+                // for a new part of a Backup, until that is written above, too.
                 check(readSaved() == new.inOrder()) { "The database has something else" }
             }
             runCatching { storeNow() }

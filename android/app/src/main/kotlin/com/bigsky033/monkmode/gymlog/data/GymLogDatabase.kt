@@ -9,6 +9,12 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 
+/**
+ * As soon as a version is on a phone, its saved schema in `app/schemas` never changes again. Every later change to the
+ * tables is a new version with a migration, and `MigrationTest` gets a filled log of the version before.
+ *
+ * Room writes a migration itself when it only adds tables, or columns without a link to another table.
+ */
 @Database(
     version = 3,
     entities = [

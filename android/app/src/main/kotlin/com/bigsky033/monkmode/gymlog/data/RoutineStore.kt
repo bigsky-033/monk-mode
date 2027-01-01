@@ -106,7 +106,7 @@ class RoutineStore @Inject constructor(
         change: (Map<String, UnsavedRoutine>) -> Map<String, UnsavedRoutine>
     ) = writes.updateUnsaved(log) { it.copy(routines = change(it.routines)) }
 
-    /** The row of the Routine stays, because something else may refer to it. */
+    /** The row of the Routine stays. If it was deleted and added again, its Workouts would lose the link to it. */
     private suspend fun update(routine: Routine) {
         dao.rename(routine.id, routine.name)
         dao.deleteEntries(routine.id)

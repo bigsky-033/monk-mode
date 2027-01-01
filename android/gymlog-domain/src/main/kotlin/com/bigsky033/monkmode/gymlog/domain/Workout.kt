@@ -59,7 +59,8 @@ data class PartValues(
     val incline: Int? = null,
     /**
      * What the [weight] was before its unit was switched, in hundredths of the other unit. Null when the user has
-     * typed the [weight].
+     * typed the [weight]. It is only there to switch back while the Workout is in progress. So no finished Workout, new
+     * entry or Backup gets it, and no history or Table Export shows it.
      */
     val originalWeight: Int? = null
 ) {
