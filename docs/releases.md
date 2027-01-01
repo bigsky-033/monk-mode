@@ -223,12 +223,12 @@ First look for it: in your password manager, on your other computers, and in fol
 2. If the folder `monk-mode-key` is still there, rename it, as described for `File exists` under [Create the key](#create-the-key). Then create a new key, save it in your password manager, raise the version, and make a release.
 3. **Save a new Backup right before you uninstall the app**, and copy it to your computer, too. Search in the file for the date of your last Workout, such as `2026-12-31`. What you have logged since the first Backup is only in this one.
 4. Uninstall Monk Mode.
-5. Install the release, and import the new Backup under Settings > Import backup. Choose the language and the theme again, because they are not part of it.
+5. Install the release, and import the new Backup under Settings > Import backup. Choose the language, the theme and the folder for Automatic Backups again, because they are not part of it.
 
 ## What Android saves by itself
 
 Android can copy the training log and the settings into your Google account about once a day. It does this only when backups are turned on in the settings of the phone and the phone has a screen lock, because the lock encrypts the copy.
 
-On a new phone with the same Google account, the data comes back when you install the release, and not already when you set up the phone. The release must be signed with the same key as before.
+On a new phone with the same Google account, the data comes back when you install the release, and not already when you set up the phone. The release must be signed with the same key as before. Only the folder for Automatic Backups has to be chosen again, in the app under Settings.
 
 This does not replace your own Backups. You cannot look into the copy, and Android does not say when it fails. It also stops without a word when the training log needs more than 25 MB, which is roughly ten years of training.
