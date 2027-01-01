@@ -15,7 +15,7 @@ fun MonkModeTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     )
 }
 
-/** The CSS variables of `docs/mockup/gym-log.html`. */
+/** The colors of one theme. The [accent] is only for what can be tapped and what is done. */
 private class Palette(
     val background: Color,
     val card: Color,

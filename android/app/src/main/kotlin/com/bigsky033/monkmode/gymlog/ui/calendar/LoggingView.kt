@@ -412,7 +412,7 @@ private fun ColumnNames(state: EntryState, onSwitchUnit: (ValueColumn) -> Unit) 
         when {
             column.type == ValueType.Weight -> UnitButton(state, column, onSwitchUnit, modifier)
 
-            // As in the mockup, a number without a unit is reps
+            // A number without a unit is reps
             partName != null && column.type == ValueType.Reps ->
                 PartName(partName, modifier, spokenName)
 
