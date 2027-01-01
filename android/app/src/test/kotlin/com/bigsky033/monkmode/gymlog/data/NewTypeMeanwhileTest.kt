@@ -100,6 +100,16 @@ class NewTypeMeanwhileTest {
         assertNull(writes.failure.value)
     }
 
+    @Test
+    fun `a Backup also leaves out what an earlier version has saved`() = runTest {
+        save(hipThrust)
+        changeType(hipThrust, ExerciseType.Reps)
+        // Not through the store, which does not do that any more
+        database.workouts().insert(withFiveReps(hipThrust), changedAt = 0)
+
+        assertEquals(onlyReps, data.readAsImport().onlyValues())
+    }
+
     private suspend fun save(vararg exercises: Exercise) =
         exercises.forEach { catalog.save(it).getOrThrow() }
 

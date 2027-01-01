@@ -10,6 +10,7 @@ import com.bigsky033.monkmode.gymlog.domain.Backup
 import com.bigsky033.monkmode.gymlog.domain.SavedWorkout
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.nameKey
+import com.bigsky033.monkmode.gymlog.domain.withFittingValues
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -100,7 +101,7 @@ class GymLogData @Inject constructor(
     }
 
     private suspend fun readNow(): Backup = database.withReadTransaction {
-        val saved = readSaved()
+        val saved = readSaved().withFittingValues()
         val unsaved = writes.unsaved.value
         val withRoutines = saved.copy(routines = saved.routines.with(unsaved))
         unsaved.onScreen?.let { withRoutines.with(it.workout) } ?: withRoutines
@@ -140,6 +141,12 @@ class GymLogData @Inject constructor(
         return (this - listOfNotNull(saved) + SavedWorkout(newer, changedAt))
             .sortedBy { it.workout.date }
     }
+}
+
+/** Versions up to 0.3 could save a Set with other Values. An import would refuse the whole Backup because of one. */
+private fun Backup.withFittingValues(): Backup {
+    val parts = exercises.associate { it.id to it.parts }
+    return copy(workouts = workouts.map { it.copy(workout = it.workout.withFittingValues(parts)) })
 }
 
 /** The Exercises by name, and the oldest Workout first. The Routines are in the order of the user. */
