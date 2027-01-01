@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.distinctLabels
 import com.bigsky033.monkmode.gymlog.domain.finishForgotten
+import com.bigsky033.monkmode.gymlog.domain.fitsTo
 import com.bigsky033.monkmode.gymlog.domain.withFittingValues
 import com.bigsky033.monkmode.gymlog.domain.withNewUnitsOf
 import com.bigsky033.monkmode.gymlog.domain.withoutExercises
@@ -160,8 +161,8 @@ class WorkoutStore @Inject constructor(
 
     /**
      * Brings these Workouts back as they were [before] a change, such as [finishForgotten]. [after] says what the change has
-     * made of one. One that is something else by now stays, so that nothing newer is lost. Returns the others, which are
-     * back.
+     * made of one. One that is something else by now stays, so that nothing newer is lost. So does one with a number that its
+     * Exercise cannot have any more, because its type has changed. Returns the others, which are back.
      *
      * An Exercise can have changed since then, too. When it got a weight, its Sets come back with the unit that was
      * chosen for it. When it was merged, they come back with the one that is left, and when it was deleted, all the others
@@ -192,10 +193,15 @@ class WorkoutStore @Inject constructor(
                 // the Exercise does not have are only from a version up to 0.3, and no change by the user.
                 val isUnchanged = now?.asSaved(now, database) ==
                     after(it)?.withWhatIsThere()?.asSaved(now, database)
-                if (isUnchanged) replace(it.date, it.withWhatIsThere()?.asSaved(now, database))
-                isUnchanged
+                val old = it.withWhatIsThere()
+                val comesBack = isUnchanged && (old == null || fits(old))
+                if (comesBack) replace(it.date, old?.asSaved(now, database))
+                comesBack
             }
         }
+
+    private suspend fun fits(workout: Workout) =
+        workout.fitsTo(database.exercises().partsIn(workout))
 
     private suspend fun replace(date: LocalDate, after: Workout?) {
         dao.delete(date.toString())

@@ -3,8 +3,10 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 import androidx.lifecycle.viewModelScope
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import com.bigsky033.monkmode.R
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.MergeResult
+import com.bigsky033.monkmode.gymlog.data.SaveResult
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
@@ -12,9 +14,13 @@ import com.bigsky033.monkmode.gymlog.data.hold
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.changeType
+import com.bigsky033.monkmode.gymlog.domain.changeValue
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.removeEntry
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
@@ -118,6 +124,50 @@ class UndoMeanwhileTest {
         assertNothingLeft()
     }
 
+    @Test
+    fun `Undo leaves out a unit that the Exercise has lost meanwhile`() = test {
+        undoBehindNewType(ExerciseType.Reps)
+
+        val (ofSquat, ofHipThrust) = onMonday.entries
+        val set = ofSquat.sets.single().copy(values = listOf(PartValues()))
+        val expected = onMonday.copy(
+            entries = listOf(ofSquat.copy(sets = listOf(set)), ofHipThrust)
+        )
+        assertEquals(expected, saved(monday))
+        assertNothingLeft()
+    }
+
+    @Test
+    fun `Undo never comes back without a number that was there, but the user is told`() = test {
+        val set = onMonday.entries.first().sets.single().id
+        val withReps = onMonday.changeValue(set, duplicate.columns.last(), 5)
+        workouts.edit(monday) { withReps }.getOrThrow()
+        viewModel.state.waitFor { state ->
+            (state as? CalendarState.Logging)?.entries?.first()?.entry == withReps.entries.first()
+        }
+
+        undoBehindNewType(ExerciseType.Time)
+
+        assertEquals(onMonday.removeEntry(onMonday.entries.first().id), saved(monday))
+        assertCannotUndo()
+    }
+
+    /** The [duplicate] gets another [type] between an Undo that was refused and the next one. */
+    private suspend fun TestScope.undoBehindNewType(type: ExerciseType) {
+        whileMoving { viewModel.removeEntry(onMonday.entries.first().id) }
+        refuse()
+        val again = undoInVain(offered())
+        accept()
+
+        val isFree = hold(writes)
+        val changing = async(start = CoroutineStart.UNDISPATCHED) {
+            catalog.edit(duplicate.id) { it.changeType(type, WeightUnit.Kg) }
+        }
+        viewModel.undo(again)
+        isFree.complete(Unit)
+        assertEquals(Result.success(SaveResult.Saved), changing.await())
+    }
+
     /** The user does [change] while the app is on its way to Sunday, and then Sunday is on screen. */
     private suspend fun TestScope.whileMoving(change: suspend () -> Unit) {
         val isFree = hold(writes)
@@ -158,6 +208,12 @@ class UndoMeanwhileTest {
         val message = assertNotNull(viewModel.message.value)
         assertNotNull(message.undo)
         return message
+    }
+
+    private suspend fun assertCannotUndo() {
+        val said = viewModel.message.waitFor { it != null }
+        assertEquals(R.string.forgotten_changed, said?.text)
+        assertNull(said?.undo)
     }
 
     private suspend fun TestScope.assertNothingLeft() {
