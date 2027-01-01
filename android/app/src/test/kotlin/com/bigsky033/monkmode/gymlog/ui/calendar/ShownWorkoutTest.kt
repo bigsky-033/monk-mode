@@ -237,6 +237,29 @@ class ShownWorkoutTest {
     }
 
     @Test
+    fun `a screen that hears of a merge late saves nothing older over a change`() = onScreen {
+        val legExtension =
+            newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
+        val catalog = CatalogStore(database, writes)
+        catalog.save(legExtension).getOrThrow()
+        val late = ShownWorkout(monday, workouts, this).apply { load() }
+
+        catalog.merge(from = legPress.id, into = legExtension.id).getOrThrow()
+        workouts.edit(monday) { it?.add(legExtension) }.getOrThrow()
+        val newer = saved()
+        val following = launch { late.follow() }
+
+        // Until it shows the change, and has saved whatever it wants to save
+        repeat(3) {
+            yield()
+            writes.run { }
+        }
+        assertEquals(newer, saved())
+        assertEquals(newer, late.workout.first { it == newer })
+        following.cancelAndJoin()
+    }
+
+    @Test
     fun `shows a merge, also when it hears last that its own change is saved`() = onScreen {
         val legExtension =
             newExercise("Leg extension", ExerciseType.WeightAndReps, WeightUnit.Lb)
