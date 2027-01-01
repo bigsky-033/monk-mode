@@ -12,12 +12,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
 import com.bigsky033.monkmode.gymlog.data.InMemorySettings
+import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.SettingsStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Exercise
+import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
@@ -39,6 +41,7 @@ class CalendarOnScreen(
     private val clock = TestClock()
     private val catalog = CatalogStore(database, writes)
     private val workouts = WorkoutStore(database, writes, clock)
+    private val routines = RoutineStore(database, writes)
     private val settings = SettingsStore(InMemorySettings(), writes)
     val today: LocalDate = LocalDate.now(clock)
 
@@ -111,6 +114,9 @@ class CalendarOnScreen(
             (viewModel.state.value as CalendarState.OfDate).date == date
         }
     }
+
+    /** As if the user had created the [routine] in the other tab. */
+    fun add(routine: Routine) = runBlocking { routines.add(routine).getOrThrow() }
 
     /** The Workout of a [date], as soon as everything is saved. */
     fun saved(date: LocalDate = today): Workout {

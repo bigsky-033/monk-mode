@@ -33,11 +33,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bigsky033.monkmode.R
+import com.bigsky033.monkmode.gymlog.ui.BirdPose
 import com.bigsky033.monkmode.gymlog.ui.MessageBar
 import com.bigsky033.monkmode.gymlog.ui.ScreenTitle
 import com.bigsky033.monkmode.gymlog.ui.hasJustChanged
 import com.bigsky033.monkmode.gymlog.ui.ignoreTaps
 import com.bigsky033.monkmode.gymlog.ui.isKeyboardOpen
+import com.bigsky033.monkmode.gymlog.ui.spaceForMessage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -71,6 +73,8 @@ fun CalendarScreen(
         // Above the keyboard of a phone on its side. A small window without one needs all but the calendar.
         val isOnlyForField = isLow && isTyping
         val scroll = rememberCalendarScroll(hasCalendar = !isLow)
+        // Without scrolling. Only known after everything was measured, so it is asked where something is placed.
+        val isAllInSight = { scroll.maxValue == 0 }
         Column {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 (state as? CalendarState.OfDate)?.let {
@@ -80,7 +84,13 @@ fun CalendarScreen(
                         hasCalendar = !isLow,
                         calendar = { CalendarCard(it.calendar, viewModel) },
                         workout = {
-                            SelectedDate(it, viewModel, onHistory, hasTitle = !isOnlyForField)
+                            SelectedDate(
+                                state = it,
+                                viewModel = viewModel,
+                                onHistory = onHistory,
+                                hasTitle = !isOnlyForField,
+                                isAllInSight = isAllInSight
+                            )
                         }
                     )
                 }
@@ -101,7 +111,8 @@ private fun SelectedDate(
     state: CalendarState.OfDate,
     viewModel: CalendarViewModel,
     onHistory: (exerciseId: String) -> Unit,
-    hasTitle: Boolean
+    hasTitle: Boolean,
+    isAllInSight: () -> Boolean
 ) {
     var askedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     // Another date is shown now, such as after midnight. The question was not about that one.
@@ -141,7 +152,8 @@ private fun SelectedDate(
                     viewModel.newRoutine.start(routineName)
                     newRoutineFrom = state.date
                 },
-                onDelete = { askedDate = state.date }
+                onDelete = { askedDate = state.date },
+                isAllInSight = isAllInSight
             )
         }
     }
@@ -214,22 +226,11 @@ private fun Workout(
     onAddRoutine: () -> Unit,
     onHistory: (exerciseId: String) -> Unit,
     onSaveAsRoutine: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    isAllInSight: () -> Boolean
 ) {
     when (state) {
-        is CalendarState.NoWorkout ->
-            if (state.date > state.calendar.today) {
-                Text(
-                    text = stringResource(R.string.calendar_future),
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                // Without the key, it would be scrolled as far as the one of the date before
-                key(state.date) {
-                    StartWorkout(state.routines, viewModel::start, viewModel::startEmpty)
-                }
-            }
+        is CalendarState.NoWorkout -> NoWorkout(state, viewModel, isAllInSight)
 
         is CalendarState.Logging -> LoggingView(
             state = state,
@@ -249,6 +250,35 @@ private fun Workout(
                 onSaveAsRoutine = onSaveAsRoutine,
                 onDelete = onDelete
             )
+        }
+    }
+}
+
+@Composable
+private fun NoWorkout(
+    state: CalendarState.NoWorkout,
+    viewModel: CalendarViewModel,
+    isAllInSight: () -> Boolean
+) {
+    val today = state.calendar.today
+    val hasRoutines = state.date <= today && state.routines.isNotEmpty()
+    BirdBelow(
+        pose = if (state.date == today) BirdPose.Awake else BirdPose.Asleep,
+        // Only the list of Routines leaves it free by itself
+        emptyEnd = if (hasRoutines) spaceForMessage() else 0.dp,
+        isAllInSight = isAllInSight
+    ) {
+        if (state.date > today) {
+            Text(
+                text = stringResource(R.string.calendar_future),
+                modifier = Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            // Without the key, it would be scrolled as far as the one of the date before
+            key(state.date) {
+                StartWorkout(state.routines, viewModel::start, viewModel::startEmpty)
+            }
         }
     }
 }
