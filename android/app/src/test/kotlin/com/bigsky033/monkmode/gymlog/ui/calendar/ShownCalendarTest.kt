@@ -71,6 +71,10 @@ class ShownCalendarTest {
         it.changeValue(set, plank.columns.single(), 60).tick(set, plank)
     }
 
+    /** With the numbers of last time, but without a tick. */
+    private fun filledIn(date: LocalDate) =
+        Workout(date).add(plank, earlier = ticked(date.minusDays(7)).entries)
+
     @AfterTest
     fun close() = database.close()
 
@@ -105,7 +109,7 @@ class ShownCalendarTest {
 
     @Test
     fun `a dot stays when the Workout is finished, and goes when it was forgotten without ticks`() =
-        onScreen(Workout(sunday).add(plank), ticked(sunday.minusDays(1)).finish()) {
+        onScreen(filledIn(sunday), ticked(sunday.minusDays(1)).finish()) {
             waitFor { it.selected == sunday && it.dots == listOf(sunday.minusDays(1), sunday) }
 
             viewModel.leave()

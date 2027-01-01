@@ -79,7 +79,7 @@ class TellOfFinishTest {
         }
 
     @Test
-    fun `without a tick, nothing was finished`() = onMonday(Workout(monday).add(airSquat)) {
+    fun `without a tick, nothing was finished`() = onMonday(filledIn) {
         viewModel.finish()
 
         assertEquals(0, finished.count.value)
@@ -105,7 +105,7 @@ class TellOfFinishTest {
 
     @Test
     fun `forgotten Workouts that are finished count, and those that are only deleted do not`() =
-        onMonday(Workout(monday).add(airSquat), Workout(monday.minusDays(1)).changeNote("벨트 없이")) {
+        onMonday(filledIn, Workout(monday.minusDays(1)).changeNote("벨트 없이")) {
             openLater()
             assertEquals(null, workouts.observe(monday).first())
             assertEquals(0, finished.count.value)
@@ -130,6 +130,9 @@ class TellOfFinishTest {
         val set = it.entries.single().sets.single().id
         it.changeValue(set, airSquat.columns.last(), 8).tick(set, airSquat)
     }
+
+    /** With the numbers of last time, but without a tick. */
+    private val filledIn = Workout(monday).add(airSquat, example.entries)
 
     /** Runs [test] with the first of the [saved] Workouts on screen. */
     private fun onMonday(vararg saved: Workout, test: suspend TestScope.() -> Unit) = runTest {

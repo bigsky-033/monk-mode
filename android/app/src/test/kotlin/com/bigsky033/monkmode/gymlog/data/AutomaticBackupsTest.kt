@@ -2,11 +2,13 @@ package com.bigsky033.monkmode.gymlog.data
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.bigsky033.monkmode.gymlog.domain.DecodedBackup
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
 import com.bigsky033.monkmode.gymlog.domain.ExerciseUse
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.add
+import com.bigsky033.monkmode.gymlog.domain.decodeBackup
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
 import java.util.concurrent.CountDownLatch
@@ -15,6 +17,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -78,6 +81,25 @@ class AutomaticBackupsTest {
         assertEquals(listOf(NEW), phone.backups())
         phone.assertHasLog(NEW)
         assertNull(backups.failure.value)
+    }
+
+    @Test
+    fun `Sets with the numbers of last time are in a Backup without a tick`() = runTest {
+        val app = phone.phone
+        val squat = newExercise("Back squat", ExerciseType.WeightAndReps, WeightUnit.Kg)
+        app.catalog.save(squat).getOrThrow()
+        val lastTime = app.log("Back squat", isDone = true).workouts.single().workout.entries
+            .map { it.copy(exerciseId = squat.id) }
+        val filledIn = Workout(phone.clock.time.toLocalDate()).add(squat, lastTime)
+        app.workouts.edit(filledIn.date) { filledIn }.getOrThrow()
+
+        choose(phone.address)
+
+        phone.assertHasLog(NEW)
+        val file = assertIs<DecodedBackup.Complete>(decodeBackup { phone.file(NEW).inputStream() })
+        val set = file.backup.workouts.single().workout.entries.single().sets.single()
+        assertEquals(lastTime.single().sets.single().values, set.values)
+        assertFalse(set.performed)
     }
 
     /** What is not saved yet comes into a Backup, too. */

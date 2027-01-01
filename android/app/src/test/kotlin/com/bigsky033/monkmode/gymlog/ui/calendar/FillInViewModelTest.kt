@@ -195,6 +195,21 @@ class FillInViewModelTest {
         }
 
     @Test
+    fun `a new Routine from the Workout only has what was ticked`() = onMonday {
+        viewModel.start(choice)
+        val sets = entries { it.size == 2 }.first().sets
+        sets.forEach { viewModel.markWarmUp(it.id, false) }
+        sets.take(2).forEach { assertTrue(viewModel.tick(it.id, pullover)) }
+        viewModel.finish()
+
+        viewModel.newRoutine.start("1월 4일")
+        viewModel.saveAsRoutine(monday)
+
+        val new = routines.observeAll().first { it.size == 2 }.last()
+        assertEquals(listOf(pullover.id to 2), new.entries.map { it.exerciseId to it.targetSets })
+    }
+
+    @Test
     fun `when last time cannot be read, every entry comes with empty Sets, and can be logged`() =
         onMonday {
             // The only query that numbers its rows is the one for last time
