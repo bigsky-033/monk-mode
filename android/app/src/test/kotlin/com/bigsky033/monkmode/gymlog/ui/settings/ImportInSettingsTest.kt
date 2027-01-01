@@ -94,14 +94,14 @@ class ImportInSettingsTest {
         assertNothingStarts()
 
         imports.cancel(question)
-        assertNotNull(viewModel.startSaving())
+        assertNotNull(viewModel.export.startSaving())
     }
 
     private fun assertNothingStarts() {
         val step = imports.step.value
         assertFalse(viewModel.startImport())
-        assertNull(viewModel.startSaving())
-        viewModel.share()
+        assertNull(viewModel.export.startSaving())
+        viewModel.export.share()
         viewModel.restore()
         assertFalse(files.isRunning)
         assertEquals(step, imports.step.value)
@@ -112,9 +112,9 @@ class ImportInSettingsTest {
         import("Back squat")
         import("Wall sit")
         phone.documents.gate.acquire()
-        viewModel.startSaving()
+        viewModel.export.startSaving()
         assertFalse(viewModel.startImport())
-        viewModel.save(phone.documents.create("saved.json"))
+        viewModel.export.save(phone.documents.create("saved.json"))
 
         assertFalse(viewModel.startImport())
         viewModel.restore()

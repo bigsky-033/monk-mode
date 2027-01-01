@@ -54,6 +54,7 @@ kover {
                     "ReadingView",
                     "RestTimerBar",
                     "BackupRow",
+                    "ExportDialogs",
                     "FolderPicker",
                     "ExportRow",
                     "ImportRows",

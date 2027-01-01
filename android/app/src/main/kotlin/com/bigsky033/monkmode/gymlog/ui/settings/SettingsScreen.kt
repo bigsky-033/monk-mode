@@ -75,7 +75,7 @@ fun SettingsScreen(
                     text = { stringResource(it.label) },
                     onSelect = viewModel::changeTheme
                 )
-                BackupRow(backup, backupViewModel)
+                BackupRow(backupViewModel.export)
                 AutomaticBackupRow(automaticBackup, automaticBackupViewModel)
                 ImportRows(backup.previousData, backupViewModel)
                 LinkRow(stringResource(R.string.licenses), onOpenLicenses)

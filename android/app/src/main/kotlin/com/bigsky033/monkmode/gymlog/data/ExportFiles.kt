@@ -23,7 +23,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What the user can export by hand. */
-enum class ExportKind { Backup }
+enum class ExportKind(val mimeType: String) {
+    Backup("application/json")
+}
 
 /** Why an export has failed. It never says what was in the file. */
 enum class ExportFailure {

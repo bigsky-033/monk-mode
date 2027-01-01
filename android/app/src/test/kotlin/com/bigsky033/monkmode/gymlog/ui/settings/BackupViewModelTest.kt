@@ -68,10 +68,10 @@ class BackupViewModelTest {
     fun `saves a Backup with the time in its name, and says so`() {
         val squat = newExercise("백 스쿼트", ExerciseType.WeightAndReps, WeightUnit.Kg)
         runBlocking { CatalogStore(database, writes).save(squat) }
-        val name = assertNotNull(viewModel.startSaving())
+        val name = assertNotNull(viewModel.export.startSaving())
         assertEquals("gym-log-20300514-193200.json", name)
 
-        viewModel.save(documents.create(name))
+        viewModel.export.save(documents.create(name))
 
         val message = waitFor { viewModel.state.value.message }
         assertEquals(R.string.backup_saved, message.text)
@@ -85,67 +85,67 @@ class BackupViewModelTest {
 
     @Test
     fun `a second tap does nothing until the first export is over`() {
-        assertNotNull(viewModel.startSaving())
-        assertNull(viewModel.startSaving())
-        viewModel.share()
+        assertNotNull(viewModel.export.startSaving())
+        assertNull(viewModel.export.startSaving())
+        viewModel.export.share()
 
         // Left without a choice
-        viewModel.save(null)
+        viewModel.export.save(null)
 
         assertEquals(BackupState(), viewModel.state.value)
         assertNull(files.failure.value)
-        val name = assertNotNull(viewModel.startSaving())
+        val name = assertNotNull(viewModel.export.startSaving())
         documents.gate.acquire()
-        viewModel.save(documents.create(name))
-        assertNull(viewModel.startSaving())
+        viewModel.export.save(documents.create(name))
+        assertNull(viewModel.export.startSaving())
         documents.gate.release()
         waitFor { viewModel.state.value.message }
-        assertNotNull(viewModel.startSaving())
+        assertNotNull(viewModel.export.startSaving())
     }
 
     @Test
     fun `the share menu opens once, and until it is closed, nothing else starts`() {
-        viewModel.share()
-        viewModel.share()
-        assertNull(viewModel.startSaving())
-        val file = waitFor { viewModel.state.value.toShare }
+        viewModel.export.share()
+        viewModel.export.share()
+        assertNull(viewModel.export.startSaving())
+        val file = waitFor { viewModel.export.toShare.value }
         assertEquals("gym-log-20300514-193200.json", file.lastPathSegment)
 
-        viewModel.shareMenuOpened()
-        assertNull(viewModel.state.value.toShare)
-        assertNull(viewModel.startSaving())
+        viewModel.export.shareMenuOpened()
+        assertNull(viewModel.export.toShare.value)
+        assertNull(viewModel.export.startSaving())
 
-        viewModel.shareMenuClosed()
-        assertNotNull(viewModel.startSaving())
+        viewModel.export.shareMenuClosed()
+        assertNotNull(viewModel.export.startSaving())
     }
 
     @Test
     fun `an export that fails says nothing of success, and the next one can start`() {
         documents.isFull = true
-        val name = assertNotNull(viewModel.startSaving())
-        viewModel.save(documents.create(name))
+        val name = assertNotNull(viewModel.export.startSaving())
+        viewModel.export.save(documents.create(name))
         assertEquals(ExportFailure.NotSaved, waitFor { files.failure.value })
         assertNull(viewModel.state.value.message)
-        assertNotNull(viewModel.startSaving())
-        viewModel.save(null)
+        assertNotNull(viewModel.export.startSaving())
+        viewModel.export.save(null)
 
         database.close()
-        viewModel.share()
-        waitFor { viewModel.startSaving() }
+        viewModel.export.share()
+        waitFor { viewModel.export.startSaving() }
         assertEquals(ExportFailure.NotMade, files.failure.value)
-        assertNull(viewModel.state.value.toShare)
+        assertNull(viewModel.export.toShare.value)
 
-        viewModel.cannotChoosePlace()
+        viewModel.export.cannotChoosePlace()
         assertEquals(ExportFailure.NoFileDialog, files.failure.value)
-        assertNotNull(viewModel.startSaving())
+        assertNotNull(viewModel.export.startSaving())
     }
 
     @Test
     fun `the answer of the file dialog also counts after Android has ended the app`() {
         documents.gate.acquire()
         // No tap on this screen has opened the dialog
-        viewModel.save(documents.create("a.json"))
-        assertNull(viewModel.startSaving())
+        viewModel.export.save(documents.create("a.json"))
+        assertNull(viewModel.export.startSaving())
         documents.gate.release()
 
         waitFor { viewModel.state.value.message }
@@ -155,20 +155,20 @@ class BackupViewModelTest {
     @Test
     fun `an export goes on when the user leaves Settings, and the next visit says so`() {
         documents.gate.acquire()
-        val name = assertNotNull(viewModel.startSaving())
-        viewModel.save(documents.create(name))
+        val name = assertNotNull(viewModel.export.startSaving())
+        viewModel.export.save(documents.create(name))
 
         // The old one is still there while the tabs change, and must not keep the news for itself
         val next = newViewModel()
-        assertNull(next.startSaving())
-        next.share()
+        assertNull(next.export.startSaving())
+        next.export.share()
         documents.gate.release()
         waitFor { viewModel.state.value.message }
         viewModel.viewModelScope.cancel()
 
         next.closeMessage(waitFor { next.state.value.message })
-        assertNull(next.state.value.toShare)
-        assertNotNull(next.startSaving())
+        assertNull(next.export.toShare.value)
+        assertNotNull(next.export.startSaving())
         val later = newViewModel()
         shadowOf(Looper.getMainLooper()).idle()
         assertNull(later.state.value.message)
@@ -176,14 +176,14 @@ class BackupViewModelTest {
 
     @Test
     fun `a dialog or share menu whose answer never comes holds up nothing on the next visit`() {
-        assertNotNull(viewModel.startSaving())
-        assertNotNull(newViewModel().startSaving())
+        assertNotNull(viewModel.export.startSaving())
+        assertNotNull(newViewModel().export.startSaving())
 
         val sharing = newViewModel()
-        sharing.share()
-        waitFor { sharing.state.value.toShare }
-        assertNull(sharing.startSaving())
-        assertNotNull(newViewModel().startSaving())
+        sharing.export.share()
+        waitFor { sharing.export.toShare.value }
+        assertNull(sharing.export.startSaving())
+        assertNotNull(newViewModel().export.startSaving())
     }
 
     /** Lets the main thread work until [value] is there. */
