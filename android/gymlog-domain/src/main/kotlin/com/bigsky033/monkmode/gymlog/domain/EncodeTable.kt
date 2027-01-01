@@ -41,9 +41,16 @@ private val Columns: List<Pair<String, (TableRow) -> String?>> = listOf(
     "tags" to { harmless(it.exercise.tags.sortedTags().joinToString(";")) }
 )
 
-/** The text for the file of a Table Export. The oldest Workout comes first. Null when no Set in the [log] is performed. */
-fun encodeTable(log: Backup): String? {
-    val rows = log.tableRows()
+/** Whether a Table Export of the [period] has a row. Null stands for everything. */
+fun Backup.hasPerformedSets(period: Period?): Boolean =
+    workoutsIn(period).any { it.performedSets.isNotEmpty() }
+
+/**
+ * The text for the file of a Table Export. It has the Workouts of the [period], or all without one, and the oldest comes
+ * first. Null when no Set in there is performed.
+ */
+fun encodeTable(log: Backup, period: Period? = null): String? {
+    val rows = log.tableRows(period)
     if (rows.isEmpty()) return null
     val lines = listOf(Columns.map { (name, _) -> name }) +
         rows.map { row -> Columns.map { (_, textOf) -> textOf(row).orEmpty() } }
@@ -52,10 +59,13 @@ fun encodeTable(log: Backup): String? {
     }
 }
 
-private fun Backup.tableRows(): List<TableRow> {
+private fun Backup.workoutsIn(period: Period?): List<Workout> =
+    workouts.map { it.workout }.filter { period == null || it.date in period }
+
+private fun Backup.tableRows(period: Period?): List<TableRow> {
     val exercisesById = exercises.associateBy { it.id }
     val routinesById = routines.associateBy { it.id }
-    return workouts.map { it.workout }.sortedBy { it.date }.flatMap { workout ->
+    return workoutsIn(period).sortedBy { it.date }.flatMap { workout ->
         workout.entries.flatMap { entry ->
             val exercise = exercisesById.getValue(entry.exerciseId)
             entry.sets.filter { it.performed }.flatMapIndexed { index, set ->
