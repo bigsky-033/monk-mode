@@ -1,5 +1,6 @@
 package com.bigsky033.monkmode.gymlog.domain
 
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -170,6 +171,23 @@ class MergeExerciseTest {
         val timed = newExercise("월 싯", ExerciseType.Time, WeightUnit.Kg)
 
         assertFails { squat.mergeWith(timed) }
+    }
+
+    @Test
+    fun `a Workout has the Exercise that is left instead of each removed one`() {
+        val curls = superset(ExerciseType.WeightAndReps, ExerciseType.WeightAndReps)
+        val workout = Workout(LocalDate.of(2027, 1, 4), note = "출장지 헬스장")
+            .add(duplicate).add(curls).add(squat).add(duplicate)
+
+        val after = workout.withRemainingExercises(mapOf(duplicate.id to squat.id))
+
+        val ids = listOf(squat.id, curls.id, squat.id, squat.id)
+        assertEquals(ids, after.entries.map { it.exerciseId })
+        val withIdsFromBefore = after.entries.zip(workout.entries) { new, old ->
+            new.copy(exerciseId = old.exerciseId)
+        }
+        assertEquals(workout, after.copy(entries = withIdsFromBefore))
+        assertEquals(workout, workout.withRemainingExercises(emptyMap()))
     }
 
     private fun superset(vararg types: ExerciseType) = newSuperset(

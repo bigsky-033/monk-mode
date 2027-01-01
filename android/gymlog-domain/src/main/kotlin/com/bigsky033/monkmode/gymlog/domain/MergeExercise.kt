@@ -48,6 +48,13 @@ fun Exercise.mergeWith(removed: Exercise): Exercise {
     )
 }
 
+/**
+ * This Workout after some Exercises were merged. [remaining] has the ID of each removed one, and with it the ID of the one
+ * that is left. The entries then belong to that one, and nothing else about them changes.
+ */
+fun Workout.withRemainingExercises(remaining: Map<String, String>): Workout =
+    copy(entries = entries.map { it.copy(exerciseId = remaining[it.exerciseId] ?: it.exerciseId) })
+
 /** Both notes below each other, or only the longer one when it has every line of the other one together. */
 private fun joinNotes(first: String, second: String): String = when {
     second.isPartOf(first) -> first
