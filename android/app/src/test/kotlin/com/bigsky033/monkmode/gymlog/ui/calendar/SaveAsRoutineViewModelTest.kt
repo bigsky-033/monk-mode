@@ -9,6 +9,7 @@ import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.hold
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.data.tables
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
@@ -140,6 +141,24 @@ class SaveAsRoutineViewModelTest {
         viewModel.newRoutine.state.first { it?.savedAs != null }
 
         assertEquals(listOf("스쿼트 데이", "1월 4일"), names())
+    }
+
+    @Test
+    fun `a slow save gets the name that is on screen, and only once`() = onScreen {
+        viewModel.newRoutine.start("1월 4일")
+        val slowDatabase = hold(writes)
+        viewModel.saveAsRoutine(monday)
+
+        viewModel.newRoutine.change("벤치 데이")
+        viewModel.saveAsRoutine(monday)
+        slowDatabase.complete(Unit)
+        val saved = viewModel.newRoutine.state.first { it?.savedAs != null }
+        // While the sheet moves out
+        viewModel.newRoutine.change("맨몸 데이")
+        viewModel.saveAsRoutine(monday)
+
+        assertEquals(saved, viewModel.newRoutine.state.value)
+        assertEquals(listOf("스쿼트 데이", saved?.text), names())
     }
 
     @Test

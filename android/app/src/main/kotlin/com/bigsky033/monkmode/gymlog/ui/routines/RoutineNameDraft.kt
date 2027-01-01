@@ -14,7 +14,10 @@ data class RoutineNameState(
     /** The ID of the Routine that has the name now. */
     val savedAs: String? = null
 ) {
-    val canSave get() = isName(text) && !isSaving && savedAs == null
+    /** Not from Save on, so that the Routine gets the name that is on screen. Again when it could not be saved. */
+    val canChange get() = !isSaving && savedAs == null
+
+    val canSave get() = isName(text) && canChange
 }
 
 /**
@@ -28,11 +31,14 @@ class RoutineNameDraft(private val saved: SavedStateHandle) {
     /** Null while the user types none. */
     val state: StateFlow<RoutineNameState?> = mutableState.asStateFlow()
 
-    fun start(name: String = "") = change(name)
+    fun start(name: String = "") {
+        saved[KEY] = name
+        mutableState.value = RoutineNameState(name)
+    }
 
+    /** Does nothing while the name cannot change. */
     fun change(text: String) {
-        saved[KEY] = text
-        mutableState.update { RoutineNameState(text, isSaving = it?.isSaving == true) }
+        if (state.value?.canChange != false) start(text)
     }
 
     /**

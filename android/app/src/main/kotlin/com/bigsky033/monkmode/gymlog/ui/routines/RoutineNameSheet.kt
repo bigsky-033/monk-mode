@@ -38,7 +38,12 @@ fun RoutineNameSheet(
     val state = draft.state.collectAsStateWithLifecycle().value ?: return
     Sheet(title, onClose = draft::close, hasTypedText = true) {
         val field = remember { FocusRequester() }
-        val text = rememberTextInput(state.text, onChange = draft::change)
+        val text = rememberTextInput(
+            savedText = state.text,
+            // Asks the draft itself, because the next key can come before the screen knows of Save
+            accepts = { draft.state.value?.canChange == true },
+            onChange = draft::change
+        )
         LaunchedEffect(Unit) {
             field.requestFocus()
             // The sheet can also come back with a name that the user has typed, such as after the phone was turned

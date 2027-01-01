@@ -6,6 +6,7 @@ import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WriteQueue
+import com.bigsky033.monkmode.gymlog.data.hold
 import com.bigsky033.monkmode.gymlog.data.inMemoryDatabase
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.newRoutine
@@ -83,6 +84,25 @@ class RoutinesViewModelTest {
         viewModel.create()
         viewModel.newName.state.first { it?.savedAs != null }
         assertEquals(listOf("스쿼트 데이"), saved().map { it.name })
+    }
+
+    @Test
+    fun `a slow save gets the name that is on screen, and only once`() = runTest {
+        viewModel.newName.start("스쿼트")
+        val slowDatabase = hold(writes)
+        viewModel.create()
+
+        viewModel.newName.change("스쿼트 데이")
+        viewModel.create()
+        slowDatabase.complete(Unit)
+        val saved = viewModel.newName.state.first { it?.savedAs != null }
+        // While the sheet moves out
+        viewModel.newName.change("맨몸 데이")
+        viewModel.create()
+        writes.run { }
+
+        assertEquals(saved, viewModel.newName.state.value)
+        assertEquals(listOf(saved?.text), saved().map { it.name })
     }
 
     @Test

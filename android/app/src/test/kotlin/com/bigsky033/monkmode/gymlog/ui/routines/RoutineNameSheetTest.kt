@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performTextInput
@@ -52,6 +53,21 @@ class RoutineNameSheetTest {
         show(suggestion = null).performTextInput(" day")
 
         assertEquals("Squat day", draft.state.value?.text)
+    }
+
+    @Test
+    fun `the field takes no key from Save on, until the name could not be saved`() {
+        draft.start("Squat")
+        val field = show(suggestion = null)
+
+        draft.startSaving()
+        field.performTextInput(" day")
+        field.assertTextEquals("Name", "Squat")
+
+        draft.markNotSaved()
+        field.performTextInput(" day")
+        field.assertTextEquals("Name", "Squat day")
+        assertEquals(RoutineNameState("Squat day"), draft.state.value)
     }
 
     /** Returns the field, which has the focus then. */
