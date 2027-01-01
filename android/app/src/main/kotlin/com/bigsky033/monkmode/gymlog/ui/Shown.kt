@@ -103,16 +103,18 @@ abstract class Shown<T : Any>(private val scope: CoroutineScope) {
      *
      * The answers can come in another order than they were asked for, so only the one to the last load() is shown. It has
      * every change that is saved, because save() asks again when an earlier one is not shown yet.
+     *
+     * False when it could not be read. Then nobody knows whether there is any.
      */
-    suspend fun load() {
+    suspend fun load(): Boolean {
         val number = ++lastLoad
         // Not a change, but it waits for its turn behind all changes so far
-        edit { it }.onSuccess { saved ->
+        return edit { it }.onSuccess { saved ->
             if (number == lastLoad && lastSaved == lastChange) {
                 mutableContent.value = saved?.let(::withoutDeletedExercises)
                 lastShown = number
             }
-        }
+        }.isSuccess
     }
 
     /** Shows also what others change. It never ends by itself. */

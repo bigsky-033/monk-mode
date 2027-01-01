@@ -108,6 +108,7 @@
     <string name="rest_timer_time">휴식 타이머 %1$s</string>
 
     <string name="finish">완료</string>
+    <string name="log_not_read">운동 기록을 불러오지 못했습니다. 앱을 종료한 뒤 다시 열어 주세요.</string>
     <string name="finish_done">운동을 완료했습니다</string>
     <string name="finish_nothing_ticked">완료한 세트가 없습니다</string>
     <string name="finish_number_missing">완료한 세트의 빈칸을 먼저 채워 주세요</string>

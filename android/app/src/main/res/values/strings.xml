@@ -127,6 +127,8 @@
     <string name="rest_timer_time">Rest timer: %1$s</string>
 
     <string name="finish">Finish</string>
+    <!-- Also the only thing on the screen, when that happens at the start of the app -->
+    <string name="log_not_read">The app could not read your workouts. Close it, then open it again.</string>
     <string name="finish_done">Workout finished</string>
     <string name="finish_nothing_ticked">No ticked sets yet</string>
     <string name="finish_number_missing">Fill in the empty field of the ticked set first</string>

@@ -317,12 +317,21 @@ class CalendarViewModel @Inject constructor(
         if (isInSight) return
         isInSight = true
         val isBackSoon = isBackSoon()
+        // At once, and also when the date on screen has to stay. Otherwise it would count as just chosen the next time.
+        val chosen = chosenDate.value?.takeIf { isBackSoon }
+        chosenDate.value = chosen
         move(newView = if (isBackSoon) latestView else CalendarView()) {
             // First, because a Workout that is saved only now goes on
-            if (shown?.saveAll() == false) return@move
-            val chosen = chosenDate.value?.takeIf { isBackSoon }
-            if (show(chosen ?: workouts.currentDate())) chosenDate.value = chosen
+            val isShown = shown?.saveAll() != false && showDateToLogOn(chosen)
+            if (!isShown) renewToday()
         }
+    }
+
+    private suspend fun showDateToLogOn(chosen: LocalDate?): Boolean {
+        // Without an answer, it could be today or yesterday
+        val date = chosen ?: readOrNull { workouts.currentDate() }
+        if (date == null) sayNotRead()
+        return date != null && show(date)
     }
 
     /**
@@ -340,7 +349,9 @@ class CalendarViewModel @Inject constructor(
     private suspend fun finishForgotten() {
         // First, because the one on screen is left alone. The user can have moved on meanwhile.
         while (moving?.isActive == true) moving?.join()
-        workouts.finishForgotten(onScreen = shown?.date).onSuccess {
+        // When the database could not be read, nobody knows which one has to be left alone
+        val date = shown?.date ?: return
+        workouts.finishForgotten(onScreen = date).onSuccess {
             // Every time. The last Workout in progress can also have gone with an import, or just before Android has
             // ended the app.
             val rest = stopRestTimerWhenOver()
@@ -448,10 +459,17 @@ class CalendarViewModel @Inject constructor(
         if (next != null) goTo(next) else saveAgain()
     }
 
-    /** Does nothing when the date on screen has to stay. Then the calendar stays as it is, too. */
+    /** When the date on screen has to stay, the calendar stays as it is, too. */
     private suspend fun choose(date: LocalDate) {
-        if (show(date)) chosenDate.value = date.takeIf { it != onScreen.value.today }
+        if (show(date)) {
+            chosenDate.value = date.takeIf { it != onScreen.value.today }
+        } else {
+            renewToday()
+        }
     }
+
+    /** The date on screen had to stay. It may not be today any more, and the screen has to tell. */
+    private fun renewToday() = update(onScreen.value.copy(today = LocalDate.now(clock)))
 
     private val isMonthShown: Boolean
         get() = view.wantsMonth ?: !shown?.workout?.value.isInProgress
@@ -539,13 +557,15 @@ class CalendarViewModel @Inject constructor(
     /**
      * Shows the [date], together with the [nextView] of the calendar.
      *
-     * False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else.
+     * False when the Workout on screen still cannot be saved. That one stays then, because it is nowhere else. It also stays
+     * when the one of the [date] cannot be read, because the screen would say that there is none.
      */
     private suspend fun show(date: LocalDate): Boolean {
-        val next = if (shown?.date == date) {
-            null
-        } else {
-            ShownWorkout(date, workouts, viewModelScope).also { it.load() }
+        val next =
+            if (shown?.date == date) null else ShownWorkout(date, workouts, viewModelScope)
+        if (next?.load() == false) {
+            sayNotRead()
+            return false
         }
         // Last, so that nothing can change any more before the next one is there. Most often, all is saved already.
         if (shown?.saveAll() == false) return false
@@ -559,7 +579,13 @@ class CalendarViewModel @Inject constructor(
         // Also on the same date, because the open one can have gone with its Exercise meanwhile
         openAnEntry(nowShown?.workout?.value)
         update(OnScreen(nowShown, LocalDate.now(clock), nextView))
+        if (message.value?.text == R.string.log_not_read) say(null)
         return true
+    }
+
+    /** The next try comes when the user is back in the app, or chooses a date. An Undo is worth more than this. */
+    private fun sayNotRead() {
+        if (message.value?.undo == null) say(Message(R.string.log_not_read))
     }
 
     /** The one that was open last, if the [workout] still has it. */
@@ -584,7 +610,7 @@ class CalendarViewModel @Inject constructor(
     fun start(choice: RoutineChoice) = startOn { date ->
         choose(date)
         val earlier = fillInCandidates(choice.exercises, before = date)
-        // Without an answer from the database, it looks as if the date had no Workout. If it has one, that one stays.
+        // Asked again, because the screen may not know yet of one that has come meanwhile. That one stays.
         workouts.edit(date) { it }.onSuccess { saved ->
             if (saved == null && shown?.date == date) {
                 val workout = Workout(date).add(choice.routine, choice.exercises, earlier)
@@ -876,7 +902,8 @@ class CalendarViewModel @Inject constructor(
     }
 
     fun closeMessage(message: Message) {
-        if (mutableMessage.value == message) say(null)
+        // Without a date on screen, the message is all that the user sees. It stays until there is one.
+        if (shown != null && mutableMessage.value == message) say(null)
     }
 
     /** Changes the Workout in progress. Right after Finish, a quick tap can still come from the logging view. */
