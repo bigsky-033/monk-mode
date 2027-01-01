@@ -13,8 +13,11 @@ import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.bigsky033.monkmode.app.MainActivity
 import com.bigsky033.monkmode.gymlog.domain.ExerciseType
+import com.bigsky033.monkmode.gymlog.domain.PartValues
 import com.bigsky033.monkmode.gymlog.domain.WeightUnit
 import com.bigsky033.monkmode.gymlog.domain.Workout
+import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
+import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
 import com.bigsky033.monkmode.gymlog.domain.add
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.WAIT_LIMIT
@@ -57,6 +60,21 @@ class SaveAsRoutineSheetTest {
         app.onNode(name).assertDoesNotExist()
     }
 
+    /** Only another date makes it go away. */
+    @Test
+    fun `a name for the Workout of today is there again also after hours`() {
+        val done = listOf(WorkoutSet("1", listOf(PartValues()), performed = true))
+        calendar.show(WorkoutEntry("1", stretching.id, done))
+        app.runOnIdle { calendar.viewModel.finish() }
+        openSheetOfWorkout()
+        app.onNode(name).performTextInput("Squat day")
+
+        calendar.endAndRestart(minutes = 300)
+
+        waitFor(name)
+        app.onNode(name).assertTextContains("Squat day")
+    }
+
     @Test
     fun `Back closes the sheet, and there is no new Routine`() {
         openSheet()
@@ -77,6 +95,10 @@ class SaveAsRoutineSheetTest {
         val finished = Workout(sunday).add(stretching).copy(finished = true)
         calendar.show(others = listOf(finished))
         calendar.goTo(sunday)
+        openSheetOfWorkout()
+    }
+
+    private fun openSheetOfWorkout() {
         // Longer than a double tap
         app.mainClock.advanceTimeBy(1_000)
         val button = hasText("Save as new routine")
