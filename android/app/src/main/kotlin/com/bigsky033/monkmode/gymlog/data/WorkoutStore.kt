@@ -42,7 +42,7 @@ class WorkoutStore @Inject constructor(
 
     /** The Workout of [date], and again after each change. Null while there is none. */
     fun observe(date: LocalDate): Flow<Workout?> =
-        dao.observe(date.toString()).untilItCanBeRead().map { it?.toWorkout() }
+        dao.observe(date.toString()).untilItCanBeRead(writes).map { it?.toWorkout() }
 
     /**
      * The date to log on now. It is today, or yesterday while its Workout is still going on. So training past midnight
@@ -68,19 +68,19 @@ class WorkoutStore @Inject constructor(
 
     /** Every date that has a Workout, the oldest one first, and again when a Workout comes or goes. */
     fun observeDates(): Flow<List<LocalDate>> =
-        dao.observeDates().untilItCanBeRead().distinctUntilChanged()
+        dao.observeDates().untilItCanBeRead(writes).distinctUntilChanged()
             .map { it.map(LocalDate::parse) }
 
     /** The IDs of all Exercises that are in a Workout, the most recently used one first. */
     fun observeRecentExerciseIds(): Flow<List<String>> =
-        dao.observeUsedExercises().untilItCanBeRead().map { it.distinct() }
+        dao.observeUsedExercises().untilItCanBeRead(writes).map { it.distinct() }
 
     /**
      * The Set Labels of an Exercise in all Workouts, the latest one first. Without the Workout of [exceptDate], because
      * the one on screen can be newer than what is saved.
      */
     fun observeLabels(exerciseId: String, exceptDate: LocalDate): Flow<List<String>> =
-        dao.observeLabels(exerciseId, exceptDate.toString()).untilItCanBeRead()
+        dao.observeLabels(exerciseId, exceptDate.toString()).untilItCanBeRead(writes)
             .map { it.distinctLabels() }
 
     /**
@@ -88,7 +88,7 @@ class WorkoutStore @Inject constructor(
      * first, and each date is in the order performed.
      */
     fun observeHistory(exerciseId: String): Flow<List<HistoryRow>> =
-        dao.observeHistory(exerciseId).untilItCanBeRead().map { sets ->
+        dao.observeHistory(exerciseId).untilItCanBeRead(writes).map { sets ->
             sets.map { (row, values) ->
                 HistoryRow(
                     date = LocalDate.parse(row.workoutDate),

@@ -24,15 +24,20 @@ suspend fun <T : Any> readOrNull(read: suspend () -> T): T? = try {
 /**
  * Asks the database again after a moment when it could not answer. Until then, whoever listens knows as much as before the
  * failure. So nothing ever looks empty because of it, and the app does not crash.
+ *
+ * Even when it answers then, Room may never tell of a change again, until the app is started anew. So the user has to know
+ * of the failure in any case, through [writes].
  */
-internal fun <T> Flow<T>.untilItCanBeRead(): Flow<T> = retryWhen { failure, attempt ->
-    val isFailedRead = failure is Exception && failure !is CancellationException
-    if (isFailedRead) {
-        logFailedRead(failure)
-        delay((attempt + 1).coerceAtMost(10).seconds)
+internal fun <T> Flow<T>.untilItCanBeRead(writes: WriteQueue): Flow<T> =
+    retryWhen { failure, attempt ->
+        val isFailedRead = failure is Exception && failure !is CancellationException
+        if (isFailedRead) {
+            logFailedRead(failure)
+            writes.tellOfFailedRead()
+            delay((attempt + 1).coerceAtMost(10).seconds)
+        }
+        isFailedRead
     }
-    isFailedRead
-}
 
 /** Through Java, because Android's own Log throws in a plain unit test. On the phone, both end up in the same place. */
 private fun logFailedRead(failure: Throwable) =

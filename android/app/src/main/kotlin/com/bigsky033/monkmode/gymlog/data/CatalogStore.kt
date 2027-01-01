@@ -27,29 +27,33 @@ class CatalogStore @Inject constructor(
     private val log = writes.currentLog
 
     /** Also the hidden ones, in no particular order. */
-    fun observeAll(): Flow<List<Exercise>> = dao.observeAll().untilItCanBeRead().map { all ->
+    fun observeAll(): Flow<List<Exercise>> = dao.observeAll().untilItCanBeRead(writes).map { all ->
         all.map { it.toExercise() }
     }
 
     /** Whether a Workout uses the Exercise with this [id]. One that may still be saved counts, too. */
-    fun observeIsInWorkout(id: String): Flow<Boolean> =
-        combine(dao.observeIsInWorkout(id).untilItCanBeRead(), writes.unsaved) { isSaved, unsaved ->
+    fun observeIsInWorkout(id: String): Flow<Boolean> {
+        val saved = dao.observeIsInWorkout(id).untilItCanBeRead(writes)
+        return combine(saved, writes.unsaved) { isSaved, unsaved ->
             isSaved || unsaved.isInWorkout(id)
         }
+    }
 
     /** The same for a Routine. */
-    fun observeIsInRoutine(id: String): Flow<Boolean> =
-        combine(dao.observeIsInRoutine(id).untilItCanBeRead(), writes.unsaved) { isSaved, unsaved ->
+    fun observeIsInRoutine(id: String): Flow<Boolean> {
+        val saved = dao.observeIsInRoutine(id).untilItCanBeRead(writes)
+        return combine(saved, writes.unsaved) { isSaved, unsaved ->
             isSaved || unsaved.isInRoutine(id)
         }
+    }
 
     /**
      * What is deleted together with the Exercise with this [id], and again after each change. Whatever could not be saved
      * yet counts, too.
      */
     fun observeUse(id: String): Flow<ExerciseUse> = combine(
-        database.workouts().observeWith(id).untilItCanBeRead(),
-        database.routines().observeWith(id).untilItCanBeRead(),
+        database.workouts().observeWith(id).untilItCanBeRead(writes),
+        database.routines().observeWith(id).untilItCanBeRead(writes),
         writes.unsaved
     ) { workouts, routines, unsaved ->
         unsaved.useOf(id, workouts, routines)

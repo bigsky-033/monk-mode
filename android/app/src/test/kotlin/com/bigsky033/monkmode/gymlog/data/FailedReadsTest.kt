@@ -13,12 +13,14 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,6 +78,23 @@ class FailedReadsTest {
         }
     }
 
+    /** Without the triggers of Room, nobody hears of a later change. Room does not try again to make them. */
+    @Test
+    fun `the user hears of every failure, because a screen can miss all changes after it`() {
+        val reads = listOf("SELECT * FROM exercise", "BEGIN IMMEDIATE", "CREATE TEMP TRIGGER")
+        reads.forEach { refused ->
+            val writes = WriteQueue()
+            val driver = RefusingDriver()
+            val left = AtomicInteger(1)
+            driver.refuses = { sql, _ -> refused in sql && left.getAndDecrement() > 0 }
+            inMemoryDatabase(driver = driver).use { database ->
+                val exercises = CatalogStore(database, writes).observeAll()
+                assertEquals(emptyList(), runBlocking { exercises.first() })
+            }
+            assertTrue(writes.hasReadFailed.value, refused)
+        }
+    }
+
     @Test
     fun `only a failed read is tried again`() = runTest {
         var asked = 0
@@ -84,9 +103,11 @@ class FailedReadsTest {
                 asked++
                 throw end
             }
-            assertEquals(end, assertFailsWith<Throwable> { failing.untilItCanBeRead().first() })
+            val asking = failing.untilItCanBeRead(writes)
+            assertEquals(end, assertFailsWith<Throwable> { asking.first() })
         }
         assertEquals(2, asked)
+        assertFalse(writes.hasReadFailed.value)
     }
 
     @Test

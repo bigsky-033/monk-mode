@@ -39,6 +39,18 @@ class WriteQueue @Inject constructor() {
     /** Why the last write failed, until the user knows of it. The app shows it, whichever screen is open. */
     val failure: StateFlow<Throwable?> = mutableFailure.asStateFlow()
 
+    private val mutableHasReadFailed = MutableStateFlow(false)
+
+    /**
+     * Whether something that follows the database could not read it since the app was started. It stays true, because only
+     * a new start helps.
+     */
+    val hasReadFailed: StateFlow<Boolean> = mutableHasReadFailed.asStateFlow()
+
+    internal fun tellOfFailedRead() {
+        mutableHasReadFailed.value = true
+    }
+
     /** [WorkoutStore] and [RoutineStore] keep them here for [CatalogStore]. In one value, so that nobody sees half of one. */
     internal val unsaved = MutableStateFlow(UnsavedChanges())
 
