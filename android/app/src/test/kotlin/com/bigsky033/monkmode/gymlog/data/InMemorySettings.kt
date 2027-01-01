@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -15,6 +17,22 @@ class InMemorySettings : DataStore<Preferences> {
 
     override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
         turn.withLock { transform(data.value).also { data.value = it } }
+}
+
+/** The same [settings], but the next read fails when it [isFailing]. */
+class FailingOnce(private val settings: DataStore<Preferences>) : DataStore<Preferences> {
+    @Volatile var isFailing = false
+
+    override val data = flow {
+        if (isFailing) {
+            isFailing = false
+            throw IOException("Refused by the test")
+        }
+        emitAll(settings.data)
+    }
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+        settings.updateData(transform)
 }
 
 /** The same [settings] while the phone has no free space. */

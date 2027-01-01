@@ -92,11 +92,13 @@ class AutomaticBackups @Inject constructor(
     private suspend fun chooseNow(address: Uri) {
         val folder = open("$address")
         val before = choice.withLock {
-            val before = settings.backup.first().folder?.address
+            val status = settings.findBackup()
+            val before = status?.folder?.address
             val hadAccess = folder.hasAccess
             // On a new phone or after a new installation, Android brings back the settings, but not the access. The Backups
-            // from before can be all that the user has. So they must stay, and this is stored before there is access.
-            val isFromBefore = before == "$address" && !hadAccess
+            // from before can be all that the user has. So they must stay, and this is stored before there is access. They
+            // also stay when nobody knows whose they are.
+            val isFromBefore = status == null || (before == "$address" && !hadAccess)
             if (isFromBefore) settings.forgetBackupFiles().onFailure { return }
             runCatching { folder.keepAccess() }
                 .onFailure { return report(BackupTrouble.FolderLost) }

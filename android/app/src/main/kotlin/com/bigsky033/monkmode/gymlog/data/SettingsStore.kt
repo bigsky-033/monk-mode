@@ -79,6 +79,15 @@ class SettingsStore @Inject constructor(
 
     val backup: Flow<BackupStatus> = content.map { it.toBackupStatus() }.distinctUntilChanged()
 
+    /**
+     * [backup] as it is now, for a decision about files of the user. Null when the file cannot be read, because then nobody
+     * knows whether there is a folder.
+     */
+    suspend fun findBackup(): BackupStatus? = file.data
+        .map<Preferences, BackupStatus?> { it.toBackupStatus() }
+        .catch { if (it is IOException) emit(null) else throw it }
+        .first()
+
     /** Another folder starts without the past of the one before. The same one again keeps it. */
     suspend fun saveBackupFolder(folder: ChosenFolder): Result<Unit> = writes.run {
         change {

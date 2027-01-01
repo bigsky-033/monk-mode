@@ -196,6 +196,31 @@ class AutomaticBackupsTest {
         assertEquals(20, phone.backups().size)
     }
 
+    /** Nobody knows then whether they are from before. */
+    @Test
+    fun `also when the settings cannot be read while the user chooses the folder`() = runTest {
+        phone.chooseFolder()
+        val earlier = phone.addBackups(10)
+        phone.folder.giveAccessBack()
+        val file = FailingOnce(phone.settingsFile)
+        val finished = FinishedWorkouts()
+        backups = phone.start(SettingsStore(file, phone.phone.writes), finished)
+        file.isFailing = true
+        choose(phone.address)
+        assertFalse(file.isFailing)
+
+        phone.phone.edit("Back squat")
+        repeat(11) {
+            phone.clock.time = phone.clock.time.plusDays(1)
+            finished.add()
+            waitFor { it.lastSaved == phone.clock.instant() }
+        }
+        waitFor { it.files.size == 10 }
+
+        assertEquals(earlier, phone.backups().filter { it in earlier })
+        assertEquals(20, phone.backups().size)
+    }
+
     private suspend fun finishOften(count: Int) {
         repeat(count) {
             phone.clock.time = phone.clock.time.plusDays(1)
