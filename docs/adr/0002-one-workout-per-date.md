@@ -8,5 +8,5 @@ A date has at most one Workout, and the date identifies it. Training twice on on
 
 ## Consequences
 
-- Finishing a Workout is not final. Adding an Exercise later on the same date opens it again.
+- Finishing a Workout is not final. To add something later on the same date, the user taps "Edit" first. The Workout is then in progress again.
 - Splitting a date into sessions later would need a data migration and a new Backup version.
