@@ -63,15 +63,6 @@ Clean and friendly: a pale blue background, white rounded cards, and one blue ac
 - All text has a contrast of at least 4.5 to 1, in light and dark mode. Touch targets are at least 48dp.
 - The text size set on the phone is respected.
 
-### The bird
-
-A small white bird makes the app a bit friendlier. It is a white-headed long-tailed tit (흰머리오목눈이), and is in two places only, so that the app stays clean:
-
-- **On a date without a Workout**, in the empty space below the buttons. On today it is awake, and on every other date it sleeps on its branch.
-- **On the message "Workout finished"**, with raised wings, for as long as the message is there.
-
-The bird never gets in the way. It is left out when there is not enough room, such as with the largest text or on a phone on its side. It does not move, it cannot be tapped, and a screen reader skips it. On the message, it may cover a bit of the Workout, as the message itself does, and taps go through it.
-
 ## Not in version 1
 
 Charts, body weight tracking, reminders, countdown timers, home screen widgets, sync, accounts, a server, and a monk-mode home screen.
