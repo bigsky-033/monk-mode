@@ -70,10 +70,12 @@ fun CalendarScreen(
         val isTyping = isKeyboardOpen()
         // Above the keyboard of a phone on its side. A small window without one needs all but the calendar.
         val isOnlyForField = isLow && isTyping
+        val scroll = rememberCalendarScroll(hasCalendar = !isLow)
         Column {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 (state as? CalendarState.OfDate)?.let {
                     CalendarAboveWorkout(
+                        scroll = scroll,
                         height = maxHeight,
                         hasCalendar = !isLow,
                         calendar = { CalendarCard(it.calendar, viewModel) },

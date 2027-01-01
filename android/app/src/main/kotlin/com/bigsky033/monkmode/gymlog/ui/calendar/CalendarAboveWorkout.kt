@@ -21,23 +21,29 @@ import androidx.compose.ui.unit.dp
 /** Enough for the date and an entry with one Set. */
 private val LeastHeightOfWorkout = 240.dp
 
+/** How far the calendar is scrolled away. */
+@Composable
+fun rememberCalendarScroll(hasCalendar: Boolean): ScrollState {
+    var wasWithoutCalendar by remember { mutableStateOf(false) }
+    if (!hasCalendar) wasWithoutCalendar = true
+    // When the calendar comes back, such as after typing, it starts scrolled away. The user is still at the Workout.
+    return rememberSaveable(hasCalendar, saver = ScrollState.Saver) {
+        ScrollState(initial = if (wasWithoutCalendar) Int.MAX_VALUE else 0)
+    }
+}
+
 /**
  * The [workout] gets what the [calendar] leaves of the [height]. When that is too little, the calendar can be scrolled
  * away, and then the Workout has everything. It scrolls by itself, but only after the calendar is gone.
  */
 @Composable
 fun CalendarAboveWorkout(
+    scroll: ScrollState,
     height: Dp,
     hasCalendar: Boolean,
     calendar: @Composable () -> Unit,
     workout: @Composable () -> Unit
 ) {
-    var wasWithoutCalendar by remember { mutableStateOf(false) }
-    if (!hasCalendar) wasWithoutCalendar = true
-    // When the calendar comes back, such as after typing, it starts scrolled away. The user is still at the Workout.
-    val scroll = rememberSaveable(hasCalendar, saver = ScrollState.Saver) {
-        ScrollState(initial = if (wasWithoutCalendar) Int.MAX_VALUE else 0)
-    }
     val calendarFirst = remember(scroll) { CalendarFirst(scroll) }
     Layout(
         contents = listOf(
