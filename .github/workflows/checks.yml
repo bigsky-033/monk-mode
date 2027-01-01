@@ -71,7 +71,7 @@ jobs:
       # Both parts together are the same as `./gradlew build` on a computer, with these differences:
       # --continue shows every problem in one run, and not only the first one.
       # --no-build-cache makes sure that all tests really run.
-      # testMemory: with the 512 MB of a personal computer, the tests spend a fifth of their time on making room.
+      # testMemory: with less, the tests spend much of their time on making room. With 512 MB, it was a fifth.
       # The memory limit in gradle.properties is for a personal computer, too. It is sometimes too small
       # for a build from scratch.
       # max.tentatives: try a download 6 times instead of 3, because Maven Central sometimes refuses for a while.

@@ -233,7 +233,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 
 tasks.withType<Test>().configureEach {
     // The checks on GitHub give the tests more, because they are faster then
-    maxHeapSize = providers.gradleProperty("testMemory").getOrElse("512m")
+    maxHeapSize = providers.gradleProperty("testMemory").getOrElse("768m")
     jvmArgs("-XX:MaxMetaspaceSize=512m")
     testLogging {
         events(TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)
