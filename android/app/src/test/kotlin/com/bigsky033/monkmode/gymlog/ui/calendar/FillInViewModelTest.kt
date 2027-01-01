@@ -2,6 +2,7 @@ package com.bigsky033.monkmode.gymlog.ui.calendar
 
 import androidx.lifecycle.viewModelScope
 import com.bigsky033.monkmode.gymlog.data.CatalogStore
+import com.bigsky033.monkmode.gymlog.data.RefusingDriver
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.TestClock
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
@@ -17,6 +18,7 @@ import com.bigsky033.monkmode.gymlog.domain.WeightUnit.Lb
 import com.bigsky033.monkmode.gymlog.domain.Workout
 import com.bigsky033.monkmode.gymlog.domain.WorkoutEntry
 import com.bigsky033.monkmode.gymlog.domain.WorkoutSet
+import com.bigsky033.monkmode.gymlog.domain.columns
 import com.bigsky033.monkmode.gymlog.domain.newExercise
 import com.bigsky033.monkmode.gymlog.ui.MainDispatcherRule
 import java.time.LocalDate
@@ -26,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +51,8 @@ class FillInViewModelTest {
     val main = MainDispatcherRule(StandardTestDispatcher())
 
     private val queries = SlowQueries()
-    private val database = inMemoryDatabase(queries)
+    private val driver = RefusingDriver()
+    private val database = inMemoryDatabase(queries, driver)
     private val clock = TestClock()
     private val writes = WriteQueue()
     private val workouts = WorkoutStore(database, writes, clock)
@@ -165,6 +169,33 @@ class FillInViewModelTest {
         } as CalendarState.Logging
         assertEquals(listOf(empty, noShrugs), first.entries.map { it.entry.values() })
     }
+
+    @Test
+    fun `when last time cannot be read, every entry comes with empty Sets, and can be logged`() =
+        onMonday {
+            // The only query that numbers its rows is the one for last time
+            driver.refuses = { sql, _ -> "ROW_NUMBER" in sql }
+            val noPullovers = List(4) { PartValues(unit = Lb) }
+            val noShrug = List(1) { PartValues(unit = Kg) }
+
+            viewModel.start(choice)
+            val started = entries { it.size == 2 }
+            viewModel.add(shrug).join()
+            viewModel.swap(started.last().id, pullover).join()
+            viewModel.add(choice).join()
+
+            val all = entries { it.size == 5 }
+            assertEquals(
+                listOf(noPullovers, noPullovers.take(3), noShrug, noPullovers, noShrugs),
+                all.map { it.values() }
+            )
+            val set = all[2].sets.single().id
+            viewModel.changeValue(set, shrug.columns.last(), "15")
+            assertTrue(viewModel.tick(set, shrug))
+            val logged = entries { it[2].sets.single().performed }
+            assertEquals(logged, saved()?.entries)
+            assertNull(writes.failure.value)
+        }
 
     @Test
     fun `an entry is never on screen without its numbers`() = onMonday {

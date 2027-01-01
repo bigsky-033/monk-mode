@@ -12,6 +12,7 @@ import com.bigsky033.monkmode.gymlog.data.RestTimer
 import com.bigsky033.monkmode.gymlog.data.RestTimerState
 import com.bigsky033.monkmode.gymlog.data.RoutineStore
 import com.bigsky033.monkmode.gymlog.data.WorkoutStore
+import com.bigsky033.monkmode.gymlog.data.readOrNull
 import com.bigsky033.monkmode.gymlog.domain.Exercise
 import com.bigsky033.monkmode.gymlog.domain.Routine
 import com.bigsky033.monkmode.gymlog.domain.ValueColumn
@@ -624,8 +625,9 @@ class CalendarViewModel @Inject constructor(
         addingTo.value = null
     }
 
+    /** When they cannot be read, it is as if the [exercises] were never done. So the user can log in any case. */
     private suspend fun fillInCandidates(exercises: List<Exercise>, before: LocalDate) =
-        workouts.fillInCandidates(exercises.map { it.id }.toSet(), before)
+        readOrNull { workouts.fillInCandidates(exercises.map { it.id }.toSet(), before) }.orEmpty()
 
     /**
      * Looks up what new entries with the [exercises] start with, and only then lets [add] put them into the Workout. So
